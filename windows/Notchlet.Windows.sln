@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{1FE4CCCE
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Notchlet.Core.Tests", "tests\Notchlet.Core.Tests\Notchlet.Core.Tests.csproj", "{0F08EEFD-4253-4188-879D-8EED81D06E2C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Notchlet.Windows", "src\Notchlet.Windows\Notchlet.Windows.csproj", "{8E4379E2-5783-4CC9-9D4B-9912C5AEC275}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,9 +30,14 @@ Global
 		{0F08EEFD-4253-4188-879D-8EED81D06E2C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0F08EEFD-4253-4188-879D-8EED81D06E2C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0F08EEFD-4253-4188-879D-8EED81D06E2C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8E4379E2-5783-4CC9-9D4B-9912C5AEC275}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8E4379E2-5783-4CC9-9D4B-9912C5AEC275}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8E4379E2-5783-4CC9-9D4B-9912C5AEC275}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8E4379E2-5783-4CC9-9D4B-9912C5AEC275}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{76E5E888-F705-4351-A4AF-8BE2A18D2ABD} = {CF4E9F85-5CBD-4DE5-B6E3-F0DB857515F6}
 		{0F08EEFD-4253-4188-879D-8EED81D06E2C} = {1FE4CCCE-B0B0-4CCB-BD61-D8322F7ECFC9}
+		{8E4379E2-5783-4CC9-9D4B-9912C5AEC275} = {CF4E9F85-5CBD-4DE5-B6E3-F0DB857515F6}
 	EndGlobalSection
 EndGlobal

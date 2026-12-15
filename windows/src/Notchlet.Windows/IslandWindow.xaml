@@ -1,0 +1,21 @@
+<Window x:Class="Notchlet.Windows.IslandWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Notchlet"
+        Width="420" Height="260"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
+        FontFamily="{StaticResource TextFont}" Foreground="White"
+        UseLayoutRounding="True">
+    <!-- Les zones transparentes laissent passer les clics vers les fenêtres en dessous. -->
+    <Grid>
+        <Path x:Name="IslandPath" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Top" />
+        <Grid x:Name="ContentHost" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True">
+            <Grid x:Name="ClosedLayer" Margin="10,0,10,0">
+                <ContentControl x:Name="ClosedLeft" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                <ContentControl x:Name="ClosedRight" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+            <ContentControl x:Name="OpenLayer" Margin="18,10,18,14" Opacity="0" IsHitTestVisible="False" />
+        </Grid>
+    </Grid>
+</Window>

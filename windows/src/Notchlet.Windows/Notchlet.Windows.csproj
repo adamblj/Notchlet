@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Notchlet.Windows</RootNamespace>
+    <AssemblyName>Notchlet</AssemblyName>
+    <ApplicationIcon>Assets\Notchlet.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WinForms ne sert qu'à l'icône de notification : ses noms entreraient en conflit avec WPF. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Notchlet.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Notchlet.Core\Notchlet.Core.csproj" />
+  </ItemGroup>
+</Project>

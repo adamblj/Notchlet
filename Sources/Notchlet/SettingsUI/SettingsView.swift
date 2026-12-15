@@ -169,6 +169,9 @@ private func seconds(_ value: Double) -> String { String(format: "%.1f s", value
 private struct GeneralPage: View {
     @AppStorage(SettingsKey.idleActivity) private var idleActivity = IdleActivity.music
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
+    @AppStorage(SettingsKey.islandStyle) private var islandStyle = IslandStyle.black
+    @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
+    @AppStorage(SettingsKey.islandColorFollowsArtwork) private var colorFollowsArtwork = false
     @AppStorage(SettingsKey.expandOnHover) private var expandOnHover = true
     @AppStorage(SettingsKey.hoverDelay) private var hoverDelay = 0.2
     @AppStorage(SettingsKey.hapticFeedback) private var hapticFeedback = true
@@ -177,6 +180,10 @@ private struct GeneralPage: View {
     @AppStorage(SettingsKey.swipeToSkip) private var swipeToSkip = true
     @AppStorage(SettingsKey.notchWidthOffset) private var notchWidth = 0.0
     @AppStorage(SettingsKey.notchHeightOffset) private var notchHeight = 0.0
+    @AppStorage(SettingsKey.activeWidthOffset) private var activeWidth = 0.0
+    @AppStorage(SettingsKey.activeHeightOffset) private var activeHeight = 0.0
+    @AppStorage(SettingsKey.openWidthOffset) private var openWidth = 0.0
+    @AppStorage(SettingsKey.openHeightOffset) private var openHeight = 0.0
     @AppStorage(SettingsKey.displayID) private var displayID = 0
     @AppStorage(SettingsKey.hideInFullscreen) private var hideInFullscreen = true
     @StateObject private var launchAtLogin = LaunchAtLoginManager()
@@ -212,6 +219,33 @@ private struct GeneralPage: View {
             SettingsToggleRow(title: "Fond transparent au repos", isOn: $transparentWhenClosed)
         }
         Text("Sans le curseur dessus, seuls la pochette, l'égaliseur ou le HUD restent visibles autour de l'encoche. Le fond noir revient dès que l'île s'ouvre.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Apparence de l'île ouverte")
+        SettingsCard {
+            SettingsTilePicker(options: IslandStyle.allCases, selection: $islandStyle, label: \.label) { option in
+                IslandStylePreview(style: option, color: IslandColor.color(hex: islandColorHex))
+            }
+            if islandStyle.usesColor {
+                SettingsDivider()
+                HStack {
+                    Text("Couleur")
+                    Spacer()
+                    ColorPicker("Couleur", selection: Binding(
+                        get: { IslandColor.color(hex: islandColorHex) },
+                        set: { islandColorHex = IslandColor.hex($0) }
+                    ), supportsOpacity: false)
+                    .labelsHidden()
+                    .disabled(colorFollowsArtwork)
+                }
+                .padding(14)
+                SettingsDivider()
+                SettingsToggleRow(title: "Prendre la couleur de la pochette", isOn: $colorFollowsArtwork)
+            }
+        }
+        Text("Le haut de l'île reste noir autour de l'encoche. « Verre » laisse deviner ce qu'il y a derrière l'île ; « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si « Réduire les animations » est activé dans Réglages Système > Accessibilité.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -259,12 +293,18 @@ private struct GeneralPage: View {
             SettingsToggleRow(title: "Balayer pour changer de morceau", isOn: $swipeToSkip)
         }
 
-        SettingsSectionTitle(title: "Ajustement de l'encoche")
-        SettingsCard {
-            SettingsSliderRow(title: "Largeur", value: $notchWidth, range: -30...30, step: 1) { String(format: "%.0f pt", $0) }
-            SettingsDivider()
-            SettingsSliderRow(title: "Hauteur", value: $notchHeight, range: -10...10, step: 1) { String(format: "%.0f pt", $0) }
-        }
+        SettingsSectionTitle(title: "Taille de l'encoche au repos")
+        sizeCard(.idle, width: $notchWidth, height: $notchHeight)
+
+        SettingsSectionTitle(title: "Taille avec une activité")
+        sizeCard(.active, width: $activeWidth, height: $activeHeight)
+
+        SettingsSectionTitle(title: "Taille de l'île ouverte")
+        sizeCard(.open, width: $openWidth, height: $openHeight)
+        Text("La taille avec une activité s'ajoute à celle au repos quand la musique, le HUD ou une alerte élargit l'île fermée. Une valeur négative rogne l'île. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -501,6 +541,37 @@ private struct NowPlayingPage: View {
                 SettingsSliderRow(title: "Durée de l'aperçu", value: $peekDuration, range: 1...5, step: 0.5, format: seconds)
             }
         }
+    }
+}
+
+/// Petite île dessinée dans chaque tuile du choix de style.
+private struct IslandStylePreview: View {
+    let style: IslandStyle
+    let color: Color
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        ZStack {
+            switch style {
+            case .black, .neon, .rainbow: shape.fill(Color.black)
+            case .solid: shape.fill(LinearGradient(colors: [.black, color], startPoint: .top, endPoint: .bottom))
+            case .glass: shape.fill(Color.white.opacity(0.18))
+            }
+            if style == .neon {
+                shape.stroke(color, lineWidth: 1.5).shadow(color: color, radius: 3)
+            } else if style == .rainbow {
+                shape.stroke(AngularGradient(colors: IslandStyle.rainbowColors, center: .center), lineWidth: 1.5)
+            }
+        }
+        .frame(width: 48, height: 26)
+    }
+}
+
+private func sizeCard(_ mode: NotchResize.Mode, width: Binding<Double>, height: Binding<Double>) -> some View {
+    SettingsCard {
+        SettingsSliderRow(title: "Largeur", value: width, range: mode.widthRange, step: 1) { String(format: "%.0f pt", $0) }
+        SettingsDivider()
+        SettingsSliderRow(title: "Hauteur", value: height, range: mode.heightRange, step: 1) { String(format: "%.0f pt", $0) }
     }
 }
 

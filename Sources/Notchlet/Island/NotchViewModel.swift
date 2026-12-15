@@ -33,9 +33,36 @@ final class NotchViewModel: NSObject, ObservableObject {
     let openTopRadius: CGFloat = 9
     let openBottomRadius: CGFloat = 26
 
-    var openSize: CGSize {
-        // 345 points visibles : la forme retire `openTopRadius` de chaque côté.
+    /// Taille de l'île ouverte sans le réglage de taille : 345 points visibles, car la forme
+    /// retire `openTopRadius` de chaque côté.
+    var defaultOpenSize: CGSize {
         CGSize(width: 345 + 2 * openTopRadius, height: showsVolumeControl ? 205 : 174)
+    }
+
+    var openSize: CGSize {
+        let defaults = UserDefaults.standard
+        return CGSize(width: defaultOpenSize.width + defaults.double(forKey: SettingsKey.openWidthOffset),
+                      height: defaultOpenSize.height + defaults.double(forKey: SettingsKey.openHeightOffset))
+    }
+
+    /// Le contenu ouvert est prévu pour la taille par défaut : rognée, l'île le réduit d'autant ;
+    /// agrandie dans les deux sens, elle l'agrandit. Élargie seulement, le contenu s'étire.
+    var openContentScale: CGFloat {
+        let size = openSize, base = defaultOpenSize
+        return min(max(min(size.width / base.width, size.height / base.height), 0.5), 1.4)
+    }
+
+    /// Hauteur de la ligne de l'activité, à côté de l'encoche.
+    var closedRowHeight: CGFloat {
+        guard displayed != nil else { return geometry.notchSize.height }
+        return max(geometry.notchSize.height + UserDefaults.standard.double(forKey: SettingsKey.activeHeightOffset), 1)
+    }
+
+    /// Réduction du contenu fermé quand le réglage « avec une activité » rogne les côtés ou la hauteur.
+    var closedContentScale: CGFloat {
+        guard let displayed, displayed.closedWing > 0, geometry.notchSize.height > 0 else { return 1 }
+        let wing = displayed.closedWing + UserDefaults.standard.double(forKey: SettingsKey.activeWidthOffset) / 2
+        return max(min(1, wing / displayed.closedWing, closedRowHeight / geometry.notchSize.height), 0.3)
     }
 
     /// Hauteur ajoutée sous l'encoche quand l'activité affichée a une ligne en plus.
@@ -52,9 +79,13 @@ final class NotchViewModel: NSObject, ObservableObject {
 
     var closedSize: CGSize {
         var width = geometry.notchSize.width + 2 * closedTopRadius
-        if let displayed { width += 2 * displayed.closedWing }
+        if let displayed {
+            // Réglage « Avec une activité » : il s'ajoute à celui de l'encoche au repos.
+            let offset = UserDefaults.standard.double(forKey: SettingsKey.activeWidthOffset)
+            width += 2 * max(displayed.closedWing + offset / 2, 0)
+        }
         let footer = displayed?.closedFooter == nil ? 0 : closedFooterHeight
-        return CGSize(width: width, height: geometry.notchSize.height + footer)
+        return CGSize(width: width, height: closedRowHeight + footer)
     }
 
     var currentSize: CGSize { state == .open ? openSize : closedSize }

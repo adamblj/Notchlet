@@ -1,0 +1,146 @@
+import AppKit
+import SwiftUI
+
+/// Apparence de l'île ouverte (quand le curseur est dessus). Fermée, elle reste noire pour se
+/// confondre avec l'encoche.
+enum IslandStyle: String, CaseIterable, Identifiable {
+    /// Noir, teinté par la pochette selon le style de couleur de la musique.
+    case black
+    /// Fond de la couleur choisie.
+    case solid
+    /// Fond noir, bord lumineux de la couleur choisie.
+    case neon
+    /// Fond noir, bord arc-en-ciel qui tourne autour de l'île.
+    case rainbow
+    /// Verre dépoli : on devine ce qu'il y a derrière l'île.
+    case glass
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .black: return "Noir"
+        case .solid: return "Couleur"
+        case .neon: return "Néon"
+        case .rainbow: return "Multicolore"
+        case .glass: return "Verre"
+        }
+    }
+
+    /// Les styles qui utilisent la couleur choisie.
+    var usesColor: Bool { self == .solid || self == .neon }
+
+    static let rainbowColors: [Color] = [.red, .orange, .yellow, .green, .cyan, .blue, .purple, .pink, .red]
+}
+
+/// Couleur enregistrée en texte "#RRGGBB" : `@AppStorage` ne sait pas stocker une `Color`.
+enum IslandColor {
+    static let defaultHex = "#FF9F0A"
+
+    static func color(hex: String) -> Color {
+        let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return color(hex: defaultHex) }
+        return Color(.sRGB,
+                     red: Double((value >> 16) & 0xFF) / 255,
+                     green: Double((value >> 8) & 0xFF) / 255,
+                     blue: Double(value & 0xFF) / 255)
+    }
+
+    static func hex(_ color: Color) -> String {
+        guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return defaultHex }
+        let channel = { (value: CGFloat) in Int((min(max(value, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", channel(rgb.redComponent), channel(rgb.greenComponent), channel(rgb.blueComponent))
+    }
+}
+
+/// Fond de l'île ouverte selon le style choisi.
+struct IslandBackground: View {
+    @ObservedObject var media: MediaManager
+    let color: Color
+    /// Part du haut qui reste noire : autour de l'encoche physique, une autre couleur ferait
+    /// apparaître sa découpe.
+    let blackTop: CGFloat
+    @AppStorage(SettingsKey.islandStyle) private var style = IslandStyle.black
+
+    var body: some View {
+        switch style {
+        case .black, .neon, .rainbow:
+            MusicBackground(media: media)
+        case .solid:
+            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: blackTop),
+                                   .init(color: color, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        case .glass:
+            ZStack {
+                BlurBehindWindow()
+                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: blackTop),
+                                       .init(color: .black.opacity(0.35), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        }
+    }
+}
+
+/// Bord lumineux de l'île ouverte : néon ou arc-en-ciel animé. Il apparaît sous la hauteur de
+/// l'encoche, pour ne pas tracer une ligne au ras du haut de l'écran.
+struct IslandBorder<S: Shape>: View {
+    let shape: S
+    let color: Color
+    /// Hauteur de l'encoche, en points.
+    let notchHeight: CGFloat
+    /// Faux quand l'île est fermée : l'arc-en-ciel cesse alors de tourner.
+    var isActive = true
+    /// Place laissée au halo autour de l'île : à appliquer en `.padding(-margin)` chez l'appelant.
+    static var margin: CGFloat { 14 }
+    @AppStorage(SettingsKey.islandStyle) private var style = IslandStyle.black
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            switch style {
+            case .neon:
+                glow(color)
+            case .rainbow:
+                // Un tour en 4 secondes. Avec « Réduire les animations », l'arc-en-ciel reste fixe.
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || !isActive)) { context in
+                    let turns = context.date.timeIntervalSinceReferenceDate / 4
+                    glow(AngularGradient(colors: IslandStyle.rainbowColors, center: .center,
+                                         angle: .degrees(turns.truncatingRemainder(dividingBy: 1) * 360)))
+                }
+            case .black, .solid, .glass:
+                EmptyView()
+            }
+        }
+        .padding(Self.margin)
+        .mask {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: Self.margin + notchHeight * 0.6)
+                LinearGradient(colors: [.clear, .white], startPoint: .top, endPoint: .bottom)
+                    .frame(height: notchHeight * 0.6)
+                Color.white
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// Un trait net, doublé d'un halo flou.
+    private func glow<Fill: ShapeStyle>(_ fill: Fill) -> some View {
+        ZStack {
+            shape.stroke(fill, lineWidth: 5).blur(radius: 6).opacity(0.9)
+            shape.stroke(fill, lineWidth: 1.5)
+        }
+    }
+}
+
+/// Flou de ce qui se trouve derrière la fenêtre, comme les menus de macOS.
+private struct BlurBehindWindow: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}

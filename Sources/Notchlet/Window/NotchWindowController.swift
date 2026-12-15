@@ -27,6 +27,8 @@ final class NotchWindowController: NSObject {
     private var peekEnd = Date.distantPast
     /// Dernier état connu du presse-papiers de glissement, pour repérer un nouveau glissement.
     private var lastDragChange = 0
+    /// Redimensionnement à la souris en cours (⌥ + glisser).
+    private var resize: NotchResize?
 
     override init() {
         screen = NotchGeometry.targetScreen()
@@ -77,6 +79,7 @@ final class NotchWindowController: NSObject {
         panel.orderFrontRegardless()
         startMouseTracking()
         startSwipeTracking()
+        startResizeTracking()
         viewModel.startBatteryAlerts()
         viewModel.startHUD()
         viewModel.startBluetooth()
@@ -136,7 +139,8 @@ final class NotchWindowController: NSObject {
 
     @objc private func pollMouse() {
         // Île masquée (plein écran) : le survol ne doit rien déclencher.
-        guard panel.isOnActiveSpace else { return }
+        // Pendant un redimensionnement, l'île garde son état même si la souris sort de la zone.
+        guard panel.isOnActiveSpace, resize == nil else { return }
         let isInZone = activeZone.contains(NSEvent.mouseLocation)
         detectFileDrag(isInZone: isInZone)
 
@@ -223,6 +227,53 @@ final class NotchWindowController: NSObject {
             viewModel.showsCalendar = false
             viewModel.showsShelf = false
         }
+    }
+
+    // MARK: - Redimensionnement à la souris
+
+    /// Comme pour le défilement : moniteur global quand l'île fermée laisse passer les clics,
+    /// local quand elle est ouverte. Suivre les clics ne demande pas de permission.
+    private func startResizeTracking() {
+        let mask: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
+        let global = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
+            self?.handleResize(event)
+        }
+        // Le clic qui redimensionne ne doit pas aussi appuyer sur un bouton de l'île.
+        let local = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+            self?.handleResize(event) == true ? nil : event
+        }
+        scrollMonitors += [global, local].compactMap { $0 }
+    }
+
+    /// Renvoie `true` si l'événement sert au redimensionnement.
+    @discardableResult
+    private func handleResize(_ event: NSEvent) -> Bool {
+        let point = NSEvent.mouseLocation
+        switch event.type {
+        case .leftMouseDown:
+            guard panel.isOnActiveSpace, event.modifierFlags.contains(.option), islandFrame.contains(point) else { return false }
+            let mode: NotchResize.Mode = viewModel.state == .open ? .open : viewModel.displayed == nil ? .idle : .active
+            resize = NotchResize(mode: mode, start: point, centerX: screen.frame.midX, defaults: .standard)
+            return true
+        case .leftMouseDragged:
+            guard let resize else { return false }
+            resize.apply(at: point, to: .standard)
+            return true
+        case .leftMouseUp:
+            guard resize != nil else { return false }
+            resize = nil
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// L'île telle qu'elle est dessinée, sans la marge de survol.
+    private var islandFrame: NSRect {
+        let size = viewModel.currentSize
+        let frame = screen.frame
+        return NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height,
+                      width: size.width, height: size.height)
     }
 
     // MARK: - Gestes au trackpad

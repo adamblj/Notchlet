@@ -10,6 +10,14 @@ struct NotchView: View {
     @ObservedObject var calls: CallManager
     @AppStorage(SettingsKey.shelfEnabled) private var shelfEnabled = true
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
+    @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
+    @AppStorage(SettingsKey.islandColorFollowsArtwork) private var colorFollowsArtwork = false
+
+    /// Couleur choisie, ou celle de la pochette si l'option est activée et qu'un morceau joue.
+    private var islandColor: Color {
+        if colorFollowsArtwork, let accent = media.accentColor { return Color(nsColor: accent) }
+        return IslandColor.color(hex: islandColorHex)
+    }
 
     private let spring = Animation.spring(response: 0.42, dampingFraction: 0.78)
 
@@ -21,6 +29,7 @@ struct NotchView: View {
             ZStack(alignment: .top) {
                 if vm.state == .open {
                     openContent
+                        .scaledLayout(in: size, scale: vm.openContentScale)
                         .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
                 } else {
                     closedContent
@@ -32,12 +41,25 @@ struct NotchView: View {
                 // Fermée, l'île reste noire pour se confondre avec l'encoche, sauf si l'utilisateur
                 // préfère un fond transparent : l'encoche physique reste noire de toute façon.
                 if vm.state == .open {
-                    MusicBackground(media: media)
+                    IslandBackground(media: media, color: islandColor,
+                                     blackTop: vm.geometry.notchSize.height / max(size.height, 1))
                 } else {
                     transparentWhenClosed ? Color.clear : Color.black
                 }
             }
             .clipShape(shape)
+            .overlay {
+                // Le contour reste toujours là et suit la forme : retiré avec une transition, il
+                // resterait figé à la taille ouverte pendant que l'île se referme.
+                let isOpen = vm.state == .open
+                IslandBorder(shape: shape, color: islandColor, notchHeight: vm.geometry.notchSize.height,
+                             isActive: isOpen)
+                    .padding(-IslandBorder<NotchShape>.margin)
+                    .opacity(isOpen ? 1 : 0)
+                    // Il apparaît vite à l'ouverture et grandit avec l'île ; à la fermeture,
+                    // il s'efface aussitôt en rétrécissant avec elle.
+                    .animation(isOpen ? .easeOut(duration: 0.15) : .easeIn(duration: 0.08), value: isOpen)
+            }
             .shadow(color: .black.opacity(vm.state == .open ? 0.45 : 0), radius: 14, y: 4)
 
             Spacer(minLength: 0)
@@ -60,7 +82,8 @@ struct NotchView: View {
             VStack(spacing: 0) {
                 activity.closedView
                     .padding(.horizontal, vm.closedTopRadius + 10)
-                    .frame(height: vm.geometry.notchSize.height)
+                    .scaledLayout(in: CGSize(width: vm.closedSize.width, height: vm.closedRowHeight),
+                                  scale: vm.closedContentScale, alignment: .center)
                 if let footer = activity.closedFooter {
                     footer.frame(height: vm.closedFooterHeight)
                 }
@@ -312,5 +335,15 @@ struct BatteryIcon: View {
         .font(.system(size: height * 0.74, weight: .bold, design: .rounded))
         .monospacedDigit()
         .fixedSize()
+    }
+}
+
+extension View {
+    /// Dessine la vue dans `size / scale`, puis la met à l'échelle pour occuper exactement `size` :
+    /// tout le contenu suit la taille de l'île au lieu d'être coupé.
+    func scaledLayout(in size: CGSize, scale: CGFloat, alignment: Alignment = .top) -> some View {
+        frame(width: size.width / scale, height: size.height / scale, alignment: alignment)
+            .scaleEffect(scale, anchor: .top)
+            .frame(width: size.width, height: size.height, alignment: .top)
     }
 }

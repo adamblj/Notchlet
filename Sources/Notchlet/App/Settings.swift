@@ -12,9 +12,19 @@ enum SettingsKey {
     /// Ajustement de la taille de l'encoche, en points.
     static let notchWidthOffset = "notchWidthOffset"
     static let notchHeightOffset = "notchHeightOffset"
+    /// Ajustement supplémentaire quand une activité (musique, HUD…) élargit l'île fermée.
+    static let activeWidthOffset = "activeWidthOffset"
+    static let activeHeightOffset = "activeHeightOffset"
+    /// Ajustement de l'île ouverte, à partir de sa taille par défaut (345 × 174 points).
+    static let openWidthOffset = "openWidthOffset"
+    static let openHeightOffset = "openHeightOffset"
     static let idleActivity = "idleActivity"
     /// Fond transparent quand l'île est fermée (sans le curseur dessus).
     static let transparentWhenClosed = "transparentWhenClosed"
+    /// Apparence de l'île ouverte : style, couleur choisie ("#RRGGBB"), ou couleur de la pochette.
+    static let islandStyle = "islandStyle"
+    static let islandColor = "islandColor"
+    static let islandColorFollowsArtwork = "islandColorFollowsArtwork"
     /// Identifiant de l'écran choisi ; 0 signifie « automatique ».
     static let displayID = "displayID"
     static let hideInFullscreen = "hideInFullscreen"
@@ -85,8 +95,15 @@ enum SettingsKey {
         swipeToSkip: true,
         notchWidthOffset: 0.0,
         notchHeightOffset: 0.0,
+        activeWidthOffset: 0.0,
+        activeHeightOffset: 0.0,
+        openWidthOffset: 0.0,
+        openHeightOffset: 0.0,
         idleActivity: IdleActivity.music.rawValue,
         transparentWhenClosed: false,
+        islandStyle: IslandStyle.black.rawValue,
+        islandColor: IslandColor.defaultHex,
+        islandColorFollowsArtwork: false,
         displayID: 0,
         hideInFullscreen: true,
         musicColorStyle: MusicColorStyle.artwork.rawValue,

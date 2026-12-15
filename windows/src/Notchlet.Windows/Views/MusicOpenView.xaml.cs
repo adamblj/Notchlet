@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -75,7 +76,7 @@ public partial class MusicOpenView : UserControl
     {
         if (playing == isPlayingShown) return;
         isPlayingShown = playing;
-        PlayPauseButton.ToolTip = playing ? "Pause" : "Lecture";
+        AutomationProperties.SetName(PlayPauseButton, playing ? "Pause" : "Lecture");
         var duration = TimeSpan.FromSeconds(0.2);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         var hiddenScale = SystemParameters.ClientAreaAnimation ? 0.5 : 1;

@@ -64,11 +64,11 @@
 
         <!-- Commandes de lecture -->
         <StackPanel Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
-            <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Click="OnPrevious" ToolTip="Précédent">
+            <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Click="OnPrevious" AutomationProperties.Name="Précédent">
                 <Path Style="{StaticResource ControlIcon}" Width="27" Height="17"
                       Data="M 0,8 L 12,0 L 12,16 Z M 12,8 L 24,0 L 24,16 Z" />
             </Button>
-            <Button x:Name="PlayPauseButton" Style="{StaticResource IconButton}" Click="OnPlayPause" ToolTip="Lecture" Margin="36,0" Width="34" Height="34">
+            <Button x:Name="PlayPauseButton" Style="{StaticResource IconButton}" Click="OnPlayPause" AutomationProperties.Name="Lecture" Margin="36,0" Width="34" Height="34">
                 <Grid>
                     <Path x:Name="PlayIcon" Style="{StaticResource SwapIcon}" Width="21" Height="24"
                           Data="M 0,0 L 18,11 L 0,22 Z">
@@ -80,7 +80,7 @@
                     </Path>
                 </Grid>
             </Button>
-            <Button x:Name="NextButton" Style="{StaticResource IconButton}" Click="OnNext" ToolTip="Suivant">
+            <Button x:Name="NextButton" Style="{StaticResource IconButton}" Click="OnNext" AutomationProperties.Name="Suivant">
                 <Path Style="{StaticResource ControlIcon}" Width="27" Height="17"
                       Data="M 0,0 L 12,8 L 0,16 Z M 12,0 L 24,8 L 12,16 Z" />
             </Button>

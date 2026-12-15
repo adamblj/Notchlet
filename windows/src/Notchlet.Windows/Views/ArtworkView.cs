@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using Notchlet.Core;
 
 namespace Notchlet.Windows.Views;
 
@@ -41,11 +42,35 @@ sealed class ArtworkView : Grid
     }
 
     /// `isSiteIcon` : logo de site, affiché en petit au centre d'un carré clair, comme une icône d'app.
+    /// Un logo qui est déjà un carré plein remplit la pochette ; sinon le vide autour est coupé
+    /// pour qu'il soit bien centré.
     public void SetImage(BitmapImage? image, bool isSiteIcon = false)
     {
-        Fill(color, image, isSiteIcon);
-        Fill(gray, image is null ? null : Grayscale(image), isSiteIcon);
-        if (image is null) color.Child = placeholder;
+        BitmapSource? shown = image;
+        if (image is not null && isSiteIcon) (shown, isSiteIcon) = PrepareSiteIcon(image);
+        Fill(color, shown, isSiteIcon);
+        Fill(gray, shown is null ? null : Grayscale(shown), isSiteIcon);
+        if (shown is null) color.Child = placeholder;
+    }
+
+    static (BitmapSource Image, bool OnLightTile) PrepareSiteIcon(BitmapSource image)
+    {
+        try
+        {
+            var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+            int width = bgra.PixelWidth, height = bgra.PixelHeight;
+            var pixels = new byte[width * height * 4];
+            bgra.CopyPixels(pixels, width * 4, 0);
+            if (SiteIcon.IsOpaqueTile(pixels, width, height)) return (image, false);
+            if (SiteIcon.VisibleBounds(pixels, width, height) is not { } b) return (image, true);
+            var cropped = new CroppedBitmap(bgra, new Int32Rect(b.X, b.Y, b.Width, b.Height));
+            cropped.Freeze();
+            return (cropped, true);
+        }
+        catch (Exception)
+        {
+            return (image, true);
+        }
     }
 
     /// Passe en gris et rapetisse en pause ; reprend couleurs et taille à la lecture.

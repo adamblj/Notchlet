@@ -29,9 +29,13 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   premier plan l'app qui joue, ou l'onglet du navigateur qui joue.
 - **Logo du site** : quand un site ne fournit pas d'image, Chrome envoie son propre logo à
   Windows. Notchlet le repère, lit l'adresse du site dans la barre d'adresse de la fenêtre qui
-  joue, et affiche le logo du site à la place (avec son domaine sous le titre s'il n'y a pas
-  d'artiste). Les vraies images, comme les miniatures YouTube, sont gardées. Le logo est
-  téléchargé depuis le service d'icônes de Google, qui reçoit donc le nom du site.
+  joue, et affiche le logo du site à la place : en entier s'il est déjà un carré plein, sinon
+  recadré et centré sur un carré clair. Les vraies images, comme les miniatures YouTube, sont
+  gardées. Le logo est téléchargé depuis le service d'icônes de Google, qui reçoit donc le nom
+  du site ; s'il ne l'a pas, il est demandé au site lui-même.
+- **Nom du site** : quand Chrome met une adresse sous le titre (« netflix.com », ou celle du
+  lecteur intégré comme « ansembed.net »), Notchlet affiche le nom du site, pris dans le titre
+  de la page (« Anime-Sama ») ou tiré de l'adresse (« Netflix »).
 - **Aperçu rapide** : l'île s'ouvre 2 secondes quand le morceau change.
 - **Sans musique** : l'heure, la date et la batterie dans l'île ouverte.
 - **Alertes de batterie** : au branchement du chargeur et sous 20 %, quelques secondes dans

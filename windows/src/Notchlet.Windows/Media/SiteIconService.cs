@@ -12,7 +12,15 @@ namespace Notchlet.Windows.Media;
 /// dont le titre correspond au média (c'est l'onglet affiché dans cette fenêtre).
 sealed class SiteIconService
 {
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    static readonly HttpClient Http = CreateHttp();
+
+    static HttpClient CreateHttp()
+    {
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        // Certains sites refusent les requêtes sans nom de client.
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 Notchlet");
+        return http;
+    }
 
     // Logo déjà téléchargé pour chaque domaine (null : pas de logo trouvé).
     readonly Dictionary<string, BitmapImage?> cache = new(StringComparer.OrdinalIgnoreCase);
@@ -55,20 +63,26 @@ sealed class SiteIconService
     {
         if (cache.TryGetValue(domain, out var cached)) return cached;
         BitmapImage? icon = null;
-        try
+        // Google n'a pas le logo des sites peu connus : on le demande alors au site lui-même.
+        string[] urls = [SiteIcon.FaviconUrl(domain), $"https://{domain}/apple-touch-icon.png", $"https://{domain}/favicon.ico"];
+        foreach (var url in urls)
         {
-            var bytes = await Http.GetByteArrayAsync(SiteIcon.FaviconUrl(domain));
-            icon = new BitmapImage();
-            icon.BeginInit();
-            icon.CacheOption = BitmapCacheOption.OnLoad;
-            icon.StreamSource = new MemoryStream(bytes);
-            icon.EndInit();
-            icon.Freeze();
-        }
-        catch (Exception)
-        {
-            // Pas de réseau ou pas de logo : on garde l'image par défaut.
-            icon = null;
+            try
+            {
+                var bytes = await Http.GetByteArrayAsync(url);
+                icon = new BitmapImage();
+                icon.BeginInit();
+                icon.CacheOption = BitmapCacheOption.OnLoad;
+                icon.StreamSource = new MemoryStream(bytes);
+                icon.EndInit();
+                icon.Freeze();
+                break;
+            }
+            catch (Exception)
+            {
+                // Pas de réseau, pas de logo à cette adresse, ou une page au lieu d'une image : adresse suivante.
+                icon = null;
+            }
         }
         cache[domain] = icon;
         return icon;

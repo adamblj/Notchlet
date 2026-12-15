@@ -106,6 +106,8 @@ sealed class MediaService
                     var artwork = await LoadArtworkAsync(props.Thumbnail);
                     track = new TrackInfo(props.Title, props.Artist ?? "", artwork, current.SourceAppUserModelId);
                     track = await ReplaceBrowserLogoAsync(track);
+                    if (SiteIcon.IsBrowser(track.SourceAppId) && SiteIcon.LooksLikeDomain(track.Artist))
+                        track = track with { Artist = SiteIcon.SiteName(track.Title, track.Artist) };
                     track = track with { Accent = track.Artwork is null ? null : AccentOf(track.Artwork) };
                 }
             }

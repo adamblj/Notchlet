@@ -4,6 +4,48 @@ namespace Notchlet.Core.Tests;
 
 public class SiteIconTests
 {
+    // Image de 4×4 entièrement transparente, puis les pixels donnés rendus opaques.
+    static byte[] Pixels(params (int X, int Y)[] opaque)
+    {
+        var bgra = new byte[4 * 4 * 4];
+        foreach (var (x, y) in opaque) bgra[(y * 4 + x) * 4 + 3] = 255;
+        return bgra;
+    }
+
+    [Fact]
+    public void IsOpaqueTile_OnlyWhenNoCornerIsTransparent()
+    {
+        var full = Enumerable.Range(0, 16).Select(i => (i % 4, i / 4)).ToArray();
+        Assert.True(SiteIcon.IsOpaqueTile(Pixels(full), 4, 4));
+        Assert.False(SiteIcon.IsOpaqueTile(Pixels((1, 1), (2, 2)), 4, 4));
+    }
+
+    [Fact]
+    public void VisibleBounds_CutsTheEmptySpaceAroundTheLogo()
+    {
+        // Un logo décalé en bas à droite : on ne garde que lui.
+        Assert.Equal((2, 1, 2, 3), SiteIcon.VisibleBounds(Pixels((2, 1), (3, 3)), 4, 4));
+        Assert.Null(SiteIcon.VisibleBounds(Pixels(), 4, 4));
+    }
+
+    [Theory]
+    [InlineData("My Hero Academia - Saison 3 | Anime-Sama - Streaming et catalogage d'animes et scans.", "ansembed.net", "Anime-Sama")]
+    [InlineData("Naruto | Netflix", "netflix.com", "Netflix")]
+    [InlineData("Netflix", "www.netflix.com", "Netflix")]
+    [InlineData("Bande-annonce", "netflix.com", "Netflix")]
+    [InlineData("Épisode 4 - Saison 1", "anime-sama.fr", "Anime-sama")]
+    public void SiteName_PrefersTheNameInThePageTitle(string title, string domain, string expected) =>
+        Assert.Equal(expected, SiteIcon.SiteName(title, domain));
+
+    [Theory]
+    [InlineData("ansembed.net", true)]
+    [InlineData("netflix.com", true)]
+    [InlineData("The Weeknd", false)]
+    [InlineData("Mr. Robot", false)]
+    [InlineData("", false)]
+    public void LooksLikeDomain_OnlyForBareDomains(string text, bool expected) =>
+        Assert.Equal(expected, SiteIcon.LooksLikeDomain(text));
+
     [Theory]
     [InlineData("Chrome")]
     [InlineData("Chrome.UserData.Profile1")]
@@ -48,6 +90,10 @@ public class SiteIconTests
     // YouTube met le nombre de notifications devant, et Windows peut garder des espaces en trop.
     [InlineData("(765) Quoi de neuf scooby doo intro française - YouTube - Google Chrome", "Quoi de neuf scooby doo   intro française", true)]
     [InlineData("(3) Lo-fi radio", "Lo-fi radio", true)]
+    // Le site peut ajouter l'année ou son nom après le titre du média.
+    [InlineData("Comment braquer une banque (2026) · MIAW - Google Chrome", "Comment braquer une banque", true)]
+    [InlineData("Naruto | Netflix - Google Chrome", "Naruto", true)]
+    [InlineData("Lo-fi radio 2 - Google Chrome", "Lo-fi radio", false)]
     public void WindowTitleMatches_WhenItStartsWithTheMediaTitle(string window, string media, bool expected) =>
         Assert.Equal(expected, SiteIcon.WindowTitleMatches(window, media));
 

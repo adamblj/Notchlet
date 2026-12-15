@@ -60,6 +60,7 @@ public partial class App : Application
         media.TrackChanged += OnTrackChanged;
         model.Changed += UpdateActiveViews;
         musicView.VolumeToggled += () => model.ShowsVolume = !model.ShowsVolume;
+        musicView.ContentHeightChanged += delta => model.ContentHeightDelta = delta;
         // Comme sur iPhone : un clic sur le lecteur ouvre l'app (ou l'onglet) qui joue, et l'île se referme.
         island.Clicked += () =>
         {

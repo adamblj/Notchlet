@@ -30,8 +30,12 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
 - **Volume** : à droite des commandes, un bouton (haut-parleur, ou casque si la sortie en est
   un) déplie l'île vers le bas avec une ligne de volume : une barre qu'on clique ou fait
   glisser, qui suit aussi les touches de volume du clavier. S'il y a plusieurs sorties audio,
-  un bouton à côté remplace le lecteur par la liste des sorties, en pastilles de verre (icône,
-  nom, carte son), la sortie active cochée ; en choisir une en fait la sortie de Windows.
+  un bouton à côté remplace le lecteur par la liste des sorties : le lecteur glisse vers le haut
+  en se floutant, les pastilles de verre (icône, nom, carte son) arrivent une à une et l'île
+  prend la hauteur de la liste. Une lumière douce suit la souris sur chaque pastille, qui grossit
+  un peu au survol et s'enfonce à l'appui. La sortie active est cochée ; en choisir une en fait la
+  sortie de Windows et la liste reste affichée, la coche passant sur la nouvelle sortie. Le même
+  bouton, ou la sortie de la souris, ramène au lecteur.
   L'icône (casque ou haut-parleur) vient du type de la sortie donné par Windows, sinon de son
   nom, et change dès qu'une sortie est branchée ou débranchée. Comme sur Mac, un casque qui
   arrive (jack, AirPods, Bluetooth) devient aussitôt la sortie. La ligne s'efface au second
@@ -106,7 +110,7 @@ windows/
 │   ├── Media/AudioOutput.cs  volume et choix de la sortie audio (Core Audio)
 │   ├── Power/BatteryService.cs  batterie (Windows.System.Power)
 │   ├── Activities/           ce que l'île affiche fermée (musique, alertes)
-│   ├── Views/                île ouverte (lecteur, heure), pochette, égaliseur, pile
+│   ├── Views/                île ouverte (lecteur, heure, sorties), pochette, égaliseur, pile, reflet de verre
 │   ├── SettingsWindow.xaml   réglages
 │   └── TrayIcon.cs           icône de la zone de notification
 └── tests/Notchlet.Core.Tests/

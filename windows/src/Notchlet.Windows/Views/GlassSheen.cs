@@ -7,7 +7,7 @@ using Notchlet.Core;
 namespace Notchlet.Windows.Views;
 
 /// Reflet de verre façon Liquid Glass, posé par-dessus une pastille (un `Button`) : une lumière
-/// douce suit la souris, le bord s'éclaire du côté de la souris et s'éteint à l'opposé, l'ombre
+/// douce suit la souris (sans contour : un trait autour se lisait comme une bordure), l'ombre
 /// (élément « ShadowCaster » du modèle) glisse à l'opposé, et la pastille grossit un peu au survol,
 /// s'enfonce à l'appui, puis revient avec un léger rebond. Tout passe par des ressorts.
 sealed class GlassSheen : FrameworkElement
@@ -17,7 +17,7 @@ sealed class GlassSheen : FrameworkElement
     readonly Spring x = new(0.25, 0.9), y = new(0.25, 0.9);
     readonly Spring glow = new(0.3, 1.0);
     readonly Spring scale = new(0.35, 0.55);
-    readonly DropShadowEffect shadow = new() { Color = Colors.Black, BlurRadius = 16, ShadowDepth = 0, Opacity = 0 };
+    readonly DropShadowEffect shadow = new() { Color = Colors.Black, BlurRadius = 8, ShadowDepth = 0, Opacity = 0 };
     Button? button;
     ScaleTransform? buttonScale;
     bool running;
@@ -37,6 +37,8 @@ sealed class GlassSheen : FrameworkElement
 
     void Attach()
     {
+        // Chargé deux fois de suite (rare) : pas de double abonnement.
+        Detach();
         button = FindButton();
         if (button is null) return;
         buttonScale = new ScaleTransform(1, 1);
@@ -169,22 +171,5 @@ sealed class GlassSheen : FrameworkElement
         };
         dc.DrawRectangle(spot, null, rect);
         dc.Pop();
-
-        // Bord éclairé côté souris, éteint à l'opposé.
-        var opposite = new Point(ActualWidth - mouse.X, ActualHeight - mouse.Y);
-        var rim = new LinearGradientBrush
-        {
-            MappingMode = BrushMappingMode.Absolute,
-            StartPoint = mouse,
-            EndPoint = opposite,
-            GradientStops =
-            {
-                new GradientStop(Color.FromArgb((byte)(150 * light), 255, 255, 255), 0),
-                new GradientStop(Color.FromArgb((byte)(30 * light), 255, 255, 255), 0.5),
-                new GradientStop(Colors.Transparent, 1),
-            },
-        };
-        var inset = new Rect(0.6, 0.6, ActualWidth - 1.2, ActualHeight - 1.2);
-        dc.DrawRoundedRectangle(null, new Pen(rim, 1.2), inset, radius - 0.6, radius - 0.6);
     }
 }

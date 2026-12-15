@@ -114,8 +114,11 @@ public sealed class IslandModel
         get
         {
             var shape = Shape;
+            // Contenu plus court (liste des sorties) : la zone garde l'ancien bas de l'île, où la
+            // souris vient de cliquer, sinon l'île se fermerait sous elle.
             if (state == IslandState.Open)
-                return new(shape.Width + 2 * OpenHoverMargin, FloatingGap + shape.Height + OpenHoverMargin);
+                return new(shape.Width + 2 * OpenHoverMargin,
+                    FloatingGap + shape.Height + Math.Max(0, -contentHeightDelta) + OpenHoverMargin);
             if (IsCompact)
                 return new(CompactWidth + 2 * CompactHoverMargin, FloatingGap + CompactHeight);
             return new(shape.Width, FloatingGap + shape.Height);

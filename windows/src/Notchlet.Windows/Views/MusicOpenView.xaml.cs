@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Notchlet.Core;
@@ -89,7 +90,9 @@ public partial class MusicOpenView : UserControl
     /// Fondu d'entrée ou de sortie ; un élément effacé ne prend plus de place ni de clics.
     static void Fade(UIElement element, bool show, double seconds, Visibility gone = Visibility.Collapsed)
     {
-        var fade = new DoubleAnimation(show ? 1 : 0, TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? seconds : 0));
+        // Animations réduites : pas de mouvement, mais un court fondu plutôt qu'un saut.
+        var fade = new DoubleAnimation(show ? 1 : 0,
+            TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? seconds : Math.Min(seconds, 0.15)));
         if (show) element.Visibility = Visibility.Visible;
         // Revenu entre-temps (nouveau fondu d'entrée) : l'opacité n'est plus à 0, on le laisse.
         else fade.Completed += (_, _) => { if (element.Opacity == 0) element.Visibility = gone; };
@@ -103,9 +106,21 @@ public partial class MusicOpenView : UserControl
         var current = AudioOutput.DefaultDeviceId();
         VolumeGlyph.Text = OutputGlyph.Text = GlyphOf(devices.FirstOrDefault(d => d.Id == current)?.IsHeadphones ?? false);
         OutputButton.Visibility = devices.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-        OutputList.ItemsSource = devices.Select(d => OutputChoice.Of(d, d.Id == current)).ToList();
+        // Mêmes sorties qu'affichées (on vient d'en choisir une) : seule la coche bouge, les pastilles
+        // restent en place avec leur lumière. Sinon la liste est refaite, sauf pendant qu'elle s'efface.
+        if (OutputList.ItemsSource is List<OutputChoice> shown && shown.Select(c => c.Id).SequenceEqual(devices.Select(d => d.Id)))
+            foreach (var choice in shown) choice.IsCurrent = choice.Id == current;
+        else if (showsOutputs || !OutputsPanel.IsVisible)
+            OutputList.ItemsSource = devices.Select(d => OutputChoice.Of(d, d.Id == current)).ToList();
         // Une sortie débranchée et plus qu'une seule : plus rien à choisir.
         if (devices.Count <= 1) ShowOutputs(false);
+        // Une sortie de plus ou de moins pendant que la liste est là : le cadre et l'île suivent.
+        else if (showsOutputs && OutputsPanel.Height != ListHeight)
+        {
+            OutputsPanel.Height = ListHeight;
+            ResizeStage(ListHeight, 0.3);
+            ContentHeightChanged?.Invoke(ListHeight - playerHeight);
+        }
         RefreshVolume();
     }
 
@@ -113,8 +128,29 @@ public partial class MusicOpenView : UserControl
     static string GlyphOf(bool isHeadphones) => isHeadphones ? "" : "";
 
     /// Une sortie dans la liste : titre et carte son sur deux lignes, cochée si c'est la sortie active.
-    sealed record OutputChoice(string Id, string Name, string Title, string? Detail, string Glyph, bool IsCurrent)
+    /// La coche change sur place (IsCurrent prévient l'affichage).
+    sealed class OutputChoice(string id, string name, string title, string? detail, string glyph, bool isCurrent)
+        : System.ComponentModel.INotifyPropertyChanged
     {
+        public string Id => id;
+        public string Name => name;
+        public string Title => title;
+        public string? Detail => detail;
+        public string Glyph => glyph;
+
+        public bool IsCurrent
+        {
+            get => isCurrent;
+            set
+            {
+                if (isCurrent == value) return;
+                isCurrent = value;
+                PropertyChanged?.Invoke(this, new(nameof(IsCurrent)));
+            }
+        }
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
         public static OutputChoice Of(AudioDevice device, bool isCurrent)
         {
             var (title, detail) = AudioOutputLabel.Split(device.Name);
@@ -156,8 +192,22 @@ public partial class MusicOpenView : UserControl
 
     void OnOutputsToggle(object sender, RoutedEventArgs e) => ShowOutputs(!showsOutputs);
 
-    /// Le lecteur laisse la place à la liste des sorties (ou l'inverse) : l'une s'efface pendant que
-    /// l'autre apparaît en se dépliant un peu depuis le haut, comme le contenu de l'île.
+    /// Écart de hauteur entre la liste des sorties et le lecteur (0 au retour) : l'app le passe à
+    /// l'île, qui grandit ou rapetisse d'autant avec son ressort.
+    public event Action<double>? ContentHeightChanged;
+
+    // Une pastille de 40 et son espace de 6 ; au-delà de trois, la liste défile.
+    const double RowHeight = 46;
+    const int VisibleRows = 3;
+    // + 2 : marge du haut de la liste (place pour une pastille qui grossit).
+    double ListHeight => Math.Min(OutputList.Items.Count, VisibleRows) * RowHeight + 2;
+
+    static bool Animated => SystemParameters.ClientAreaAnimation;
+    static Duration Seconds(double seconds) => TimeSpan.FromSeconds(Animated ? seconds : 0);
+    static CubicEase EaseOut => new() { EasingMode = EasingMode.EaseOut };
+
+    /// Le lecteur glisse vers le haut en se floutant pendant que les pastilles arrivent une à une ;
+    /// le cadre commun et l'île prennent la hauteur de la liste. Retour à l'inverse, plus vite.
     void ShowOutputs(bool show)
     {
         if (show == showsOutputs) return;
@@ -166,31 +216,110 @@ public partial class MusicOpenView : UserControl
             // Liste à jour avant de l'afficher ; une seule sortie restante : rien à montrer.
             RefreshOutput();
             if (OutputButton.Visibility != Visibility.Visible) return;
+            // Mesurée avant que le cadre ne rétrécisse : c'est la hauteur à retrouver au retour.
+            // Rouverte pendant le retour : le lecteur est encore étiré par le cadre, on garde l'ancienne mesure.
+            if (!Stage.HasAnimatedProperties) playerHeight = PlayerArea.ActualHeight;
         }
         showsOutputs = show;
         // Rond blanc, icône noire : le bouton est « allumé » tant que la liste est là, comme sur iPhone.
         OutputBadge.Background = show ? Brushes.White : Brushes.Transparent;
         OutputGlyph.Foreground = show ? Brushes.Black : Brushes.White;
 
-        var (shown, hidden) = show ? ((UIElement)OutputsPanel, (UIElement)PlayerArea) : (PlayerArea, OutputsPanel);
-        Fade(shown, true, 0.22);
-        // Le lecteur, caché mais pas replié, garde sa place : la liste se cale sur sa hauteur.
-        Fade(hidden, false, 0.12, hidden == PlayerArea ? Visibility.Hidden : Visibility.Collapsed);
-        var grow = new DoubleAnimation(SystemParameters.ClientAreaAnimation ? 0.94 : 1, 1, TimeSpan.FromSeconds(0.3))
+        SlidePlayer(away: show);
+        if (show)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        };
-        var scale = (ScaleTransform)shown.RenderTransform;
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            OutputsPanel.Height = ListHeight;
+            OutputsPanel.ScrollToTop();
+            ((ScaleTransform)OutputsPanel.RenderTransform).BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            ((ScaleTransform)OutputsPanel.RenderTransform).BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            Fade(OutputsPanel, true, 0);
+            RevealRows();
+            ResizeStage(ListHeight, 0.4);
+            ContentHeightChanged?.Invoke(ListHeight - playerHeight);
+        }
+        else
+        {
+            Fade(OutputsPanel, false, 0.14);
+            var shrink = new DoubleAnimation(0.96, Seconds(0.14)) { EasingFunction = EaseOut };
+            ((ScaleTransform)OutputsPanel.RenderTransform).BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
+            ((ScaleTransform)OutputsPanel.RenderTransform).BeginAnimation(ScaleTransform.ScaleYProperty, shrink);
+            ResizeStage(playerHeight, 0.28);
+            ContentHeightChanged?.Invoke(0);
+        }
     }
 
-    /// Choisir une sortie en fait celle de Windows ; on revient au lecteur, la nouvelle icône en bas.
+    readonly BlurEffect playerBlur = new() { Radius = 0 };
+    double playerHeight;
+
+    /// Lecteur qui s'en va (vers le haut, flou, effacé) ou qui revient (net, à sa place).
+    void SlidePlayer(bool away)
+    {
+        var duration = Seconds(away ? 0.18 : 0.26);
+        ((TranslateTransform)PlayerArea.RenderTransform).BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(away && Animated ? -10 : 0, duration) { EasingFunction = EaseOut });
+        if (Animated)
+        {
+            PlayerArea.Effect = playerBlur;
+            var blur = new DoubleAnimation(away ? 8 : 0, duration);
+            // Revenu net : plus d'effet, le texte retrouve son lissage normal.
+            if (!away) blur.Completed += (_, _) => { if (!showsOutputs) PlayerArea.Effect = null; };
+            playerBlur.BeginAnimation(BlurEffect.RadiusProperty, blur);
+        }
+        // Animations coupées entre-temps : le lecteur ne doit pas rester flou.
+        else if (!away)
+        {
+            PlayerArea.Effect = null;
+        }
+        // Caché mais pas replié : le lecteur garde sa taille pour le retour.
+        Fade(PlayerArea, !away, away ? 0.18 : 0.26, Visibility.Hidden);
+    }
+
+    /// Les pastilles apparaissent l'une après l'autre en grandissant avec un petit rebond.
+    void RevealRows()
+    {
+        if (!Animated) return;
+        OutputList.UpdateLayout();
+        for (var i = 0; i < OutputList.Items.Count; i++)
+        {
+            if (OutputList.ItemContainerGenerator.ContainerFromIndex(i) is not UIElement row) continue;
+            var begin = TimeSpan.FromSeconds(0.06 + 0.045 * i);
+            var scale = new ScaleTransform(0.9, 0.9);
+            row.RenderTransformOrigin = new Point(0.5, 0.5);
+            row.RenderTransform = scale;
+            // Invisible jusqu'à son tour, sinon elle apparaîtrait avant de s'animer.
+            row.Opacity = 0;
+            row.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.2)) { BeginTime = begin });
+            var grow = new DoubleAnimation(0.9, 1, TimeSpan.FromSeconds(0.38))
+            {
+                BeginTime = begin,
+                EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.4 },
+            };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+        }
+    }
+
+    /// Hauteur du cadre commun, de sa hauteur actuelle à `to`, au rythme de l'île. Revenu au lecteur,
+    /// le cadre suit de nouveau son contenu.
+    void ResizeStage(double to, double seconds)
+    {
+        var resize = new DoubleAnimation(Stage.ActualHeight, to, Seconds(seconds)) { EasingFunction = EaseOut };
+        if (!showsOutputs)
+            resize.Completed += (_, _) =>
+            {
+                if (showsOutputs) return;
+                Stage.BeginAnimation(HeightProperty, null);
+                Stage.Height = double.NaN;
+            };
+        Stage.BeginAnimation(HeightProperty, resize);
+    }
+
+    /// Choisir une sortie en fait celle de Windows ; la liste reste là et la coche passe sur la
+    /// nouvelle sortie. On revient au lecteur avec le bouton de sortie, ou en quittant l'île.
     void OnOutputChosen(object sender, RoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).DataContext is not OutputChoice choice) return;
-        if (!choice.IsCurrent) AudioOutput.SetDefault(choice.Id);
-        ShowOutputs(false);
+        if (((FrameworkElement)sender).DataContext is OutputChoice { IsCurrent: false } choice)
+            AudioOutput.SetDefault(choice.Id);
     }
 
     void Refresh()

@@ -77,6 +77,18 @@ public class IslandModelTests
         Assert.Equal(IslandModel.OpenHeight, model.Shape.Height);
     }
 
+    // L'île rapetisse vers la liste des sorties, mais la souris restée sur l'ancien bas de l'île
+    // (là où était le bouton cliqué) ne doit pas la fermer.
+    [Fact]
+    public void ContentHeightDelta_DoesNotShrinkTheHoverArea()
+    {
+        model.State = IslandState.Open;
+        model.ShowsVolume = true;
+        var hover = model.HoverArea.Height;
+        model.ContentHeightDelta = -42;
+        Assert.Equal(hover, model.HoverArea.Height);
+    }
+
     [Fact]
     public void ContentHeightDelta_RaisesChangedOnlyWhenItChanges()
     {

@@ -8,6 +8,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: SettingsKey.defaults)
+        // Lancée pour les tests unitaires, l'app ne démarre ni l'île ni la barre des menus :
+        // les tests créent eux-mêmes ce qu'ils vérifient. Sur le Mac de GitHub, sans session
+        // ordinaire, ce démarrage faisait planter l'app avant le premier test.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
 
         let controller = NotchWindowController()
         controller.show()

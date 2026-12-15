@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Notchlet.Core;
@@ -17,8 +19,14 @@ public partial class IslandWindow : Window
 
     readonly Spring width = new();
     readonly Spring height = new();
-    readonly Spring topRadius = new();
-    readonly Spring bottomRadius = new();
+    readonly Spring radius = new();
+
+    // Contenu ouvert, île fermée : un peu plus petit et flou.
+    const double ContentClosedScale = 0.85;
+    const double ContentClosedBlur = 12;
+    readonly ScaleTransform openScale = new(ContentClosedScale, ContentClosedScale);
+    readonly BlurEffect openBlur = new() { Radius = ContentClosedBlur };
+    bool wasOpen;
 
     bool isAnimating;
     TimeSpan lastFrame;
@@ -34,8 +42,11 @@ public partial class IslandWindow : Window
         var shape = model.Shape;
         width.SnapTo(shape.Width);
         height.SnapTo(shape.Height);
-        topRadius.SnapTo(shape.TopRadius);
-        bottomRadius.SnapTo(shape.BottomRadius);
+        radius.SnapTo(shape.Radius);
+        IslandPath.Margin = ContentHost.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
+        OpenLayer.RenderTransformOrigin = new Point(0.5, 0.5);
+        OpenLayer.RenderTransform = openScale;
+        OpenLayer.Effect = openBlur;
         ApplyFrame();
 
         model.Changed += OnModelChanged;
@@ -81,6 +92,7 @@ public partial class IslandWindow : Window
         var style = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE);
         style |= (nint)(NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE);
         NativeMethods.SetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE, style);
+        SetClickThrough(model.State != IslandState.Open);
     }
 
     void OnModelChanged()
@@ -89,10 +101,33 @@ public partial class IslandWindow : Window
         var shape = model.Shape;
         width.Target = shape.Width;
         height.Target = shape.Height;
-        topRadius.Target = shape.TopRadius;
-        bottomRadius.Target = shape.BottomRadius;
-        OpenLayer.IsHitTestVisible = model.State == IslandState.Open;
+        radius.Target = shape.Radius;
+        var isOpen = model.State == IslandState.Open;
+        OpenLayer.IsHitTestVisible = isOpen;
+        SetClickThrough(!isOpen);
+        if (isOpen != wasOpen) AnimateOpenContent(isOpen);
+        wasOpen = isOpen;
         StartAnimation();
+    }
+
+    /// Comme sur iPhone : le contenu ouvert apparaît flou, transparent et resserré vers le centre,
+    /// puis se précise ; il repart de la même façon, plus vite. Durées fixes, indépendantes du
+    /// ressort de la forme : son rebond ne fait pas bouger le contenu.
+    void AnimateOpenContent(bool open)
+    {
+        var duration = TimeSpan.FromSeconds(open ? 0.3 : 0.15);
+        var delay = TimeSpan.FromSeconds(open ? 0.08 : 0);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        DoubleAnimation To(double value) => new(value, duration) { BeginTime = delay, EasingFunction = ease };
+
+        OpenLayer.Effect = openBlur;
+        var fade = To(open ? 1 : 0);
+        // Une fois net, plus d'effet : le texte retrouve son lissage normal.
+        if (open) fade.Completed += (_, _) => { if (wasOpen) OpenLayer.Effect = null; };
+        OpenLayer.BeginAnimation(OpacityProperty, fade);
+        openScale.BeginAnimation(ScaleTransform.ScaleXProperty, To(open ? 1 : ContentClosedScale));
+        openScale.BeginAnimation(ScaleTransform.ScaleYProperty, To(open ? 1 : ContentClosedScale));
+        openBlur.BeginAnimation(BlurEffect.RadiusProperty, To(open ? 0 : ContentClosedBlur));
     }
 
     /// La pilule n'a de contenu que pour une alerte : au repos, l'île n'est qu'un trait.
@@ -121,11 +156,10 @@ public partial class IslandWindow : Window
 
         width.Step(dt);
         height.Step(dt);
-        topRadius.Step(dt);
-        bottomRadius.Step(dt);
+        radius.Step(dt);
         ApplyFrame();
 
-        if (width.IsSettled && height.IsSettled && topRadius.IsSettled && bottomRadius.IsSettled)
+        if (width.IsSettled && height.IsSettled && radius.IsSettled)
         {
             CompositionTarget.Rendering -= OnRendering;
             isAnimating = false;
@@ -136,25 +170,39 @@ public partial class IslandWindow : Window
     {
         var w = Math.Max(width.Value, 1);
         var h = Math.Max(height.Value, 1);
-        var t = Math.Max(topRadius.Value, 0);
-        IslandPath.Data = IslandShapeGeometry.Create(w, h, t, Math.Max(bottomRadius.Value, 0));
+        // Pendant le ressort, le rayon peut dépasser la moitié de la hauteur : on le borne.
+        var r = Math.Clamp(radius.Value, 0, Math.Min(w, h) / 2);
+        var shape = new RectangleGeometry(new Rect(0, 0, w, h), r, r);
+        shape.Freeze();
+        IslandPath.Data = shape;
         IslandPath.Width = w;
         IslandPath.Height = h;
-        ContentHost.Width = Math.Max(w - 2 * t, 1);
+        // Le contenu reste en place ; seule la découpe suit la forme, centrée comme elle.
         ContentHost.Height = h;
+        var clip = new RectangleGeometry(new Rect((Width - w) / 2, 0, w, h), r, r);
+        clip.Freeze();
+        ContentHost.Clip = clip;
+        // La pilule garde 10 de marge de chaque côté pour ses icônes.
+        ClosedLayer.Width = Math.Max(w - 20, 0);
 
         // 0 fermée, 1 ouverte : le contenu fermé s'efface vite, le contenu ouvert apparaît à la fin.
         var openness = Math.Clamp((h - IslandModel.ClosedHeight) / (IslandModel.OpenHeight - IslandModel.ClosedHeight), 0, 1);
         // Le contenu de la pilule n'apparaît que quand le trait a presque pris sa hauteur.
         var pillness = Math.Clamp((h - 2 * IslandModel.CompactHeight) / (IslandModel.ClosedHeight - 2 * IslandModel.CompactHeight), 0, 1);
         ClosedLayer.Opacity = h <= IslandModel.ClosedHeight ? pillness : Math.Clamp(1 - openness * 3, 0, 1);
-        OpenLayer.Opacity = Math.Clamp((openness - 0.5) * 2, 0, 1);
 
-        // Liseré clair autour du trait, pour le voir sur un fond sombre ; il s'efface quand l'île grandit.
-        var lineness = Math.Clamp((IslandModel.ClosedHeight - h) / (IslandModel.ClosedHeight - IslandModel.CompactHeight), 0, 1);
-        IslandPath.Stroke = lineness > 0
-            ? new SolidColorBrush(Color.FromArgb((byte)(0x70 * lineness), 0xFF, 0xFF, 0xFF))
-            : null;
+    }
+
+    /// Fermée, l'île n'a rien de cliquable : tous les clics traversent la fenêtre, halo gris compris.
+    void SetClickThrough(bool clickThrough)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == 0) return;
+        var style = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE);
+        style = clickThrough
+            ? style | (nint)NativeMethods.WS_EX_TRANSPARENT
+            : style & ~(nint)NativeMethods.WS_EX_TRANSPARENT;
+        NativeMethods.SetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE, style);
     }
 
     /// Cache l'île pendant une vidéo, un jeu ou une présentation en plein écran.

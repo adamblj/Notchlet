@@ -1,19 +1,33 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
 namespace Notchlet.Windows.Views;
 
 /// Pochette arrondie, ou un carré gris avec une note quand l'app n'en fournit pas.
-sealed class ArtworkView : Border
+/// En pause, comme sur iPhone, elle se ternit un peu et rapetisse.
+sealed class ArtworkView : Grid
 {
+    const double PausedScale = 0.85;
+    // La copie grise ne recouvre qu'en partie : la pochette pâlit mais garde des couleurs.
+    const double PausedGrayness = 0.55;
+
+    readonly Border color = new();
+    readonly Border gray = new() { Opacity = 0 };
+    readonly ScaleTransform scale = new(1, 1);
     readonly TextBlock placeholder;
+    bool isPaused;
 
     public ArtworkView(double size, double cornerRadius)
     {
         Width = Height = size;
-        CornerRadius = new CornerRadius(cornerRadius);
+        color.CornerRadius = gray.CornerRadius = new CornerRadius(cornerRadius);
+        Children.Add(color);
+        Children.Add(gray);
+        RenderTransformOrigin = new Point(0.5, 0.5);
+        RenderTransform = scale;
         placeholder = new TextBlock
         {
             Text = "",
@@ -29,15 +43,35 @@ sealed class ArtworkView : Border
     /// `isSiteIcon` : logo de site, affiché en petit au centre d'un carré clair, comme une icône d'app.
     public void SetImage(BitmapImage? image, bool isSiteIcon = false)
     {
+        Fill(color, image, isSiteIcon);
+        Fill(gray, image is null ? null : Grayscale(image), isSiteIcon);
+        if (image is null) color.Child = placeholder;
+    }
+
+    /// Passe en gris et rapetisse en pause ; reprend couleurs et taille à la lecture.
+    public void SetPaused(bool paused)
+    {
+        if (paused == isPaused) return;
+        isPaused = paused;
+        var duration = TimeSpan.FromSeconds(0.3);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        DoubleAnimation To(double value) => new(value, duration) { EasingFunction = ease };
+        gray.BeginAnimation(OpacityProperty, To(paused ? PausedGrayness : 0));
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, To(paused ? PausedScale : 1));
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, To(paused ? PausedScale : 1));
+    }
+
+    void Fill(Border layer, BitmapSource? image, bool isSiteIcon)
+    {
         if (image is null)
         {
-            Background = new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2E));
-            Child = placeholder;
+            layer.Background = layer == color ? new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2E)) : null;
+            layer.Child = null;
         }
         else if (isSiteIcon)
         {
-            Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7));
-            Child = new Image
+            layer.Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7));
+            layer.Child = new Image
             {
                 Source = image,
                 Width = Width * 0.6,
@@ -46,12 +80,38 @@ sealed class ArtworkView : Border
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            RenderOptions.SetBitmapScalingMode(Child, BitmapScalingMode.HighQuality);
+            RenderOptions.SetBitmapScalingMode(layer.Child, BitmapScalingMode.HighQuality);
         }
         else
         {
-            Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
-            Child = null;
+            layer.Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+            layer.Child = null;
+        }
+    }
+
+    /// Copie en niveaux de gris, transparence gardée (les logos de site en ont).
+    static BitmapSource? Grayscale(BitmapSource image)
+    {
+        try
+        {
+            var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+            var stride = bgra.PixelWidth * 4;
+            var pixels = new byte[stride * bgra.PixelHeight];
+            bgra.CopyPixels(pixels, stride, 0);
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                // Luminance perçue (Rec. 601) : B, V, R.
+                var y = (byte)(0.114 * pixels[i] + 0.587 * pixels[i + 1] + 0.299 * pixels[i + 2]);
+                pixels[i] = pixels[i + 1] = pixels[i + 2] = y;
+            }
+            var result = BitmapSource.Create(bgra.PixelWidth, bgra.PixelHeight, bgra.DpiX, bgra.DpiY,
+                PixelFormats.Bgra32, null, pixels, stride);
+            result.Freeze();
+            return result;
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 }

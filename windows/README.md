@@ -1,23 +1,26 @@
 # Notchlet pour Windows
 
-Une « Dynamic Island » pour Windows : un trait noir discret en haut de l'écran principal,
+Une « Dynamic Island » pour Windows : une fine barre noire qui flotte en haut de l'écran principal,
 qui s'ouvre au survol sur la musique en cours, l'heure et la batterie.
 C'est une réécriture en C# / WPF de la version Mac : même design, même logique.
 
 ## Ce que fait l'app (jalon 1)
 
-- **Un trait au repos**, en haut au centre de l'écran principal (100 × 6, liseré clair pour
-  rester visible sur fond sombre). Un PC n'a pas de barre des menus comme le Mac : une pilule
-  cacherait le haut des fenêtres agrandies (onglets, barres de titre). Le trait s'allonge
-  quand un morceau est en cours. Les alertes le font grandir en pilule quelques secondes.
-  Les clics passent à travers tout ce qui n'est pas l'île, absente de la barre des tâches
-  et d'Alt+Tab.
-- **Survol** : pousse la souris tout en haut de l'écran, sur le trait ; après un délai réglable
+- **Une barre au repos**, qui flotte 5 points sous le haut de l'écran principal, au centre,
+  comme l'île de l'iPhone (capsule de 100 × 6, halo gris flou pour rester visible sur fond
+  sombre). Un PC n'a pas de barre des menus comme le Mac : une pilule cacherait le haut des
+  fenêtres agrandies (onglets, barres de titre). La barre s'allonge quand un morceau est en
+  cours. Les alertes la font grandir en pilule quelques secondes. Tant que l'île est fermée,
+  tous les clics la traversent ; elle est absente de la barre des tâches et d'Alt+Tab.
+- **Survol** : pousse la souris tout en haut de l'écran, sur la barre ; après un délai réglable
   (0,2 s par défaut), l'île s'ouvre avec une animation « ressort ». Passer sur les onglets juste
   en dessous ne l'ouvre pas. Elle se referme quand la souris s'éloigne.
 - **Musique** : toute app qui publie ses médias à Windows (Spotify, Deezer, YouTube dans un
-  navigateur, lecteur Windows…). Île ouverte : pochette, titre, artiste, barre de progression
-  (un clic change la position), précédent / lecture-pause / suivant.
+  navigateur, lecteur Windows…). Île ouverte, façon iPhone : pochette, titre, artiste,
+  égaliseur qui suit le niveau du son joué par le PC (couleur tirée de la pochette), temps
+  écoulé et restant, barre de progression qu'on clique ou fait glisser, précédent /
+  lecture-pause / suivant. En pause, la pochette se ternit et rapetisse. Le contenu apparaît
+  flou et resserré vers le centre, puis se précise, comme sur iPhone.
 - **Logo du site** : quand un site ne fournit pas d'image, Chrome envoie son propre logo à
   Windows. Notchlet le repère, lit l'adresse du site dans la barre d'adresse de la fenêtre qui
   joue, et affiche le logo du site à la place (avec son domaine sous le titre s'il n'y a pas

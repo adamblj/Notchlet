@@ -34,4 +34,11 @@ public class PlaybackProgressTests
         Assert.Equal("-1:02:03", PlaybackProgress.FormatRemaining(TimeSpan.FromSeconds(3723)));
         Assert.Equal("-0:00", PlaybackProgress.FormatRemaining(TimeSpan.FromSeconds(-2)));
     }
+
+    [Fact]
+    public void FormatTime_HasNoSign()
+    {
+        Assert.Equal("0:42", PlaybackProgress.FormatTime(TimeSpan.FromSeconds(42)));
+        Assert.Equal("1:02:03", PlaybackProgress.FormatTime(TimeSpan.FromSeconds(3723)));
+    }
 }

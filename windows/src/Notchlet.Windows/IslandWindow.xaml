@@ -9,9 +9,16 @@
         UseLayoutRounding="True">
     <!-- Les zones transparentes laissent passer les clics vers les fenêtres en dessous. -->
     <Grid>
-        <Path x:Name="IslandPath" Fill="Black" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top" />
-        <Grid x:Name="ContentHost" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True">
-            <Grid x:Name="ClosedLayer" Margin="10,0,10,0" Height="32" VerticalAlignment="Top">
+        <!-- Halo gris flou autour de l'île : le noir se fond dans ce qu'il y a à l'écran. -->
+        <Path x:Name="IslandPath" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Path.Effect>
+                <DropShadowEffect Color="#8A8A8A" ShadowDepth="0" BlurRadius="12" Opacity="0.9" />
+            </Path.Effect>
+        </Path>
+        <!-- Toute la largeur de la fenêtre : le contenu ouvert ne bouge pas pendant le ressort,
+             seule la découpe (Clip, à la forme de l'île) suit l'animation. -->
+        <Grid x:Name="ContentHost" VerticalAlignment="Top">
+            <Grid x:Name="ClosedLayer" Height="32" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <ContentControl x:Name="ClosedLeft" HorizontalAlignment="Left" VerticalAlignment="Center" />
                 <ContentControl x:Name="ClosedRight" HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>

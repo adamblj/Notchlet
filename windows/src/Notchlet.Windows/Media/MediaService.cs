@@ -186,7 +186,17 @@ sealed class MediaService
     public Task PlayPauseAsync() => Run(s => s.TryTogglePlayPauseAsync().AsTask());
     public Task NextAsync() => Run(s => s.TrySkipNextAsync().AsTask());
     public Task PreviousAsync() => Run(s => s.TrySkipPreviousAsync().AsTask());
-    public Task SeekAsync(TimeSpan position) => Run(s => s.TryChangePlaybackPositionAsync(position.Ticks).AsTask());
+    public Task SeekAsync(TimeSpan position)
+    {
+        // La nouvelle position s'affiche tout de suite : sans ça, la barre revient un instant en
+        // arrière en attendant que l'app la confirme.
+        if (Progress is { } progress)
+        {
+            Progress = progress with { Position = position, UpdatedAt = DateTime.Now };
+            Changed?.Invoke();
+        }
+        return Run(s => s.TryChangePlaybackPositionAsync(position.Ticks).AsTask());
+    }
 
     async Task Run(Func<GlobalSystemMediaTransportControlsSession, Task<bool>> command)
     {

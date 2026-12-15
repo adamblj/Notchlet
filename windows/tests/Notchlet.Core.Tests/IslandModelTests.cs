@@ -26,18 +26,18 @@ public class IslandModelTests
     }
 
     [Fact]
-    public void Idle_IsCompactLine()
+    public void Idle_IsCompactCapsule()
     {
         Assert.True(model.IsCompact);
-        Assert.Equal(new IslandShape(100, 6, 0, 3), model.Shape);
+        Assert.Equal(new IslandShape(100, 6, 3), model.Shape);
     }
 
     [Fact]
-    public void Music_KeepsCompactLineButLonger()
+    public void Music_KeepsCompactCapsuleButLonger()
     {
         model.Background = new TestActivity("music");
         Assert.True(model.IsCompact);
-        Assert.Equal(new IslandShape(140, 6, 0, 3), model.Shape);
+        Assert.Equal(new IslandShape(140, 6, 3), model.Shape);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class IslandModelTests
     {
         queue.Enqueue(new TestActivity("battery.low", ClosedWing: 50));
         Assert.False(model.IsCompact);
-        Assert.Equal(new IslandShape(190 + 2 * 6 + 2 * 50, 32, 6, 10), model.Shape);
+        Assert.Equal(new IslandShape(190 + 2 * 50, 32, 16), model.Shape);
     }
 
     [Fact]
@@ -64,31 +64,31 @@ public class IslandModelTests
     }
 
     [Fact]
-    public void HoverArea_Compact_IsAThinStripAlongTheTopEdge()
+    public void HoverArea_Compact_IsAThinStripFromTheTopEdge()
     {
         // Seule une souris poussée tout en haut de l'écran ouvre l'île, pas un passage sur les onglets.
-        Assert.Equal(new Size2(100 + 2 * 20, 6), model.HoverArea);
+        Assert.Equal(new Size2(100 + 2 * 20, 5 + 6), model.HoverArea);
     }
 
     [Fact]
-    public void HoverArea_Pill_IsTheShape()
+    public void HoverArea_Pill_IsTheShapeAndTheGap()
     {
         queue.Enqueue(new TestActivity("battery.low", ClosedWing: 50));
-        Assert.Equal(new Size2(190 + 12 + 100, 32), model.HoverArea);
+        Assert.Equal(new Size2(190 + 100, 5 + 32), model.HoverArea);
     }
 
     [Fact]
     public void HoverArea_Open_AddsMargin()
     {
         model.State = IslandState.Open;
-        Assert.Equal(new Size2(345 + 18 + 2 * 8, 174 + 8), model.HoverArea);
+        Assert.Equal(new Size2(345 + 2 * 8, 5 + 174 + 8), model.HoverArea);
     }
 
     [Fact]
     public void OpenShape_UsesOpenSize()
     {
         model.State = IslandState.Open;
-        Assert.Equal(new IslandShape(345 + 2 * 9, 174, 9, 26), model.Shape);
+        Assert.Equal(new IslandShape(345, 174, 34), model.Shape);
     }
 
     [Fact]

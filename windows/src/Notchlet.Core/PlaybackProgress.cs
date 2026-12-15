@@ -14,13 +14,16 @@ public sealed record PlaybackProgress(TimeSpan Position, TimeSpan Duration, bool
     public double Fraction(DateTime now) =>
         Duration <= TimeSpan.Zero ? 0 : EstimatedPosition(now) / Duration;
 
-    /// « -1:05 », ou « -1:02:03 » au-delà d'une heure.
-    public static string FormatRemaining(TimeSpan remaining)
+    /// « 1:05 », ou « 1:02:03 » au-delà d'une heure.
+    public static string FormatTime(TimeSpan time)
     {
-        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
-        var total = (int)remaining.TotalSeconds;
+        if (time < TimeSpan.Zero) time = TimeSpan.Zero;
+        var total = (int)time.TotalSeconds;
         return total >= 3600
-            ? $"-{total / 3600}:{total / 60 % 60:00}:{total % 60:00}"
-            : $"-{total / 60}:{total % 60:00}";
+            ? $"{total / 3600}:{total / 60 % 60:00}:{total % 60:00}"
+            : $"{total / 60}:{total % 60:00}";
     }
+
+    /// « -1:05 », ou « -1:02:03 » au-delà d'une heure.
+    public static string FormatRemaining(TimeSpan remaining) => "-" + FormatTime(remaining);
 }

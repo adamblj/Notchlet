@@ -9,7 +9,7 @@
         UseLayoutRounding="True">
     <!-- Les zones transparentes laissent passer les clics vers les fenêtres en dessous. -->
     <Grid>
-        <Path x:Name="IslandPath" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Top" />
+        <Path x:Name="IslandPath" Fill="Black" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top" />
         <Grid x:Name="ContentHost" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True">
             <Grid x:Name="ClosedLayer" Margin="10,0,10,0" Height="32" VerticalAlignment="Top">
                 <ContentControl x:Name="ClosedLeft" HorizontalAlignment="Left" VerticalAlignment="Center" />

@@ -53,7 +53,7 @@ public partial class App : Application
         battery.Start();
 
         media = new MediaService(Dispatcher);
-        music = new MusicActivity(media);
+        music = new MusicActivity();
         musicView = new MusicOpenView(media);
         media.Changed += UpdateContent;
         media.TrackChanged += OnTrackChanged;

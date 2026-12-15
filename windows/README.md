@@ -1,18 +1,22 @@
 # Notchlet pour Windows
 
-Une « Dynamic Island » pour Windows : une pilule noire en haut de l'écran principal,
-qui affiche la musique en cours, l'heure, la batterie, et s'ouvre au survol.
+Une « Dynamic Island » pour Windows : un trait noir discret en haut de l'écran principal,
+qui s'ouvre au survol sur la musique en cours, l'heure et la batterie.
 C'est une réécriture en C# / WPF de la version Mac : même design, même logique.
 
 ## Ce que fait l'app (jalon 1)
 
-- **Pilule en haut au centre** de l'écran principal. Les clics passent à travers tout ce qui
-  n'est pas l'île. Elle n'apparaît ni dans la barre des tâches ni dans Alt+Tab.
-- **Survol** : après un délai réglable (0,2 s par défaut), l'île s'ouvre avec une animation
-  « ressort ». Elle se referme quand la souris s'éloigne.
+- **Un trait au repos**, en haut au centre de l'écran principal (100 × 6, liseré clair pour
+  rester visible sur fond sombre). Un PC n'a pas de barre des menus comme le Mac : une pilule
+  cacherait le haut des fenêtres agrandies (onglets, barres de titre). Le trait s'allonge
+  quand un morceau est en cours. Les alertes le font grandir en pilule quelques secondes.
+  Les clics passent à travers tout ce qui n'est pas l'île, absente de la barre des tâches
+  et d'Alt+Tab.
+- **Survol** : pousse la souris tout en haut de l'écran, sur le trait ; après un délai réglable
+  (0,2 s par défaut), l'île s'ouvre avec une animation « ressort ». Passer sur les onglets juste
+  en dessous ne l'ouvre pas. Elle se referme quand la souris s'éloigne.
 - **Musique** : toute app qui publie ses médias à Windows (Spotify, Deezer, YouTube dans un
-  navigateur, lecteur Windows…). Fermée : pochette à gauche, égaliseur animé à droite
-  (une animation, pas le vrai son). Ouverte : pochette, titre, artiste, barre de progression
+  navigateur, lecteur Windows…). Île ouverte : pochette, titre, artiste, barre de progression
   (un clic change la position), précédent / lecture-pause / suivant.
 - **Aperçu rapide** : l'île s'ouvre 2 secondes quand le morceau change.
 - **Sans musique** : l'heure, la date et la batterie dans l'île ouverte.

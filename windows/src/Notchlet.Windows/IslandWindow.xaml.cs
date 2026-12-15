@@ -10,9 +10,6 @@ namespace Notchlet.Windows;
 /// Fenêtre transparente, toujours au premier plan, qui dessine l'île en haut de l'écran principal.
 public partial class IslandWindow : Window
 {
-    /// Marge autour de l'île ouverte avant qu'elle se referme.
-    const double OpenHoverMargin = 8;
-
     readonly IslandModel model;
     readonly Func<AppSettings> settings;
     readonly HoverTimer hoverTimer = new();
@@ -98,9 +95,10 @@ public partial class IslandWindow : Window
         StartAnimation();
     }
 
+    /// La pilule n'a de contenu que pour une alerte : au repos, l'île n'est qu'un trait.
     void UpdateClosedContent()
     {
-        var content = model.Displayed as IClosedContent;
+        var content = model.State == IslandState.Closed && !model.IsCompact ? model.Displayed as IClosedContent : null;
         ClosedLeft.Content = content?.Left;
         ClosedRight.Content = content?.Right;
     }
@@ -147,8 +145,16 @@ public partial class IslandWindow : Window
 
         // 0 fermée, 1 ouverte : le contenu fermé s'efface vite, le contenu ouvert apparaît à la fin.
         var openness = Math.Clamp((h - IslandModel.ClosedHeight) / (IslandModel.OpenHeight - IslandModel.ClosedHeight), 0, 1);
-        ClosedLayer.Opacity = Math.Clamp(1 - openness * 3, 0, 1);
+        // Le contenu de la pilule n'apparaît que quand le trait a presque pris sa hauteur.
+        var pillness = Math.Clamp((h - 2 * IslandModel.CompactHeight) / (IslandModel.ClosedHeight - 2 * IslandModel.CompactHeight), 0, 1);
+        ClosedLayer.Opacity = h <= IslandModel.ClosedHeight ? pillness : Math.Clamp(1 - openness * 3, 0, 1);
         OpenLayer.Opacity = Math.Clamp((openness - 0.5) * 2, 0, 1);
+
+        // Liseré clair autour du trait, pour le voir sur un fond sombre ; il s'efface quand l'île grandit.
+        var lineness = Math.Clamp((IslandModel.ClosedHeight - h) / (IslandModel.ClosedHeight - IslandModel.CompactHeight), 0, 1);
+        IslandPath.Stroke = lineness > 0
+            ? new SolidColorBrush(Color.FromArgb((byte)(0x70 * lineness), 0xFF, 0xFF, 0xFF))
+            : null;
     }
 
     /// Cache l'île pendant une vidéo, un jeu ou une présentation en plein écran.
@@ -181,11 +187,11 @@ public partial class IslandWindow : Window
         if (source?.CompositionTarget is null) return;
         var cursor = source.CompositionTarget.TransformFromDevice.Transform(new Point(p.X, p.Y));
 
-        var shape = model.Shape;
         var isOpen = model.State == IslandState.Open;
-        var margin = isOpen ? OpenHoverMargin : 0;
-        var zone = new Rect(Left + (Width - shape.Width) / 2 - margin, Top, shape.Width + 2 * margin, shape.Height + margin);
-        var inside = zone.Contains(cursor);
+        var area = model.HoverArea;
+        // Le bas de la zone est inclus : avec une bande de 6 de haut, chaque unité compte.
+        var inside = cursor.X >= Left + (Width - area.Width) / 2 && cursor.X <= Left + (Width + area.Width) / 2
+                     && cursor.Y >= Top && cursor.Y <= Top + area.Height;
         var now = DateTime.Now;
 
         if (isOpen)

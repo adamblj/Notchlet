@@ -75,6 +75,14 @@ public partial class IslandWindow : Window
         set => OpenLayer.Content = value;
     }
 
+    /// Ferme l'île tout de suite ; elle ne se rouvre qu'après que la souris en est sortie.
+    public void Dismiss()
+    {
+        peekEnd = DateTime.MinValue;
+        hoverTimer.SuspendUntilLeave();
+        model.State = IslandState.Closed;
+    }
+
     /// Ouvre l'île pendant `duration`, même sans survol (aperçu rapide).
     public void Peek(TimeSpan duration)
     {

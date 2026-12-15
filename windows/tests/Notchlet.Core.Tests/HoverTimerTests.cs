@@ -27,6 +27,18 @@ public class HoverTimerTests
     }
 
     [Fact]
+    public void Suspended_WaitsForTheMouseToLeave()
+    {
+        var timer = new HoverTimer();
+        timer.SuspendUntilLeave();
+        Assert.False(timer.Update(true, T0, Delay));
+        Assert.False(timer.Update(true, T0.AddSeconds(5), Delay));
+        Assert.False(timer.Update(false, T0.AddSeconds(6), Delay));
+        Assert.False(timer.Update(true, T0.AddSeconds(7), Delay));
+        Assert.True(timer.Update(true, T0.AddSeconds(7.2), Delay));
+    }
+
+    [Fact]
     public void ZeroDelay_FiresImmediately()
     {
         Assert.True(new HoverTimer().Update(true, T0, TimeSpan.Zero));

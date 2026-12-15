@@ -21,6 +21,7 @@ public partial class MusicOpenView : UserControl
     bool isActive;
     BitmapImage? accentSource;
     double? draggedFraction;
+    readonly SmoothProgress smoothProgress = new();
     double barThickness = 4;
     bool isPlayingShown;
 
@@ -133,10 +134,12 @@ public partial class MusicOpenView : UserControl
             return;
         }
 
-        // Pendant un glissement, la barre et les temps suivent la souris.
-        var fraction = draggedFraction ?? progress.Fraction(DateTime.Now);
+        // Pendant un clic ou un glissement, la barre et les temps suivent la souris ; la barre
+        // glisse vers sa cible, les temps affichent directement la position visée.
+        var now = DateTime.Now;
+        var fraction = smoothProgress.Update(progress.Fraction(now), draggedFraction, now);
         var position = progress.Duration * fraction;
-        ProgressFill.Width = ProgressBar.ActualWidth * fraction;
+        ProgressFill.Width = ProgressBar.ActualWidth * smoothProgress.Shown;
         ElapsedText.Text = PlaybackProgress.FormatTime(position);
         RemainingText.Text = PlaybackProgress.FormatRemaining(progress.Duration - position);
     }
@@ -146,15 +149,8 @@ public partial class MusicOpenView : UserControl
     {
         var progress = media.Progress;
         if (progress is null || progress.Duration <= TimeSpan.Zero || ProgressBar.ActualWidth <= 0) return;
-        var from = ProgressFill.ActualWidth;
         ProgressBar.CaptureMouse();
         DragTo(e);
-        // Le remplissage glisse jusqu'au point cliqué au lieu d'y sauter.
-        ProgressFill.BeginAnimation(WidthProperty, new DoubleAnimation(from, ProgressFill.Width, TimeSpan.FromSeconds(0.2))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.Stop,
-        });
     }
 
     void OnProgressMove(object sender, MouseEventArgs e)
@@ -168,7 +164,10 @@ public partial class MusicOpenView : UserControl
         e.Handled = true;
         if (!ProgressBar.IsMouseCaptured) return;
         if (draggedFraction is { } fraction && media.Progress is { } progress)
+        {
+            smoothProgress.Seeked(fraction, DateTime.Now);
             _ = media.SeekAsync(progress.Duration * fraction);
+        }
         ProgressBar.ReleaseMouseCapture();
     }
 

@@ -40,7 +40,7 @@ public partial class MusicOpenView : UserControl
         var track = media.Track;
         TitleText.Text = track?.Title ?? "";
         ArtistText.Text = track?.Artist ?? "";
-        artwork.SetImage(track?.Artwork);
+        artwork.SetImage(track?.Artwork, track?.ArtworkIsSiteIcon ?? false);
         // Pause : E769 ; lecture : E768.
         PlayPauseButton.Content = media.IsPlaying ? "" : "";
         RefreshProgress();

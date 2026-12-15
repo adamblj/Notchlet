@@ -26,12 +26,27 @@ sealed class ArtworkView : Border
         SetImage(null);
     }
 
-    public void SetImage(BitmapImage? image)
+    /// `isSiteIcon` : logo de site, affiché en petit au centre d'un carré clair, comme une icône d'app.
+    public void SetImage(BitmapImage? image, bool isSiteIcon = false)
     {
         if (image is null)
         {
             Background = new SolidColorBrush(Color.FromRgb(0x2C, 0x2C, 0x2E));
             Child = placeholder;
+        }
+        else if (isSiteIcon)
+        {
+            Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF7));
+            Child = new Image
+            {
+                Source = image,
+                Width = Width * 0.6,
+                Height = Height * 0.6,
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            RenderOptions.SetBitmapScalingMode(Child, BitmapScalingMode.HighQuality);
         }
         else
         {

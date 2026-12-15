@@ -18,6 +18,11 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
 - **Musique** : toute app qui publie ses médias à Windows (Spotify, Deezer, YouTube dans un
   navigateur, lecteur Windows…). Île ouverte : pochette, titre, artiste, barre de progression
   (un clic change la position), précédent / lecture-pause / suivant.
+- **Logo du site** : quand un site ne fournit pas d'image, Chrome envoie son propre logo à
+  Windows. Notchlet le repère, lit l'adresse du site dans la barre d'adresse de la fenêtre qui
+  joue, et affiche le logo du site à la place (avec son domaine sous le titre s'il n'y a pas
+  d'artiste). Les vraies images, comme les miniatures YouTube, sont gardées. Le logo est
+  téléchargé depuis le service d'icônes de Google, qui reçoit donc le nom du site.
 - **Aperçu rapide** : l'île s'ouvre 2 secondes quand le morceau change.
 - **Sans musique** : l'heure, la date et la batterie dans l'île ouverte.
 - **Alertes de batterie** : au branchement du chargeur et sous 20 %, quelques secondes dans

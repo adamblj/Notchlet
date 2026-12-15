@@ -7,8 +7,9 @@ using PlaybackStatus = Windows.Media.Control.GlobalSystemMediaTransportControlsS
 
 namespace Notchlet.Windows.Media;
 
-/// Morceau en cours. `Artwork` vaut null si l'app ne fournit pas de pochette.
-sealed record TrackInfo(string Title, string Artist, BitmapImage? Artwork, string SourceAppId);
+/// Morceau en cours. `Artwork` vaut null si l'app ne fournit pas de pochette ;
+/// `ArtworkIsSiteIcon` indique que c'est le logo du site, et pas une pochette.
+sealed record TrackInfo(string Title, string Artist, BitmapImage? Artwork, string SourceAppId, bool ArtworkIsSiteIcon = false);
 
 /// Suit le média en cours de Windows : toute app qui publie ses médias (Spotify,
 /// navigateurs, lecteurs…) apparaît ici, comme dans le panneau de volume de Windows.
@@ -16,6 +17,7 @@ sealed class MediaService
 {
     readonly Dispatcher dispatcher;
     readonly LatestRequest latestRefresh = new();
+    readonly SiteIconService siteIcons = new();
     GlobalSystemMediaTransportControlsSessionManager? manager;
     GlobalSystemMediaTransportControlsSession? session;
     string? trackKey;
@@ -87,6 +89,7 @@ sealed class MediaService
                 {
                     var artwork = await LoadArtworkAsync(props.Thumbnail);
                     track = new TrackInfo(props.Title, props.Artist ?? "", artwork, current.SourceAppUserModelId);
+                    track = await ReplaceBrowserLogoAsync(track);
                 }
             }
         }
@@ -133,6 +136,24 @@ sealed class MediaService
             Progress = null;
         }
         Changed?.Invoke();
+    }
+
+    /// Un site sans image envoie le logo du navigateur : on met celui du site à la place,
+    /// et son domaine sous le titre s'il n'y a pas d'artiste. Une vraie image (miniature
+    /// d'une vidéo, pochette) est gardée.
+    async Task<TrackInfo> ReplaceBrowserLogoAsync(TrackInfo track)
+    {
+        if (!SiteIcon.IsBrowser(track.SourceAppId)) return track;
+        if (track.Artwork is not null && !SiteIconService.LooksLikeAppLogo(track.Artwork)) return track;
+
+        var (domain, icon) = await siteIcons.FindAsync(track.Title);
+        if (domain is null) return track with { Artwork = null };
+        return track with
+        {
+            Artwork = icon,
+            ArtworkIsSiteIcon = icon is not null,
+            Artist = string.IsNullOrWhiteSpace(track.Artist) ? domain : track.Artist,
+        };
     }
 
     static async Task<BitmapImage?> LoadArtworkAsync(global::Windows.Storage.Streams.IRandomAccessStreamReference? thumbnail)

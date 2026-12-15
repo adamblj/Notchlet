@@ -15,7 +15,7 @@
         <Style x:Key="TimeText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Foreground" Value="#B3FFFFFF" />
+            <Setter Property="Foreground" Value="#B3B3B3" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="MinWidth" Value="30" />
             <!-- Chiffres de même largeur : les temps ne bougent pas quand ils défilent. -->
@@ -41,19 +41,17 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                        <!-- Support opaque de l'ombre (même forme que la pastille) ; le texte reste net. -->
-                        <Border x:Name="ShadowCaster" CornerRadius="20" Background="Black" />
                         <Border x:Name="Glass" CornerRadius="20" BorderThickness="1" Padding="7,0,16,0">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Offset="0" Color="#24FFFFFF" />
-                                    <GradientStop Offset="1" Color="#0FFFFFFF" />
+                                    <GradientStop Offset="0" Color="Transparent" />
+                                    <GradientStop Offset="1" Color="Transparent" />
                                 </LinearGradientBrush>
                             </Border.Background>
                             <Border.BorderBrush>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Offset="0" Color="#59FFFFFF" />
-                                    <GradientStop Offset="1" Color="#0AFFFFFF" />
+                                    <GradientStop Offset="0" Color="#595959" />
+                                    <GradientStop Offset="1" Color="#0A0A0A" />
                                 </LinearGradientBrush>
                             </Border.BorderBrush>
                             <Grid>
@@ -62,7 +60,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Border x:Name="Badge" Width="28" Height="28" CornerRadius="14" Background="#2EFFFFFF"
+                                <Border x:Name="Badge" Width="28" Height="28" CornerRadius="14" Background="#2E2E2E"
                                         VerticalAlignment="Center">
                                     <TextBlock x:Name="Glyph" FontFamily="{StaticResource IconFont}" FontSize="14"
                                                Text="{Binding Glyph}" Foreground="White"
@@ -70,7 +68,7 @@
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="Detail" Text="{Binding Detail}" FontSize="11" Foreground="#8CFFFFFF"
+                                    <TextBlock x:Name="Detail" Text="{Binding Detail}" FontSize="11" Foreground="#8C8C8C"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <TextBlock x:Name="Check" Grid.Column="2" FontFamily="{StaticResource IconFont}" FontSize="13"
@@ -88,8 +86,8 @@
                                 <Setter TargetName="Glass" Property="Background">
                                     <Setter.Value>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Offset="0" Color="#40FFFFFF" />
-                                            <GradientStop Offset="1" Color="#1FFFFFFF" />
+                                            <GradientStop Offset="0" Color="Transparent" />
+                                            <GradientStop Offset="1" Color="Transparent" />
                                         </LinearGradientBrush>
                                     </Setter.Value>
                                 </Setter>
@@ -120,7 +118,7 @@
             <ContentControl x:Name="ArtworkHost" />
             <StackPanel Grid.Column="1" Margin="12,0,8,4" VerticalAlignment="Bottom">
                 <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="ArtistText" FontSize="12" Foreground="#99FFFFFF" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="ArtistText" FontSize="12" Foreground="#999999" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <ContentControl x:Name="EqualizerHost" Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,8" />
         </Grid>
@@ -139,7 +137,7 @@
             <Grid x:Name="ProgressBar" Grid.Column="1" Height="20" Margin="8,0" Background="Transparent" UseLayoutRounding="False"
                   MouseLeftButtonDown="OnProgressDown" MouseMove="OnProgressMove" MouseLeftButtonUp="OnProgressUp"
                   LostMouseCapture="OnProgressReleased" MouseEnter="OnProgressHover" MouseLeave="OnProgressHover">
-                <Border x:Name="ProgressTrack" Height="4" CornerRadius="2" Background="#33FFFFFF" />
+                <Border x:Name="ProgressTrack" Height="4" CornerRadius="2" Background="#333333" />
                 <Border x:Name="ProgressFill" Height="4" CornerRadius="2" Background="White" HorizontalAlignment="Left" Width="0" />
             </Grid>
             <TextBlock x:Name="RemainingText" Grid.Column="2" Style="{StaticResource TimeText}" TextAlignment="Right" />
@@ -205,15 +203,15 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock FontFamily="{StaticResource IconFont}" FontSize="11" Text="&#xE993;"
-                       Foreground="#99FFFFFF" VerticalAlignment="Center" />
+                       Foreground="#999999" VerticalAlignment="Center" />
             <!-- Même barre que la progression : 20 de haut pour la viser, réglée pendant le glissement. -->
             <Grid x:Name="VolumeBar" Grid.Column="1" Height="20" Margin="10,0" Background="Transparent" UseLayoutRounding="False"
                   MouseLeftButtonDown="OnVolumeDown" MouseMove="OnVolumeMove" MouseLeftButtonUp="OnVolumeUp">
-                <Border Height="4" CornerRadius="2" Background="#33FFFFFF" />
+                <Border Height="4" CornerRadius="2" Background="#333333" />
                 <Border x:Name="VolumeFill" Height="4" CornerRadius="2" Background="White" HorizontalAlignment="Left" Width="0" />
             </Grid>
             <TextBlock Grid.Column="2" FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE995;"
-                       Foreground="#99FFFFFF" VerticalAlignment="Center" />
+                       Foreground="#999999" VerticalAlignment="Center" />
             <!-- Choix de la sortie, seulement s'il y en a plusieurs ; rond blanc tant que la liste est affichée. -->
             <Button x:Name="OutputButton" Grid.Column="3" Style="{StaticResource IconButton}" Margin="10,0,0,0"
                     Click="OnOutputsToggle" AutomationProperties.Name="Sortie audio" VerticalAlignment="Center">

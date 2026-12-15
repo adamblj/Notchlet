@@ -34,7 +34,7 @@ sealed class ArtworkView : Grid
             Text = "",
             FontFamily = (FontFamily)Application.Current.FindResource("IconFont"),
             FontSize = size * 0.45,
-            Foreground = new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF)),
+            Foreground = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99)),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };

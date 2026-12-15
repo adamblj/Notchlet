@@ -44,7 +44,7 @@ public partial class IslandWindow : Window
         width.SnapTo(shape.Width);
         height.SnapTo(shape.Height);
         radius.SnapTo(shape.Radius);
-        IslandPath.Margin = ContentHost.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
+        IslandPath.Margin = IslandFill.Margin = ContentHost.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
         // Le contenu se déplie depuis le haut, dans le sens où l'île s'ouvre.
         OpenLayer.RenderTransformOrigin = new Point(0.5, 0);
         OpenLayer.RenderTransform = openScale;
@@ -239,6 +239,7 @@ public partial class IslandWindow : Window
         }
     }
 
+
     void ApplyFrame()
     {
         var w = Math.Max(width.Value, 1);
@@ -255,6 +256,15 @@ public partial class IslandWindow : Window
         var clip = new RectangleGeometry(new Rect((Width - w) / 2, 0, w, h), r, r);
         clip.Freeze();
         ContentHost.Clip = clip;
+        // Même forme, noir transparent ; le halo garde son noir plein mais seulement hors de l'île.
+        IslandFill.Data = shape;
+        IslandFill.Width = w;
+        IslandFill.Height = h;
+        // Le halo est dans la fenêtre entière, l'île 5 plus bas (écart du haut).
+        var island = new RectangleGeometry(new Rect((Width - w) / 2, IslandModel.FloatingGap, w, h), r, r);
+        var halo = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(0, 0, Width, Height)), island);
+        halo.Freeze();
+        HaloHost.Clip = halo;
         // La pilule garde 10 de marge de chaque côté pour ses icônes.
         ClosedLayer.Width = Math.Max(w - 20, 0);
 

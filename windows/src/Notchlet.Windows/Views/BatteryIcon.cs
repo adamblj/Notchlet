@@ -10,7 +10,7 @@ sealed class BatteryIcon : FrameworkElement
 {
     public static readonly Brush Green = Frozen(Color.FromRgb(0x33, 0xD6, 0x66));
     public static readonly Brush Red = Frozen(Color.FromRgb(0xFF, 0x45, 0x3B));
-    static readonly Brush Track = Frozen(Color.FromArgb(0x52, 0xFF, 0xFF, 0xFF));
+    static readonly Brush Track = Frozen(Color.FromRgb(0x52, 0x52, 0x52));
     static readonly Brush DarkLabel = Frozen(Color.FromArgb(0xD1, 0x00, 0x00, 0x00));
 
     int level = 100;

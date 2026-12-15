@@ -9,12 +9,17 @@
         UseLayoutRounding="True">
     <!-- Les zones transparentes laissent passer les clics vers les fenêtres en dessous. -->
     <Grid>
-        <!-- Halo gris flou autour de l'île : le noir se fond dans ce qu'il y a à l'écran. -->
-        <Path x:Name="IslandPath" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Top">
-            <Path.Effect>
-                <DropShadowEffect Color="#8A8A8A" ShadowDepth="0" BlurRadius="12" Opacity="0.9" />
-            </Path.Effect>
-        </Path>
+        <!-- Halo gris flou autour de l'île : le noir se fond dans ce qu'il y a à l'écran. Découpé
+             autour de l'île (HaloHost.Clip), sinon il se verrait à travers le noir transparent. -->
+        <Grid x:Name="HaloHost">
+            <Path x:Name="IslandPath" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Top">
+                <Path.Effect>
+                    <DropShadowEffect Color="#8A8A8A" ShadowDepth="0" BlurRadius="12" Opacity="0.9" />
+                </Path.Effect>
+            </Path>
+        </Grid>
+        <!-- L'île elle-même : noir un peu transparent, on devine ce qu'il y a derrière. -->
+        <Path x:Name="IslandFill" Fill="#EE000000" HorizontalAlignment="Center" VerticalAlignment="Top" />
         <!-- Toute la largeur de la fenêtre : le contenu ouvert ne bouge pas pendant le ressort,
              seule la découpe (Clip, à la forme de l'île) suit l'animation. -->
         <Grid x:Name="ContentHost" VerticalAlignment="Top">

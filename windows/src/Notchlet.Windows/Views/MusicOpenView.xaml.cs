@@ -24,7 +24,11 @@ public partial class MusicOpenView : UserControl
     (byte R, byte G, byte B)? shownAccent;
     double? draggedFraction;
     readonly SmoothProgress smoothProgress = new();
+    // Le volume glisse vers sa cible comme la progression (même lissage, même délai).
+    readonly SmoothProgress smoothVolume = new();
+    double? draggedVolume;
     double barThickness = 4;
+    double volumeThickness = 4;
     bool isPlayingShown;
     bool showsVolume;
     bool showsOutputs;
@@ -42,6 +46,8 @@ public partial class MusicOpenView : UserControl
         // Les bouts restent ronds pendant que l'épaisseur s'anime.
         ProgressTrack.SizeChanged += (_, e) => ProgressTrack.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
         ProgressFill.SizeChanged += (_, e) => ProgressFill.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
+        VolumeTrack.SizeChanged += (_, e) => VolumeTrack.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
+        VolumeFill.SizeChanged += (_, e) => VolumeFill.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
         Refresh();
     }
 
@@ -65,7 +71,7 @@ public partial class MusicOpenView : UserControl
     {
         RefreshProgress();
         // Suit les touches de volume du clavier, sauf pendant qu'on glisse la barre.
-        if (showsVolume && !VolumeBar.IsMouseCaptured) RefreshVolume();
+        if (showsVolume) RefreshVolume();
     }
 
     /// Clic sur le bouton de volume : l'app déplie ou replie la ligne (l'île change de taille).
@@ -158,15 +164,28 @@ public partial class MusicOpenView : UserControl
         }
     }
 
-    void RefreshVolume() => VolumeFill.Width = VolumeBar.ActualWidth * (AudioOutput.GetVolume() ?? 0);
+    void RefreshVolume()
+    {
+        smoothVolume.Update(AudioOutput.GetVolume() ?? 0, draggedVolume, DateTime.Now);
+        VolumeFill.Width = VolumeBar.ActualWidth * smoothVolume.Shown;
+    }
 
     // Le volume change pendant le glissement, pour entendre le résultat.
     void OnVolumeDown(object sender, MouseButtonEventArgs e)
     {
         if (AudioOutput.GetVolume() is null || VolumeBar.ActualWidth <= 0) return;
         VolumeBar.CaptureMouse();
+        RefreshVolumeThickness();
         SetVolumeAt(e);
     }
+
+    void OnVolumeReleased(object sender, MouseEventArgs e)
+    {
+        draggedVolume = null;
+        RefreshVolumeThickness();
+    }
+
+    void OnVolumeHover(object sender, MouseEventArgs e) => RefreshVolumeThickness();
 
     void OnVolumeMove(object sender, MouseEventArgs e)
     {
@@ -186,7 +205,7 @@ public partial class MusicOpenView : UserControl
     void SetVolumeAt(MouseEventArgs e)
     {
         var fraction = Math.Clamp(e.GetPosition(VolumeBar).X / VolumeBar.ActualWidth, 0, 1);
-        VolumeFill.Width = VolumeBar.ActualWidth * fraction;
+        draggedVolume = fraction;
         AudioOutput.SetVolume((float)fraction);
     }
 
@@ -444,17 +463,34 @@ public partial class MusicOpenView : UserControl
         foreach (var text in new[] { ElapsedText, RemainingText })
             if (scrubbing) text.Foreground = Brushes.White; else text.ClearValue(TextBlock.ForegroundProperty);
 
-        var thickness = scrubbing ? 10 : ProgressBar.IsMouseOver ? 6 : 4;
-        if (thickness == barThickness) return;
-        barThickness = thickness;
+        Thicken(ProgressBar, ProgressTrack, ProgressFill, ref barThickness);
+    }
+
+    /// Même chose pour le volume : les haut-parleurs passent en blanc pendant le glissement.
+    void RefreshVolumeThickness()
+    {
+        var dragging = VolumeBar.IsMouseCaptured;
+        foreach (var icon in new[] { VolumeLowIcon, VolumeHighIcon })
+            icon.Foreground = dragging ? Brushes.White : VolumeIconGray;
+        Thicken(VolumeBar, VolumeTrack, VolumeFill, ref volumeThickness);
+    }
+
+    static readonly Brush VolumeIconGray = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99));
+
+    /// 4 au repos, 6 au survol, 10 pendant le glissement, avec un petit ressort.
+    static void Thicken(FrameworkElement bar, Border track, Border fill, ref double current)
+    {
+        var thickness = bar.IsMouseCaptured ? 10 : bar.IsMouseOver ? 6 : 4;
+        if (thickness == current) return;
+        current = thickness;
         var grow = new DoubleAnimation(thickness, TimeSpan.FromSeconds(0.35))
         {
             EasingFunction = SystemParameters.ClientAreaAnimation
                 ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 }
                 : new CubicEase { EasingMode = EasingMode.EaseOut },
         };
-        ProgressTrack.BeginAnimation(HeightProperty, grow);
-        ProgressFill.BeginAnimation(HeightProperty, grow);
+        track.BeginAnimation(HeightProperty, grow);
+        fill.BeginAnimation(HeightProperty, grow);
     }
 
     void OnPrevious(object sender, RoutedEventArgs e) => _ = media.PreviousAsync();

@@ -8,6 +8,10 @@ struct MusicOpenView: View {
 
     private var accent: Color { style.accent(from: media.accentColor) }
 
+    private var openLabel: String {
+        media.isVideo ? "Ouvrir le navigateur" : media.isSpotify ? "Ouvrir Spotify" : "Ouvrir Musique"
+    }
+
     var body: some View {
         VStack(spacing: 13) {
             // La pochette occupe le coin à côté de l'encoche ; le texte s'aligne en bas pour
@@ -17,8 +21,8 @@ struct MusicOpenView: View {
                     ArtworkImage(media: media, size: 56, cornerRadius: 11)
                 }
                 .buttonStyle(.plain)
-                .help(media.isSpotify ? "Ouvrir Spotify" : "Ouvrir Musique")
-                .accessibilityLabel(media.isSpotify ? "Ouvrir Spotify" : "Ouvrir Musique")
+                .help(openLabel)
+                .accessibilityLabel(openLabel)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(media.track?.title ?? "")
                         .font(.system(size: 14, weight: .semibold))
@@ -40,13 +44,17 @@ struct MusicOpenView: View {
             }
 
             HStack {
+                // Aléatoire, répétition et favoris n'ont pas de sens pour une vidéo : le bouton
+                // reste invisible pour garder les commandes à leur place.
                 MusicSideControl(media: media)
+                    .opacity(media.isVideo ? 0 : 1)
+                    .disabled(media.isVideo)
                 Spacer()
-                ControlButton(symbol: "backward.fill", size: 18) { media.previous() }
+                ControlButton(symbol: media.isVideo ? "gobackward.10" : "backward.fill", size: 18) { media.previous() }
                 Spacer()
                 ControlButton(symbol: media.isPlaying ? "pause.fill" : "play.fill", size: 24) { media.playPause() }
                 Spacer()
-                ControlButton(symbol: "forward.fill", size: 18) { media.next() }
+                ControlButton(symbol: media.isVideo ? "goforward.10" : "forward.fill", size: 18) { media.next() }
                 Spacer()
                 ControlButton(symbol: AudioOutputSymbol.current, size: 15, isActive: vm.showsVolumeControl) {
                     vm.showsVolumeControl.toggle()

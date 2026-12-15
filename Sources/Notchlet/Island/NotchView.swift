@@ -281,20 +281,19 @@ struct BatteryIcon: View {
         let shape = RoundedRectangle(cornerRadius: height * 0.34, style: .continuous)
         HStack(spacing: height * 0.1) {
             ZStack(alignment: .leading) {
-                shape.fill(Color.white.opacity(0.32))
+                shape.fill(Color.white.opacity(0.35))
                 Rectangle().fill(fill).frame(width: width * fraction)
                 if showsPercentage {
-                    // Le chiffre est foncé sur la partie remplie et blanc sur le reste, comme sur iPhone.
-                    ZStack {
-                        label.foregroundStyle(.white)
-                        label.foregroundStyle(Color.black.opacity(0.82))
-                            .mask(alignment: .leading) { Rectangle().frame(width: width * fraction) }
-                    }
-                    .frame(width: width, height: height)
+                    // Le chiffre est découpé dans la pile, comme sur iPhone : il laisse voir le fond
+                    // noir de l'île, d'une seule couleur quel que soit le niveau.
+                    label
+                        .frame(width: width, height: height)
+                        .blendMode(.destinationOut)
                 }
             }
             .frame(width: width, height: height)
             .clipShape(shape)
+            .compositingGroup()
             RoundedRectangle(cornerRadius: height * 0.1, style: .continuous)
                 .fill(Color.white.opacity(0.32))
                 .frame(width: height * 0.13, height: height * 0.36)

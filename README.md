@@ -69,6 +69,7 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - **Survol** : après un délai réglable, l'île s'ouvre avec une animation « spring », avec un retour haptique sur les Mac équipés. Elle se referme quand la souris s'éloigne.
 - **Live activity** : quand Spotify ou Musique joue, l'île s'élargit et affiche la pochette à gauche (elle glisse dans le sens du saut quand le morceau change) et un égaliseur animé à droite. Cet égaliseur est une animation : il ne suit pas réellement le son.
 - **Île ouverte avec musique** : pochette (un clic ouvre Spotify ou Musique), titre, artiste, barre de progression (clique ou fais-la glisser pour avancer ou reculer), temps restant, précédent / lecture-pause / suivant, un bouton au choix (aléatoire, répétition ou favoris ; avec Spotify, les favoris passent par son raccourci ⌥⇧B, qui demande l'Accessibilité et met Spotify au premier plan un instant) et un bouton de sortie audio qui affiche la ligne de volume.
+- **Vidéos du navigateur** (désactivé par défaut, rubrique Lecture en cours) : une vidéo YouTube, Twitch ou d'un autre site, lue dans Chrome, Brave, Edge, Vivaldi ou Safari, s'affiche comme un morceau, avec sa miniature, son titre, sa progression, la lecture-pause, et deux boutons qui reculent ou avancent de 10 secondes. Notchlet interroge l'onglet actif de chaque fenêtre toutes les deux secondes, et ignore les vidéos muettes. La musique qui joue garde la priorité. Il faut autoriser une fois le JavaScript dans le navigateur : dans Chrome, *Présentation > Développeur > Autoriser JavaScript à partir des événements Apple* ; dans Safari, *Réglages > Avancées > Afficher les fonctionnalités pour les développeurs*, puis *Développement > Autoriser JavaScript à partir des événements Apple*. Arc et Firefox ne sont pas pris en charge.
 - **Île ouverte sans musique** : l'heure, la date et la batterie.
 - **Aperçu rapide** : l'île s'ouvre quelques secondes quand le morceau change.
 - **Styles de couleur** : pochette (fond flou), coloré (couleur de la pochette sur l'égaliseur et la progression), dégradé (fond coloré), monochrome (noir et blanc).
@@ -103,7 +104,7 @@ Ouvre-les depuis l'icône de la barre des menus, avec **Réglages…**.
 
 | Permission | Pourquoi | Où la gérer |
 |---|---|---|
-| Automatisation | Lire la pochette et la position, et contrôler Spotify ou Musique | Réglages Système > Confidentialité et sécurité > Automatisation |
+| Automatisation | Lire la pochette et la position, et contrôler Spotify, Musique ou la vidéo du navigateur | Réglages Système > Confidentialité et sécurité > Automatisation |
 | Accessibilité | Intercepter les touches de volume et de luminosité pour le HUD, lire les bannières d'appel entrant, liker un titre dans Spotify | Réglages Système > Confidentialité et sécurité > Accessibilité |
 | Bluetooth | Détecter la connexion des appareils | Réglages Système > Confidentialité et sécurité > Bluetooth |
 | Calendriers | Lire les prochains événements (aucune modification, rien n'est enregistré ni envoyé) | Réglages Système > Confidentialité et sécurité > Calendriers |
@@ -113,7 +114,7 @@ Ouvre-les depuis l'icône de la barre des menus, avec **Réglages…**.
 
 L'Automatisation est demandée dès le premier morceau détecté. Sans elle, l'île affiche l'icône de l'app au lieu de la pochette, sans barre de progression, et les boutons restent sans effet.
 
-Toutes ces fonctions sont désactivées par défaut, et leur interrupteur ne paraît activé que si macOS a bien accordé l'accès : après une mise à jour ou un refus, il repasse à désactivé, et l'activer de nouveau redemande l'autorisation. L'Accessibilité n'est demandée que lorsque tu actives un HUD ou les appels entrants, ou au premier like dans Spotify, le Bluetooth lorsque tu actives la rubrique Appareils, et les Calendriers lorsque tu actives leur rubrique. « Rejoindre » n'ouvre que des liens HTTPS vers les quatre services cités. La Localisation et la capture audio ne sont demandées que lorsque tu actives la météo ou l'onde sonore.
+Toutes ces fonctions sont désactivées par défaut, et leur interrupteur ne paraît activé que si macOS a bien accordé l'accès : après une mise à jour ou un refus, il repasse à désactivé, et l'activer de nouveau redemande l'autorisation. L'Accessibilité n'est demandée que lorsque tu actives un HUD ou les appels entrants, ou au premier like dans Spotify, le Bluetooth lorsque tu actives la rubrique Appareils, et les Calendriers lorsque tu actives leur rubrique. « Rejoindre » n'ouvre que des liens HTTPS vers les quatre services cités. La Localisation et la capture audio ne sont demandées que lorsque tu actives la météo ou l'onde sonore, et l'Automatisation des navigateurs que lorsque tu actives leurs vidéos.
 
 **Service tiers :** une fois la météo activée, ta position, arrondie à environ 1 km, est envoyée à [Open-Meteo](https://open-meteo.com) toutes les 30 minutes et à chaque réveil du Mac. La batterie des appareils vient de l'outil système `system_profiler`, sans API privée, mais son format n'est pas documenté. Les gestes et les alertes de batterie ne demandent aucune permission.
 

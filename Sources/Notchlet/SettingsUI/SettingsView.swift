@@ -441,8 +441,18 @@ private struct NowPlayingPage: View {
     @AppStorage(SettingsKey.quickPeekEnabled) private var quickPeek = true
     @AppStorage(SettingsKey.quickPeekDuration) private var peekDuration = 2.0
     @AppStorage(SettingsKey.liveWaveformEnabled) private var liveWaveform = false
+    @AppStorage(SettingsKey.browserVideoEnabled) private var browserVideo = false
 
     var body: some View {
+        SettingsSectionTitle(title: "Vidéos du navigateur")
+        SettingsCard {
+            SettingsToggleRow(title: "Afficher les vidéos YouTube, Twitch…", isOn: $browserVideo)
+        }
+        Text("Chrome, Brave, Edge, Vivaldi et Safari. macOS demande d'autoriser Notchlet à contrôler le navigateur. Il faut aussi, une fois, autoriser le JavaScript : dans Chrome, menu Présentation > Développeur > Autoriser JavaScript à partir des événements Apple ; dans Safari, Réglages > Avancées > Afficher les fonctionnalités pour les développeurs, puis menu Développement > Autoriser JavaScript à partir des événements Apple. Les boutons ⏪ et ⏩ reculent ou avancent de 10 secondes.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
         SettingsSectionTitle(title: "Onde sonore")
         SettingsCard {
             SettingsToggleRow(title: "Suivre le son réel du Mac", isOn: $liveWaveform)

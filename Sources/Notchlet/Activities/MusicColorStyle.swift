@@ -67,8 +67,11 @@ struct ArtworkImage: View {
 
     @ViewBuilder private var content: some View {
         if let artwork = media.artwork {
+            // Remplit le carré : une miniature de vidéo, plus large, est recadrée au centre.
             Image(nsImage: artwork)
                 .resizable()
+                .scaledToFill()
+                .frame(width: size, height: size)
                 .grayscale(style == .monochrome ? 1 : 0)
                 .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         } else if let id = media.track?.bundleID, let icon = media.icon(for: id) {

@@ -24,6 +24,8 @@ enum SettingsKey {
     static let musicSideButton = "musicSideButton"
     static let quickPeekEnabled = "quickPeekEnabled"
     static let quickPeekDuration = "quickPeekDuration"
+    /// Vidéos des navigateurs. Désactivé par défaut : l'activer déclenche la demande d'Automatisation.
+    static let browserVideoEnabled = "browserVideoEnabled"
 
     // Batterie
     static let chargeAlertEnabled = "chargeAlertEnabled"
@@ -91,6 +93,7 @@ enum SettingsKey {
         musicSideButton: MusicSideButton.shuffle.rawValue,
         quickPeekEnabled: true,
         quickPeekDuration: 2.0,
+        browserVideoEnabled: false,
         chargeAlertEnabled: true,
         lowBatteryAlertEnabled: true,
         lowBatteryThreshold: 20,

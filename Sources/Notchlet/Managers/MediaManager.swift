@@ -69,6 +69,9 @@ final class MediaManager: NSObject, ObservableObject {
         center.addObserver(self, selector: #selector(musicChanged(_:)),
                            name: Notification.Name("com.apple.Music.playerInfo"),
                            object: nil)
+        let timer = Timer.scheduledTimer(timeInterval: 2, target: self, selector: #selector(pollBrowsers),
+                                         userInfo: nil, repeats: true)
+        timer.tolerance = 0.5
     }
 
     @objc private func spotifyChanged(_ n: Notification) {
@@ -97,15 +100,11 @@ final class MediaManager: NSObject, ObservableObject {
         let state = info["Player State"] as? String ?? "Stopped"
 
         if state == "Stopped" {
-            if track?.bundleID == bundleID {
-                track = nil
-                isPlaying = false
-                progress = nil
-                artwork = nil
-                accentColor = nil
-            }
+            if track?.bundleID == bundleID { clearTrack() }
             return false
         }
+        // Une vidéo qui joue garde la place face à un lecteur en pause.
+        if isVideo, isPlaying, state != "Playing" { return false }
 
         let new = Track(
             title: info["Name"] as? String ?? track?.title ?? "Titre inconnu",
@@ -117,9 +116,13 @@ final class MediaManager: NSObject, ObservableObject {
         if trackChanged {
             track = new
             progress = nil
+            browserTarget = nil
         }
+        setPlaying(state == "Playing")
+        return trackChanged
+    }
 
-        let nowPlaying = (state == "Playing")
+    private func setPlaying(_ nowPlaying: Bool) {
         if nowPlaying != isPlaying, let current = progress {
             // Lecture ou pause : on fige la position atteinte avant de changer d'état.
             let now = Date()
@@ -127,18 +130,35 @@ final class MediaManager: NSObject, ObservableObject {
                                         duration: current.duration, updatedAt: now)
         }
         isPlaying = nowPlaying
-        return trackChanged
+    }
+
+    private func clearTrack() {
+        track = nil
+        isPlaying = false
+        progress = nil
+        artwork = nil
+        accentColor = nil
+        browserTarget = nil
     }
 
     // MARK: - Contrôles
 
-    func playPause() { send("playpause") }
+    func playPause() {
+        guard let target = videoTarget else { return send("playpause") }
+        setPlaying(!isPlaying)
+        runInBrowser(BrowserVideo.togglePlayback, target)
+    }
+
+    /// Morceau suivant, ou 10 secondes plus loin dans une vidéo.
     func next() {
+        guard videoTarget == nil else { return skipVideo(by: 10) }
         lastSkip = (backward: false, at: Date())
         send("next track")
     }
 
+    /// Morceau précédent, ou 10 secondes plus tôt dans une vidéo.
     func previous() {
+        guard videoTarget == nil else { return skipVideo(by: -10) }
         lastSkip = (backward: true, at: Date())
         send("previous track")
     }
@@ -275,6 +295,11 @@ final class MediaManager: NSObject, ObservableObject {
     /// Avance ou recule dans le morceau. La barre bouge tout de suite, puis on relit
     /// la position réelle une fois la commande exécutée.
     func seek(to position: TimeInterval) {
+        if let target = videoTarget {
+            guard let moved = progress?.seeking(to: position, at: Date()) else { return }
+            progress = moved
+            return runInBrowser(BrowserVideo.seek(to: moved.position), target)
+        }
         guard let appName = runningPlayerName, let target = progress?.seeking(to: position, at: Date()) else { return }
         progress = target
         // `Double` s'écrit toujours avec un point, la seule forme qu'accepte le code AppleScript.
@@ -312,6 +337,79 @@ final class MediaManager: NSObject, ObservableObject {
         // au-delà de 10 000 on suppose des ms. Une piste Spotify de plus de 2 h 45 serait fausse.
         if isSpotify, duration > 10_000 { duration /= 1000 }
         return (position, duration)
+    }
+
+    // MARK: - Vidéos du navigateur
+
+    /// Onglet de la vidéo affichée.
+    private var browserTarget: BrowserVideo.Target?
+    private var isPollingBrowsers = false
+
+    /// Vrai quand l'île montre une vidéo du navigateur plutôt qu'un morceau.
+    var isVideo: Bool { track.map { BrowserVideo.isBrowser($0.bundleID) } ?? false }
+
+    private var videoTarget: BrowserVideo.Target? { isVideo ? browserTarget : nil }
+
+    /// Interroge les navigateurs ouverts, seulement si le réglage est activé : le premier appel
+    /// déclenche la demande d'autorisation Automatisation. La musique qui joue garde la priorité.
+    @objc private func pollBrowsers() {
+        guard UserDefaults.standard.bool(forKey: SettingsKey.browserVideoEnabled) else {
+            if isVideo { clearTrack() }
+            return
+        }
+        guard !isPollingBrowsers, isVideo || !isPlaying else { return }
+        // Un `tell` relancerait un navigateur fermé.
+        let running = BrowserVideo.browsers.keys.filter {
+            !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
+        }
+        isPollingBrowsers = true
+        Task {
+            var found: [BrowserVideo.Found] = []
+            for bundleID in running {
+                let remembered = browserTarget?.bundleID == bundleID ? browserTarget?.reference : nil
+                guard let script = BrowserVideo.scanScript(bundleID: bundleID, remembered: remembered),
+                      let output = await Self.runAppleScript(script) else { continue }
+                found += BrowserVideo.parse(output, bundleID: bundleID)
+            }
+            isPollingBrowsers = false
+            applyBrowserVideo(BrowserVideo.best(found, preferring: browserTarget))
+        }
+    }
+
+    /// Affiche la vidéo trouvée, ou retire celle qui n'est plus là.
+    func applyBrowserVideo(_ found: BrowserVideo.Found?) {
+        guard let found else {
+            if isVideo { clearTrack() }
+            return
+        }
+        // Une vidéo en pause ne remplace pas un morceau, et rien ne remplace un morceau qui joue.
+        guard isVideo || track == nil || (found.state.playing && !isPlaying) else { return }
+        let state = found.state
+        let new = Track(title: state.title, artist: state.artist, album: "", bundleID: found.target.bundleID)
+        let trackChanged = new != track
+        browserTarget = found.target
+        track = new
+        isPlaying = state.playing
+        progress = state.duration > 0
+            ? PlaybackProgress(position: state.position, duration: state.duration, updatedAt: Date())
+            : nil
+        guard trackChanged else { return }
+        Task {
+            let data = await Self.download(from: state.artwork)
+            guard track == new else { return }
+            await showArtwork(data)
+        }
+        onTrackChanged?()
+    }
+
+    private func skipVideo(by seconds: TimeInterval) {
+        guard let progress else { return }
+        seek(to: progress.position(at: Date(), isPlaying: isPlaying) + seconds)
+    }
+
+    private func runInBrowser(_ javaScript: String, _ target: BrowserVideo.Target) {
+        guard let script = BrowserVideo.commandScript(javaScript, in: target) else { return }
+        Task { _ = await Self.runAppleScript(script) }
     }
 
     // MARK: - Pochette

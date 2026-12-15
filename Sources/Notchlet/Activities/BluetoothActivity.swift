@@ -49,8 +49,23 @@ struct BluetoothActivity: Activity {
         case "Speaker": return "hifispeaker.fill"
         case "Keyboard": return "keyboard.fill"
         case "Mouse": return "computermouse.fill"
-        default: return "dot.radiowaves.left.and.right"
+        default: return bluetoothLogo
         }
+    }
+
+    /// Pas un SF Symbol : Apple n'en fournit pas pour Bluetooth. Ce nom désigne le logo dessiné
+    /// par `BluetoothLogo`.
+    static let bluetoothLogo = "notchlet.bluetooth"
+}
+
+/// Le logo Bluetooth, dessiné d'un seul trait comme dans la barre des menus.
+struct BluetoothLogo: Shape {
+    func path(in rect: CGRect) -> Path {
+        let point = { (x: CGFloat, y: CGFloat) in CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height) }
+        var path = Path()
+        // `addLines` commence par se placer sur son premier point.
+        path.addLines([point(0, 0.27), point(1, 0.73), point(0.5, 1), point(0.5, 0), point(1, 0.27), point(0, 0.73)])
+        return path
     }
 }
 
@@ -61,13 +76,23 @@ private struct BouncingSymbol: View {
     @State private var isVisible = false
 
     var body: some View {
-        Image(systemName: name)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
+        icon
             .scaleEffect(isVisible ? 1 : 0.3)
             .opacity(isVisible ? 1 : 0)
             .onAppear {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { isVisible = true }
             }
+    }
+
+    @ViewBuilder private var icon: some View {
+        if name == BluetoothActivity.bluetoothLogo {
+            BluetoothLogo()
+                .stroke(.white, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                .frame(width: 10, height: 16)
+        } else {
+            Image(systemName: name)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+        }
     }
 }

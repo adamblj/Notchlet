@@ -106,8 +106,6 @@ sealed class MediaService
                     var artwork = await LoadArtworkAsync(props.Thumbnail);
                     track = new TrackInfo(props.Title, props.Artist ?? "", artwork, current.SourceAppUserModelId);
                     track = await ReplaceBrowserLogoAsync(track);
-                    if (SiteIcon.IsBrowser(track.SourceAppId) && SiteIcon.LooksLikeDomain(track.Artist))
-                        track = track with { Artist = SiteIcon.SiteName(track.Title, track.Artist) };
                     track = track with { Accent = track.Artwork is null ? null : AccentOf(track.Artwork) };
                 }
             }
@@ -175,10 +173,7 @@ sealed class MediaService
         {
             // Une vignette de 32 × 32 suffit pour trouver la couleur la plus présente.
             var small = new TransformedBitmap(image, new System.Windows.Media.ScaleTransform(32.0 / image.PixelWidth, 32.0 / image.PixelHeight));
-            var bgra = new FormatConvertedBitmap(small, System.Windows.Media.PixelFormats.Bgra32, null, 0);
-            var pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
-            bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
-            return ArtworkAccent.FromPixels(pixels);
+            return ArtworkAccent.FromPixels(Pixels.Read(small).Bgra);
         }
         catch (Exception)
         {
@@ -187,12 +182,17 @@ sealed class MediaService
     }
 
     /// Un site sans image envoie le logo du navigateur : on met celui du site à la place,
-    /// et son domaine sous le titre s'il n'y a pas d'artiste. Une vraie image (miniature
-    /// d'une vidéo, pochette) est gardée.
+    /// et le nom du site sous le titre s'il n'y a pas d'artiste. Une vraie image (miniature
+    /// d'une vidéo, pochette) est gardée, avec l'artiste que le site a donné.
     async Task<TrackInfo> ReplaceBrowserLogoAsync(TrackInfo track)
     {
         if (!SiteIcon.IsBrowser(track.SourceAppId)) return track;
         if (track.Artwork is not null && !SiteIconService.LooksLikeAppLogo(track.Artwork)) return track;
+
+        // Sans infos du site, Chrome met aussi l'adresse de la page à la place de l'artiste.
+        // On ne le corrige qu'ici : ailleurs, « will.i.am » est un vrai nom d'artiste.
+        if (SiteIcon.LooksLikeDomain(track.Artist))
+            track = track with { Artist = SiteIcon.SiteName(track.Title, track.Artist) };
 
         var (domain, icon) = await siteIcons.FindAsync(track.Title);
         if (domain is null) return track with { Artwork = null };
@@ -200,7 +200,7 @@ sealed class MediaService
         {
             Artwork = icon,
             ArtworkIsSiteIcon = icon is not null,
-            Artist = string.IsNullOrWhiteSpace(track.Artist) ? domain : track.Artist,
+            Artist = string.IsNullOrWhiteSpace(track.Artist) ? SiteIcon.SiteName(track.Title, domain) : track.Artist,
         };
     }
 

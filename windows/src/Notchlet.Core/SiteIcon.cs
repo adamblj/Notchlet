@@ -44,9 +44,13 @@ public static class SiteIcon
         return rest.Length == 0 || TitleSeparators.Any(rest.StartsWith);
     }
 
+    // Avant-dernières parties qui ne sont pas le nom du site : « bbc.co.uk », « globo.com.br ».
+    static readonly string[] SecondLevelSuffixes = ["co", "com", "net", "org", "gov", "ac", "edu"];
+
     /// Chrome met le domaine de la page (« netflix.com ») à la place de l'artiste quand le site n'en donne pas.
+    /// La dernière partie commence par une lettre : une adresse IP (« 192.168.1.20 ») n'en est pas un.
     public static bool LooksLikeDomain(string text) =>
-        Regex.IsMatch(text.Trim(), @"^[a-z0-9-]+(\.[a-z0-9-]+)+$", RegexOptions.IgnoreCase);
+        Regex.IsMatch(text.Trim(), @"^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$", RegexOptions.IgnoreCase);
 
     /// Nom du site à montrer à la place d'un domaine. Dans l'ordre : le morceau du titre de la page
     /// qui porte le nom du domaine (« Naruto | Netflix ») ; le nom après « | », qui est souvent celui
@@ -55,7 +59,8 @@ public static class SiteIcon
     public static string SiteName(string pageTitle, string domain)
     {
         var parts = domain.Trim().Split('.');
-        var label = parts.Length >= 2 ? parts[^2] : parts[0];
+        var label = parts.Length >= 3 && SecondLevelSuffixes.Contains(parts[^2].ToLowerInvariant()) ? parts[^3]
+            : parts.Length >= 2 ? parts[^2] : parts[0];
         static string Letters(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
         var segments = Regex.Split(pageTitle, @" [|·–—-] ").Select(s => s.Trim());

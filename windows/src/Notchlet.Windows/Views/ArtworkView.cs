@@ -57,13 +57,10 @@ sealed class ArtworkView : Grid
     {
         try
         {
-            var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
-            int width = bgra.PixelWidth, height = bgra.PixelHeight;
-            var pixels = new byte[width * height * 4];
-            bgra.CopyPixels(pixels, width * 4, 0);
+            var (pixels, width, height) = Pixels.Read(image);
             if (SiteIcon.IsOpaqueTile(pixels, width, height)) return (image, false);
             if (SiteIcon.VisibleBounds(pixels, width, height) is not { } b) return (image, true);
-            var cropped = new CroppedBitmap(bgra, new Int32Rect(b.X, b.Y, b.Width, b.Height));
+            var cropped = new CroppedBitmap(image, new Int32Rect(b.X, b.Y, b.Width, b.Height));
             cropped.Freeze();
             return (cropped, true);
         }
@@ -124,18 +121,15 @@ sealed class ArtworkView : Grid
     {
         try
         {
-            var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
-            var stride = bgra.PixelWidth * 4;
-            var pixels = new byte[stride * bgra.PixelHeight];
-            bgra.CopyPixels(pixels, stride, 0);
+            var (pixels, width, height) = Pixels.Read(image);
             for (var i = 0; i < pixels.Length; i += 4)
             {
                 // Luminance perçue (Rec. 601) : B, V, R.
                 var y = (byte)(0.114 * pixels[i] + 0.587 * pixels[i + 1] + 0.299 * pixels[i + 2]);
                 pixels[i] = pixels[i + 1] = pixels[i + 2] = y;
             }
-            var result = BitmapSource.Create(bgra.PixelWidth, bgra.PixelHeight, bgra.DpiX, bgra.DpiY,
-                PixelFormats.Bgra32, null, pixels, stride);
+            var result = BitmapSource.Create(width, height, image.DpiX, image.DpiY,
+                PixelFormats.Bgra32, null, pixels, width * 4);
             result.Freeze();
             return result;
         }

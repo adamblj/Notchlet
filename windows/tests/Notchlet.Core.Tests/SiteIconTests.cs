@@ -34,6 +34,8 @@ public class SiteIconTests
     [InlineData("Netflix", "www.netflix.com", "Netflix")]
     [InlineData("Bande-annonce", "netflix.com", "Netflix")]
     [InlineData("Épisode 4 - Saison 1", "anime-sama.fr", "Anime-sama")]
+    [InlineData("Doctor Who", "bbc.co.uk", "Bbc")]
+    [InlineData("Novela", "globo.com.br", "Globo")]
     public void SiteName_PrefersTheNameInThePageTitle(string title, string domain, string expected) =>
         Assert.Equal(expected, SiteIcon.SiteName(title, domain));
 
@@ -42,6 +44,7 @@ public class SiteIconTests
     [InlineData("netflix.com", true)]
     [InlineData("The Weeknd", false)]
     [InlineData("Mr. Robot", false)]
+    [InlineData("192.168.1.20", false)]
     [InlineData("", false)]
     public void LooksLikeDomain_OnlyForBareDomains(string text, bool expected) =>
         Assert.Equal(expected, SiteIcon.LooksLikeDomain(text));

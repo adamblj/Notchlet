@@ -93,11 +93,7 @@ sealed class SiteIconService
     {
         try
         {
-            var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
-            var width = bgra.PixelWidth;
-            var height = bgra.PixelHeight;
-            var pixels = new byte[width * height * 4];
-            bgra.CopyPixels(pixels, width * 4, 0);
+            var (pixels, width, height) = Pixels.Read(image);
             return SiteIcon.LooksLikeAppLogo(pixels, width, height);
         }
         catch (Exception)

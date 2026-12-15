@@ -1,0 +1,180 @@
+using System.IO;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Notchlet.Core;
+using Windows.Media.Control;
+using PlaybackStatus = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus;
+
+namespace Notchlet.Windows.Media;
+
+/// Morceau en cours. `Artwork` vaut null si l'app ne fournit pas de pochette.
+sealed record TrackInfo(string Title, string Artist, BitmapImage? Artwork, string SourceAppId);
+
+/// Suit le média en cours de Windows : toute app qui publie ses médias (Spotify,
+/// navigateurs, lecteurs…) apparaît ici, comme dans le panneau de volume de Windows.
+sealed class MediaService
+{
+    readonly Dispatcher dispatcher;
+    GlobalSystemMediaTransportControlsSessionManager? manager;
+    GlobalSystemMediaTransportControlsSession? session;
+    string? trackKey;
+    bool hasLoadedOnce;
+
+    public MediaService(Dispatcher dispatcher) => this.dispatcher = dispatcher;
+
+    public TrackInfo? Track { get; private set; }
+    public PlaybackProgress? Progress { get; private set; }
+    public bool IsPlaying => Progress?.IsPlaying ?? false;
+
+    /// Tout changement : morceau, lecture ou position.
+    public event Action? Changed;
+
+    /// Le morceau a changé (pas au démarrage de l'app).
+    public event Action? TrackChanged;
+
+    public async Task StartAsync()
+    {
+        try
+        {
+            manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        }
+        catch (Exception)
+        {
+            // Service média indisponible : l'île reste sans musique.
+            return;
+        }
+        manager.CurrentSessionChanged += (_, _) => dispatcher.InvokeAsync(AttachCurrentSession);
+        AttachCurrentSession();
+    }
+
+    void AttachCurrentSession()
+    {
+        if (session is not null)
+        {
+            session.MediaPropertiesChanged -= OnMediaPropertiesChanged;
+            session.PlaybackInfoChanged -= OnPlaybackChanged;
+            session.TimelinePropertiesChanged -= OnPlaybackChanged;
+        }
+        session = manager?.GetCurrentSession();
+        if (session is not null)
+        {
+            session.MediaPropertiesChanged += OnMediaPropertiesChanged;
+            session.PlaybackInfoChanged += OnPlaybackChanged;
+            session.TimelinePropertiesChanged += OnPlaybackChanged;
+        }
+        _ = RefreshTrackAsync();
+    }
+
+    // Windows lève ces évènements sur d'autres threads : on revient sur celui de l'interface.
+    void OnMediaPropertiesChanged(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) =>
+        dispatcher.InvokeAsync(() => RefreshTrackAsync());
+
+    void OnPlaybackChanged(GlobalSystemMediaTransportControlsSession s, object e) =>
+        dispatcher.InvokeAsync(RefreshPlayback);
+
+    async Task RefreshTrackAsync()
+    {
+        var current = session;
+        TrackInfo? track = null;
+        try
+        {
+            if (current is not null)
+            {
+                var props = await current.TryGetMediaPropertiesAsync();
+                if (!string.IsNullOrWhiteSpace(props.Title))
+                {
+                    var artwork = await LoadArtworkAsync(props.Thumbnail);
+                    track = new TrackInfo(props.Title, props.Artist ?? "", artwork, current.SourceAppUserModelId);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // L'app vient de se fermer : on considère qu'il n'y a plus de morceau.
+            track = null;
+        }
+        // Une autre session a pris la place pendant le chargement : ce résultat est périmé.
+        if (!ReferenceEquals(current, session)) return;
+
+        var key = track is null ? null : $"{track.SourceAppId}\n{track.Title}\n{track.Artist}";
+        var isNewTrack = key is not null && key != trackKey;
+        trackKey = key;
+        Track = track;
+        RefreshPlayback();
+        if (isNewTrack && hasLoadedOnce) TrackChanged?.Invoke();
+        hasLoadedOnce = true;
+    }
+
+    void RefreshPlayback()
+    {
+        try
+        {
+            if (session is null || Track is null)
+            {
+                Progress = null;
+            }
+            else
+            {
+                var playback = session.GetPlaybackInfo();
+                var timeline = session.GetTimelineProperties();
+                var isPlaying = playback.PlaybackStatus == PlaybackStatus.Playing;
+                Progress = new PlaybackProgress(
+                    timeline.Position,
+                    timeline.EndTime - timeline.StartTime,
+                    isPlaying,
+                    // Certaines apps ne datent pas la position : on la prend comme actuelle.
+                    timeline.LastUpdatedTime.Year < 2000 ? DateTime.Now : timeline.LastUpdatedTime.LocalDateTime);
+            }
+        }
+        catch (Exception)
+        {
+            Progress = null;
+        }
+        Changed?.Invoke();
+    }
+
+    static async Task<BitmapImage?> LoadArtworkAsync(global::Windows.Storage.Streams.IRandomAccessStreamReference? thumbnail)
+    {
+        if (thumbnail is null) return null;
+        try
+        {
+            using var winStream = await thumbnail.OpenReadAsync();
+            using var source = winStream.AsStreamForRead();
+            var memory = new MemoryStream();
+            await source.CopyToAsync(memory);
+            memory.Position = 0;
+
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 128;
+            image.StreamSource = memory;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch (Exception)
+        {
+            // Pochette illisible : la vue affiche un carré avec une note.
+            return null;
+        }
+    }
+
+    public Task PlayPauseAsync() => Run(s => s.TryTogglePlayPauseAsync().AsTask());
+    public Task NextAsync() => Run(s => s.TrySkipNextAsync().AsTask());
+    public Task PreviousAsync() => Run(s => s.TrySkipPreviousAsync().AsTask());
+    public Task SeekAsync(TimeSpan position) => Run(s => s.TryChangePlaybackPositionAsync(position.Ticks).AsTask());
+
+    async Task Run(Func<GlobalSystemMediaTransportControlsSession, Task<bool>> command)
+    {
+        if (session is null) return;
+        try
+        {
+            await command(session);
+        }
+        catch (Exception)
+        {
+            // L'app a refusé ou s'est fermée : rien à faire.
+        }
+    }
+}

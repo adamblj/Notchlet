@@ -1,5 +1,8 @@
 using System.Windows;
 using Notchlet.Core;
+using Notchlet.Windows.Activities;
+using Notchlet.Windows.Media;
+using Notchlet.Windows.Views;
 
 namespace Notchlet.Windows;
 
@@ -12,6 +15,9 @@ public partial class App : Application
     ActivityQueue queue = null!;
     IslandModel model = null!;
     IslandWindow island = null!;
+    MediaService media = null!;
+    MusicActivity music = null!;
+    MusicOpenView musicView = null!;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -34,7 +40,31 @@ public partial class App : Application
         island = new IslandWindow(model, () => settings);
         island.Show();
 
+        media = new MediaService(Dispatcher);
+        music = new MusicActivity(media);
+        musicView = new MusicOpenView(media);
+        media.Changed += UpdateContent;
+        media.TrackChanged += OnTrackChanged;
+        model.Changed += () => musicView.IsActive = model.State == IslandState.Open && media.Track is not null;
+        UpdateContent();
+        _ = media.StartAsync();
+
         tray = new TrayIcon(OpenSettings, Quit);
+    }
+
+    /// Activité de fond et contenu de l'île ouverte selon qu'un morceau est en cours.
+    void UpdateContent()
+    {
+        var hasTrack = media.Track is not null;
+        model.Background = hasTrack ? music : null;
+        island.OpenContent = hasTrack ? musicView : null;
+    }
+
+    /// Aperçu rapide : l'île s'ouvre quelques secondes quand le morceau change.
+    void OnTrackChanged()
+    {
+        if (settings.QuickPeekEnabled && model.State == IslandState.Closed)
+            island.Peek(TimeSpan.FromSeconds(settings.QuickPeekSeconds));
     }
 
     void OpenSettings()

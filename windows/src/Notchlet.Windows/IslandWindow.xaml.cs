@@ -44,7 +44,8 @@ public partial class IslandWindow : Window
         height.SnapTo(shape.Height);
         radius.SnapTo(shape.Radius);
         IslandPath.Margin = ContentHost.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
-        OpenLayer.RenderTransformOrigin = new Point(0.5, 0.5);
+        // Le contenu se déplie depuis le haut, dans le sens où l'île s'ouvre.
+        OpenLayer.RenderTransformOrigin = new Point(0.5, 0);
         OpenLayer.RenderTransform = openScale;
         OpenLayer.Effect = openBlur;
         ApplyFrame();
@@ -99,6 +100,10 @@ public partial class IslandWindow : Window
     {
         UpdateClosedContent();
         var shape = model.Shape;
+        // L'île grandit avec un rebond et rentre sans ; aucun rebond si Windows réduit les animations.
+        var (response, damping) = !SystemParameters.ClientAreaAnimation ? (0.25, 1.0)
+            : shape.Height > height.Value ? (0.5, 0.7) : (0.35, 1.0);
+        foreach (var spring in new[] { width, height, radius }) spring.Configure(response, damping);
         width.Target = shape.Width;
         height.Target = shape.Height;
         radius.Target = shape.Radius;
@@ -119,14 +124,17 @@ public partial class IslandWindow : Window
         var delay = TimeSpan.FromSeconds(open ? 0.08 : 0);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         DoubleAnimation To(double value) => new(value, duration) { BeginTime = delay, EasingFunction = ease };
+        // Animations réduites dans Windows : un simple fondu, sans flou ni zoom.
+        var reduced = !SystemParameters.ClientAreaAnimation;
+        var hiddenScale = reduced ? 1 : ContentClosedScale;
 
-        OpenLayer.Effect = openBlur;
+        OpenLayer.Effect = reduced ? null : openBlur;
         var fade = To(open ? 1 : 0);
         // Une fois net, plus d'effet : le texte retrouve son lissage normal.
         if (open) fade.Completed += (_, _) => { if (wasOpen) OpenLayer.Effect = null; };
         OpenLayer.BeginAnimation(OpacityProperty, fade);
-        openScale.BeginAnimation(ScaleTransform.ScaleXProperty, To(open ? 1 : ContentClosedScale));
-        openScale.BeginAnimation(ScaleTransform.ScaleYProperty, To(open ? 1 : ContentClosedScale));
+        openScale.BeginAnimation(ScaleTransform.ScaleXProperty, To(open ? 1 : hiddenScale));
+        openScale.BeginAnimation(ScaleTransform.ScaleYProperty, To(open ? 1 : hiddenScale));
         openBlur.BeginAnimation(BlurEffect.RadiusProperty, To(open ? 0 : ContentClosedBlur));
     }
 

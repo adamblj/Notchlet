@@ -19,8 +19,11 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   navigateur, lecteur Windows…). Île ouverte, façon iPhone : pochette, titre, artiste,
   égaliseur qui suit le niveau du son joué par le PC (couleur tirée de la pochette), temps
   écoulé et restant, barre de progression qu'on clique ou fait glisser, précédent /
-  lecture-pause / suivant. En pause, la pochette se ternit et rapetisse. Le contenu apparaît
-  flou et resserré vers le centre, puis se précise, comme sur iPhone.
+  lecture-pause / suivant (grisés quand l'app ne les propose pas, comme une vidéo seule dans
+  un navigateur). En pause, la pochette se ternit et rapetisse. Le contenu apparaît flou et
+  resserré, se dépliant depuis le haut, puis se précise, comme sur iPhone. L'île rebondit en
+  s'ouvrant et rentre sans rebond ; si les effets d'animation sont désactivés dans Windows,
+  tout se fait en simple fondu.
 - **Logo du site** : quand un site ne fournit pas d'image, Chrome envoie son propre logo à
   Windows. Notchlet le repère, lit l'adresse du site dans la barre d'adresse de la fenêtre qui
   joue, et affiche le logo du site à la place (avec son domaine sous le titre s'il n'y a pas

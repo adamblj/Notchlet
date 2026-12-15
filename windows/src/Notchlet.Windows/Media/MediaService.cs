@@ -29,6 +29,10 @@ sealed class MediaService
     public PlaybackProgress? Progress { get; private set; }
     public bool IsPlaying => Progress?.IsPlaying ?? false;
 
+    /// L'app accepte « suivant » / « précédent » (une vidéo seule dans un navigateur, non).
+    public bool CanSkipNext { get; private set; }
+    public bool CanSkipPrevious { get; private set; }
+
     /// Tout changement : morceau, lecture ou position.
     public event Action? Changed;
 
@@ -117,10 +121,13 @@ sealed class MediaService
             if (session is null || Track is null)
             {
                 Progress = null;
+                CanSkipNext = CanSkipPrevious = false;
             }
             else
             {
                 var playback = session.GetPlaybackInfo();
+                CanSkipNext = playback.Controls.IsNextEnabled;
+                CanSkipPrevious = playback.Controls.IsPreviousEnabled;
                 var timeline = session.GetTimelineProperties();
                 var isPlaying = playback.PlaybackStatus == PlaybackStatus.Playing;
                 Progress = new PlaybackProgress(
@@ -134,6 +141,7 @@ sealed class MediaService
         catch (Exception)
         {
             Progress = null;
+            CanSkipNext = CanSkipPrevious = false;
         }
         Changed?.Invoke();
     }

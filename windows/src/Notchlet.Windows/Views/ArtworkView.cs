@@ -53,12 +53,17 @@ sealed class ArtworkView : Grid
     {
         if (paused == isPaused) return;
         isPaused = paused;
-        var duration = TimeSpan.FromSeconds(0.3);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        DoubleAnimation To(double value) => new(value, duration) { EasingFunction = ease };
-        gray.BeginAnimation(OpacityProperty, To(paused ? PausedGrayness : 0));
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, To(paused ? PausedScale : 1));
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, To(paused ? PausedScale : 1));
+        var animate = SystemParameters.ClientAreaAnimation;
+        // À la reprise, la pochette regrandit avec un petit rebond, comme dans Musique sur iPhone.
+        IEasingFunction ease = !paused && animate
+            ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.4 }
+            : new CubicEase { EasingMode = EasingMode.EaseOut };
+        DoubleAnimation To(double value, double seconds) => new(value, TimeSpan.FromSeconds(seconds)) { EasingFunction = ease };
+        gray.BeginAnimation(OpacityProperty, To(paused ? PausedGrayness : 0, 0.3));
+        // Animations réduites dans Windows : la pochette se ternit sans changer de taille.
+        var size = paused && animate ? PausedScale : 1;
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, To(size, paused ? 0.3 : 0.45));
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, To(size, paused ? 0.3 : 0.45));
     }
 
     void Fill(Border layer, BitmapSource? image, bool isSiteIcon)

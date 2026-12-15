@@ -7,9 +7,16 @@ public sealed class Spring(double response = 0.42, double damping = 0.78)
     const double SubStep = 1.0 / 240;
     const double Epsilon = 0.01;
 
-    readonly double stiffness = Math.Pow(2 * Math.PI / response, 2);
-    readonly double friction = 4 * Math.PI * damping / response;
+    double stiffness = Math.Pow(2 * Math.PI / response, 2);
+    double friction = 4 * Math.PI * damping / response;
     double velocity;
+
+    /// Change le caractère du ressort en gardant sa vitesse : souple à l'ouverture, net à la fermeture.
+    public void Configure(double response, double damping)
+    {
+        stiffness = Math.Pow(2 * Math.PI / response, 2);
+        friction = 4 * Math.PI * damping / response;
+    }
 
     public double Value { get; private set; }
     public double Target { get; set; }

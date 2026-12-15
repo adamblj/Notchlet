@@ -14,7 +14,8 @@ namespace Notchlet.Windows.Views;
 public partial class MusicOpenView : UserControl
 {
     readonly MediaService media;
-    readonly ArtworkView artwork = new(56, 11);
+    // Coins à 14 : proches de ceux de l'île (34 moins la marge de 18), sans perdre l'allure d'une pochette.
+    readonly ArtworkView artwork = new(56, 14);
     readonly EqualizerBars equalizer = new();
     readonly DispatcherTimer progressTimer = new() { Interval = TimeSpan.FromSeconds(0.5) };
 
@@ -22,6 +23,7 @@ public partial class MusicOpenView : UserControl
     BitmapImage? accentSource;
     double? draggedFraction;
     double barThickness = 4;
+    bool isPlayingShown;
 
     internal MusicOpenView(MediaService media)
     {
@@ -57,14 +59,35 @@ public partial class MusicOpenView : UserControl
         ArtistText.Text = track?.Artist ?? "";
         artwork.SetImage(track?.Artwork, track?.ArtworkIsSiteIcon ?? false);
         artwork.SetPaused(!media.IsPlaying);
-        PlayIcon.Visibility = media.IsPlaying ? Visibility.Collapsed : Visibility.Visible;
-        PauseIcon.Visibility = media.IsPlaying ? Visibility.Visible : Visibility.Collapsed;
+        ShowPlaying(media.IsPlaying);
+        PreviousButton.IsEnabled = media.CanSkipPrevious;
+        NextButton.IsEnabled = media.CanSkipNext;
         RefreshAccent(track?.Artwork);
         equalizer.Set(media.IsPlaying, isActive);
         RefreshProgress();
     }
 
-    /// L'égaliseur et la barre prennent la couleur de la pochette, calculée une fois par image.
+    /// Icône pause pendant la lecture, lecture sinon : l'une s'efface en rapetissant, l'autre apparaît.
+    void ShowPlaying(bool playing)
+    {
+        if (playing == isPlayingShown) return;
+        isPlayingShown = playing;
+        PlayPauseButton.ToolTip = playing ? "Pause" : "Lecture";
+        var duration = TimeSpan.FromSeconds(0.2);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var hiddenScale = SystemParameters.ClientAreaAnimation ? 0.5 : 1;
+        foreach (var (icon, show) in new[] { (PauseIcon, playing), (PlayIcon, !playing) })
+        {
+            icon.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, duration) { EasingFunction = ease });
+            var scale = (ScaleTransform)icon.RenderTransform;
+            var to = new DoubleAnimation(show ? 1 : hiddenScale, duration) { EasingFunction = ease };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, to);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, to);
+        }
+    }
+
+    /// L'égaliseur prend la couleur de la pochette, calculée une fois par image ; la barre reste
+    /// blanche : la couleur ne veut dire qu'une chose, « le son joue ».
     void RefreshAccent(BitmapImage? image)
     {
         if (image == accentSource && accentSource is not null) return;
@@ -77,7 +100,6 @@ public partial class MusicOpenView : UserControl
             brush.Freeze();
         }
         equalizer.Color = brush;
-        ProgressFill.Background = brush;
     }
 
     static (byte R, byte G, byte B)? AccentOf(BitmapSource image)
@@ -165,12 +187,19 @@ public partial class MusicOpenView : UserControl
     /// La barre s'épaissit au survol, encore plus pendant le glissement, avec un petit ressort.
     void RefreshBarThickness()
     {
-        var thickness = ProgressBar.IsMouseCaptured ? 10 : ProgressBar.IsMouseOver ? 6 : 4;
+        var scrubbing = ProgressBar.IsMouseCaptured;
+        // Pendant le glissement, les temps passent en blanc plein : on voit qu'on agit dessus.
+        foreach (var text in new[] { ElapsedText, RemainingText })
+            if (scrubbing) text.Foreground = Brushes.White; else text.ClearValue(TextBlock.ForegroundProperty);
+
+        var thickness = scrubbing ? 10 : ProgressBar.IsMouseOver ? 6 : 4;
         if (thickness == barThickness) return;
         barThickness = thickness;
         var grow = new DoubleAnimation(thickness, TimeSpan.FromSeconds(0.35))
         {
-            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 },
+            EasingFunction = SystemParameters.ClientAreaAnimation
+                ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 }
+                : new CubicEase { EasingMode = EasingMode.EaseOut },
         };
         ProgressTrack.BeginAnimation(HeightProperty, grow);
         ProgressFill.BeginAnimation(HeightProperty, grow);

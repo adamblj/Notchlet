@@ -8,7 +8,8 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Bottom">
-            <TextBlock x:Name="TimeText" FontSize="44" FontWeight="Light" />
+            <!-- Version « Display » de la police, dessinée pour les grandes tailles. -->
+            <TextBlock x:Name="TimeText" FontSize="44" FontWeight="Light" FontFamily="Segoe UI Variable Display, Segoe UI" />
             <TextBlock x:Name="DateText" FontSize="13" Foreground="#A0FFFFFF" />
         </StackPanel>
         <ContentControl x:Name="BatteryHost" Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,3" />

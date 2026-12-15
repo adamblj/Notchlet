@@ -26,6 +26,38 @@ public class IslandModelTests
     }
 
     [Fact]
+    public void ShowsVolume_MakesTheOpenIslandTaller()
+    {
+        model.State = IslandState.Open;
+        var hover = model.HoverArea.Height;
+        model.ShowsVolume = true;
+        Assert.Equal(IslandModel.OpenHeight + IslandModel.VolumeRowHeight, model.Shape.Height);
+        Assert.Equal(hover + IslandModel.VolumeRowHeight, model.HoverArea.Height);
+    }
+
+    [Fact]
+    public void ShowsVolume_ResetsWhenClosed()
+    {
+        model.State = IslandState.Open;
+        model.ShowsVolume = true;
+        model.State = IslandState.Closed;
+        Assert.False(model.ShowsVolume);
+        model.State = IslandState.Open;
+        Assert.Equal(IslandModel.OpenHeight, model.Shape.Height);
+    }
+
+    [Fact]
+    public void ShowsVolume_RaisesChangedOnlyWhenItChanges()
+    {
+        model.State = IslandState.Open;
+        var changes = 0;
+        model.Changed += () => changes++;
+        model.ShowsVolume = true;
+        model.ShowsVolume = true;
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public void Idle_IsCompactCapsule()
     {
         Assert.True(model.IsCompact);

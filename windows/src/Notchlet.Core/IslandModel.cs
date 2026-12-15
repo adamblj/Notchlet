@@ -15,6 +15,8 @@ public sealed class IslandModel
     public const double ClosedHeight = 32;
     public const double OpenWidth = 345;
     public const double OpenHeight = 174;
+    /// Ligne de volume dépliée sous les commandes de lecture : l'île ouverte grandit d'autant.
+    public const double VolumeRowHeight = 34;
 
     /// L'île flotte, comme sur iPhone : un petit écart la sépare du haut de l'écran.
     public const double FloatingGap = 5;
@@ -35,6 +37,7 @@ public sealed class IslandModel
     readonly ActivityQueue queue;
     IslandState state;
     IActivity? background;
+    bool showsVolume;
 
     public IslandModel(ActivityQueue queue)
     {
@@ -47,7 +50,21 @@ public sealed class IslandModel
     public IslandState State
     {
         get => state;
-        set { if (state != value) { state = value; Changed?.Invoke(); } }
+        set
+        {
+            if (state == value) return;
+            state = value;
+            // À la fermeture, la ligne de volume se replie : l'île se rouvre à sa taille normale.
+            if (value == IslandState.Closed) showsVolume = false;
+            Changed?.Invoke();
+        }
+    }
+
+    /// Ligne de volume dépliée dans l'île ouverte.
+    public bool ShowsVolume
+    {
+        get => showsVolume;
+        set { if (showsVolume != value) { showsVolume = value; Changed?.Invoke(); } }
     }
 
     /// Activité de fond (la musique), affichée quand la file des activités brèves est vide.
@@ -68,7 +85,7 @@ public sealed class IslandModel
         get
         {
             if (state == IslandState.Open)
-                return new(OpenWidth, OpenHeight, OpenRadius);
+                return new(OpenWidth, OpenHeight + (showsVolume ? VolumeRowHeight : 0), OpenRadius);
             if (IsCompact)
                 return new(background is null ? CompactWidth : CompactWidthWithMusic, CompactHeight, CompactHeight / 2);
             var wing = Displayed?.ClosedWing ?? 0;

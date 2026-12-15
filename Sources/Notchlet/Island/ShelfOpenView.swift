@@ -15,7 +15,7 @@ struct ShelfOpenView: View {
                     Image(systemName: "tray.and.arrow.down.fill")
                         .font(.system(size: 22))
                         .foregroundStyle(.white.opacity(0.5))
-                    Text("Dépose des fichiers ici")
+                    Text("Dépose des fichiers, du texte ou un lien")
                         .font(.system(size: 12))
                         .foregroundStyle(.white.opacity(0.6))
                 }
@@ -39,11 +39,18 @@ struct ShelfOpenView: View {
                         .stroke(isTargeted ? NotchletStyle.accent : Color.white.opacity(0.12), lineWidth: isTargeted ? 2 : 1)
                 )
         )
-        .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
+        .onDrop(of: [.fileURL, .url, .plainText], isTargeted: $isTargeted) { providers in
             for provider in providers {
-                _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                    guard let url else { return }
-                    Task { @MainActor in shelf.add(url) }
+                if provider.canLoadObject(ofClass: URL.self) {
+                    _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                        guard let url else { return }
+                        Task { @MainActor in url.isFileURL ? shelf.add(url) : shelf.addText(url.absoluteString) }
+                    }
+                } else {
+                    _ = provider.loadObject(ofClass: String.self) { text, _ in
+                        guard let text else { return }
+                        Task { @MainActor in shelf.addText(text) }
+                    }
                 }
             }
             return !providers.isEmpty

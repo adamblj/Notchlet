@@ -1409,18 +1409,18 @@
         }
       }
     },
-    "Dépose des fichiers ici": {
+    "Dépose des fichiers, du texte ou un lien": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drop files here"
+            "value": "Drop files, text or a link"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dépose des fichiers ici"
+            "value": "Dépose des fichiers, du texte ou un lien"
           }
         }
       }
@@ -1709,6 +1709,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de joindre GitHub"
+          }
+        }
+      }
+    },
+    "Installation impossible, rien n'a été modifié": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't install, nothing was changed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation impossible, rien n'a été modifié"
+          }
+        }
+      }
+    },
+    "Installation…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation…"
+          }
+        }
+      }
+    },
+    "Installer et relancer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install and Relaunch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer et relancer"
           }
         }
       }
@@ -2225,18 +2273,18 @@
         }
       }
     },
-    "Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. Il ne télécharge ni n'installe rien : « Télécharger » ouvre la page de la version, où tu récupères le zip.": {
+    "Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. « Installer et relancer » télécharge le zip de la version, vérifie son empreinte et sa signature, remplace l'app puis la relance. macOS peut ensuite redemander les permissions déjà accordées, comme l'Accessibilité. Si l'app ne peut pas se remplacer elle-même (dossier protégé, copie lancée depuis le zip), « Télécharger » ouvre la page de la version.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notchlet reads the public list of releases on GitHub, without sending anything else. It doesn't download or install anything: “Download” opens the release page, where you get the zip."
+            "value": "Notchlet reads the public list of releases on GitHub and sends nothing else. “Install and Relaunch” downloads the release zip, checks its checksum and signature, replaces the app and relaunches it. macOS may then ask again for permissions you already granted, such as Accessibility. If the app can't replace itself (protected folder, copy run from the zip), “Download” opens the release page."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. Il ne télécharge ni n'installe rien : « Télécharger » ouvre la page de la version, où tu récupères le zip."
+            "value": "Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. « Installer et relancer » télécharge le zip de la version, vérifie son empreinte et sa signature, remplace l'app puis la relance. macOS peut ensuite redemander les permissions déjà accordées, comme l'Accessibilité. Si l'app ne peut pas se remplacer elle-même (dossier protégé, copie lancée depuis le zip), « Télécharger » ouvre la page de la version."
           }
         }
       }

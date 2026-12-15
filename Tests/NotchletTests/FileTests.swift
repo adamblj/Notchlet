@@ -118,4 +118,43 @@ final class FileTests: XCTestCase {
         XCTAssertEqual(ColorPickedActivity.hex(of: NSColor(srgbRed: 1, green: 0.69, blue: 0, alpha: 1)), "#FFB000")
         XCTAssertEqual(ColorPickedActivity.hex(of: .black), "#000000")
     }
+
+    func testDroppedTextAndLinksBecomeFiles() throws {
+        let link = try XCTUnwrap(ShelfManager.writeClip(" https://github.com/sami-krm/Notchlet \n", into: folder))
+        XCTAssertEqual(link.lastPathComponent, "github.com.webloc")
+        let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: link), format: nil) as? [String: String]
+        XCTAssertEqual(plist?["URL"], "https://github.com/sami-krm/Notchlet")
+
+        let note = try XCTUnwrap(ShelfManager.writeClip("Courses : pain/lait\nœufs", into: folder))
+        XCTAssertEqual(note.lastPathComponent, "Courses - pain-lait.txt")
+        XCTAssertEqual(try String(contentsOf: note, encoding: .utf8), "Courses : pain/lait\nœufs")
+        // Un deuxième texte identique ne remplace pas le premier.
+        XCTAssertNotEqual(ShelfManager.writeClip("Courses : pain/lait\nœufs", into: folder), note)
+        // Une phrase qui commence par une adresse reste du texte.
+        XCTAssertEqual(ShelfManager.writeClip("https://a.fr est bien", into: folder)?.pathExtension, "txt")
+        XCTAssertNil(ShelfManager.writeClip("  \n ", into: folder))
+    }
+
+    func testUpdateNeedsAVerifiableZipFromThisRepository() throws {
+        let hash = String(repeating: "ab", count: 32)
+        let json = """
+        [{"tag_name":"v2.0.0","html_url":"https://github.com/sami-krm/Notchlet/releases/tag/v2.0.0","draft":false,
+          "assets":[{"name":"Notchlet-2.0.0.zip","browser_download_url":"https://evil.example/Notchlet-2.0.0.zip","digest":"sha256:\(hash)"},
+                    {"name":"Notchlet-2.0.0.zip","browser_download_url":"https://github.com/sami-krm/Notchlet/releases/download/v2.0.0/Notchlet-2.0.0.zip","digest":"sha256:\(hash)"}]},
+         {"tag_name":"v1.9.0","html_url":"https://github.com/sami-krm/Notchlet/releases/tag/v1.9.0","draft":false}]
+        """
+        let newest = try XCTUnwrap(UpdateManager.newestRelease(in: Data(json.utf8)))
+        XCTAssertEqual(newest.download?.url.host, "github.com")
+        XCTAssertEqual(newest.download?.sha256, hash)
+
+        // Sans empreinte, pas d'installation : il reste le lien vers la page.
+        let unsigned = """
+        [{"tag_name":"v1.9.0","html_url":"https://github.com/sami-krm/Notchlet/releases/tag/v1.9.0","draft":false,
+          "assets":[{"name":"Notchlet-1.9.0.zip","browser_download_url":"https://github.com/sami-krm/Notchlet/releases/download/v1.9.0/Notchlet-1.9.0.zip"}]}]
+        """
+        let release = try XCTUnwrap(UpdateManager.newestRelease(in: Data(unsigned.utf8)))
+        XCTAssertEqual(release.version, "1.9.0")
+        XCTAssertNil(release.download)
+        XCTAssertEqual(UpdateManager.sha256(of: Data("abc".utf8)), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
 }

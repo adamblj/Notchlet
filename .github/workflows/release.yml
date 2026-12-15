@@ -1,0 +1,67 @@
+# Publication automatique : pousser un tag « v1.2.0 » construit le zip et crée la release.
+#   git tag -a v1.2.0 -m "Nouveautés de la version"
+#   git push origin v1.2.0
+# Le message du tag devient les notes de la version. Un tag avec un tiret (v1.2.0-beta1)
+# donne une pré-version.
+name: Publication
+
+on:
+  push:
+    tags: ['v*']
+
+# Droit d'écriture nécessaire pour créer la release, limité à ce dépôt.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # `checkout` ne récupère pas le message du tag : on va le chercher.
+      - name: Lire le tag
+        run: git fetch --force origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+
+      - name: Vérifier que le tag correspond à la version du projet
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          project=$(grep -m1 'MARKETING_VERSION = ' Notchlet.xcodeproj/project.pbxproj | sed 's/.*= \(.*\);/\1/')
+          if [ "${version%%-*}" != "$project" ]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à MARKETING_VERSION ($project)."
+            exit 1
+          fi
+
+      - name: Tester
+        shell: bash
+        run: |
+          xcodebuild test -project Notchlet.xcodeproj -scheme Notchlet \
+            -destination 'platform=macOS' -testLanguage fr -testRegion FR \
+            CODE_SIGN_IDENTITY=- 2>&1 | tail -n 80
+
+      - name: Construire le paquet
+        run: scripts/build-release.sh
+
+      - name: Publier la release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          zip="build/Notchlet-${version%%-*}.zip"
+          sha=$(shasum -a 256 "$zip" | cut -d' ' -f1)
+          {
+            git tag -l --format='%(contents)' "$GITHUB_REF_NAME"
+            echo
+            echo "## Installation"
+            echo
+            echo "Télécharge \`$(basename "$zip")\`, décompresse-le et glisse Notchlet dans Applications. L'app n'est pas notarisée : au premier lancement, fais un clic droit sur Notchlet > Ouvrir (ou Réglages Système > Confidentialité et sécurité > Ouvrir quand même). Depuis la version 1.2, Notchlet peut aussi s'installer lui-même : Réglages > À propos > Installer. macOS 13 ou plus récent, Mac Intel ou Apple Silicon."
+            echo
+            echo "SHA-256 : \`$sha\`"
+          } > notes.md
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" "$zip" --verify-tag \
+            --title "Notchlet $version" --notes-file notes.md $prerelease

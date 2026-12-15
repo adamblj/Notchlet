@@ -23,6 +23,37 @@ final class ShelfManager: NSObject, ObservableObject {
         files.append(url)
     }
 
+    /// Un texte ou un lien déposé devient un petit fichier (.txt ou .webloc) : on peut alors
+    /// l'ouvrir, le partager ou le faire glisser ailleurs comme les autres éléments.
+    func addText(_ text: String) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Notchlet-etagere", isDirectory: true)
+        if let url = Self.writeClip(text, into: folder) { add(url) }
+    }
+
+    nonisolated static func writeClip(_ text: String, into folder: URL) -> URL? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty,
+              (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil
+        else { return nil }
+        let name: String
+        let data: Data?
+        if let link = URL(string: text), let host = link.host, ["http", "https"].contains(link.scheme?.lowercased()),
+           !text.contains(where: \.isWhitespace) {
+            // Le format des raccourcis web du Finder : un double clic ouvre le lien.
+            name = host + ".webloc"
+            data = try? PropertyListSerialization.data(fromPropertyList: ["URL": link.absoluteString], format: .xml, options: 0)
+        } else {
+            let firstLine = text.prefix { !$0.isNewline }.prefix(30)
+            name = firstLine.trimmingCharacters(in: .whitespaces) + ".txt"
+            data = text.data(using: .utf8)
+        }
+        // « / » et « : » sont interdits dans un nom de fichier.
+        let safeName = String(name.map { "/:".contains($0) ? "-" : $0 })
+        let url = uniqueURL(folder.appendingPathComponent(safeName))
+        guard let data, (try? data.write(to: url)) != nil else { return nil }
+        return url
+    }
+
     func remove(_ url: URL) {
         files.removeAll { $0 == url }
     }

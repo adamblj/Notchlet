@@ -91,7 +91,7 @@ APP = {
     "Délai du rappel": "Reminder lead time",
     "Démarrage": "Startup",
     "Démarrer": "Start",
-    "Dépose des fichiers ici": "Drop files here",
+    "Dépose des fichiers, du texte ou un lien": "Drop files, text or a link",
     "En cours": "Now",
     "Favoris": "Favorite",
     "Favoris marque le morceau en favori dans Musique. Avec Spotify, Notchlet passe Spotify au premier plan un instant et simule son raccourci ⌥⇧B, qui ajoute le titre aux Titres likés, ou l'en retire s'il y est déjà. Cela demande la permission Accessibilité, et peut cesser de marcher si Spotify change ce raccourci.":
@@ -113,6 +113,9 @@ APP = {
     "Général": "General",
     "Hauteur": "Height",
     "Impossible de joindre GitHub": "Can't reach GitHub",
+    "Installer et relancer": "Install and Relaunch",
+    "Installation…": "Installing…",
+    "Installation impossible, rien n'a été modifié": "Couldn't install, nothing was changed",
     "Instantanée": "Instant",
     "Jouer un son": "Play a sound",
     "L'île s'allume quand une app utilise le micro depuis quelques secondes, avec la durée et un bouton pour couper le micro. L'app ne sait pas s'il s'agit vraiment d'un appel : une dictée ou un enregistrement l'activent aussi. Le son du micro n'est jamais écouté.":
@@ -151,8 +154,8 @@ APP = {
     "Météo indisponible pour le moment.": "Weather unavailable for now.",
     "Neige": "Snow",
     "Noir": "Black",
-    "Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. Il ne télécharge ni n'installe rien : « Télécharger » ouvre la page de la version, où tu récupères le zip.":
-        "Notchlet reads the public list of releases on GitHub, without sending anything else. It doesn't download or install anything: “Download” opens the release page, where you get the zip.",
+    "Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. « Installer et relancer » télécharge le zip de la version, vérifie son empreinte et sa signature, remplace l'app puis la relance. macOS peut ensuite redemander les permissions déjà accordées, comme l'Accessibilité. Si l'app ne peut pas se remplacer elle-même (dossier protégé, copie lancée depuis le zip), « Télécharger » ouvre la page de la version.":
+        "Notchlet reads the public list of releases on GitHub and sends nothing else. \u201cInstall and Relaunch\u201d downloads the release zip, checks its checksum and signature, replaces the app and relaunches it. macOS may then ask again for permissions you already granted, such as Accessibility. If the app can't replace itself (protected folder, copy run from the zip), \u201cDownload\u201d opens the release page.",
     "Notchlet est à jour": "Notchlet is up to date",
     "Notifications": "Notifications",
     "Nouvelle version de Notchlet": "New version of Notchlet",

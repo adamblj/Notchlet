@@ -233,7 +233,8 @@ final class NotchWindowController: NSObject {
     @objc private func menuEnded() { isMenuOpen = false }
 
     /// Fermée, l'île ignore la souris et ne recevrait pas un fichier glissé : on repère le
-    /// glissement ici, puis on l'ouvre sur l'étagère. On lit seulement le type du contenu.
+    /// glissement ici, puis on l'ouvre sur l'étagère. On lit seulement le type du contenu :
+    /// fichier, lien ou texte.
     private func detectFileDrag(isInZone: Bool) {
         let board = NSPasteboard(name: .drag)
         guard NSEvent.pressedMouseButtons != 0 else {
@@ -242,7 +243,7 @@ final class NotchWindowController: NSObject {
         }
         guard isInZone, board.changeCount != lastDragChange,
               UserDefaults.standard.bool(forKey: SettingsKey.shelfEnabled),
-              board.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+              board.canReadObject(forClasses: [NSURL.self, NSString.self], options: nil)
         else { return }
         lastDragChange = board.changeCount
         setState(.open)

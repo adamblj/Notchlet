@@ -906,7 +906,13 @@ private struct AboutPage: View {
                 updateStatus
                 Spacer()
                 if case .available(_, let page) = updates.status {
-                    Link("Télécharger", destination: page)
+                    if updates.canInstall {
+                        Button("Installer et relancer") { updates.install() }
+                    } else {
+                        Link("Télécharger", destination: page)
+                    }
+                } else if updates.status == .installing {
+                    EmptyView()
                 } else {
                     Button("Rechercher") { updates.check() }
                         .disabled(updates.status == .checking)
@@ -917,7 +923,7 @@ private struct AboutPage: View {
             SettingsDivider()
             SettingsToggleRow(title: "Rechercher au lancement", isOn: $checkAtLaunch)
         }
-        Text("Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. Il ne télécharge ni n'installe rien : « Télécharger » ouvre la page de la version, où tu récupères le zip.")
+        Text("Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. « Installer et relancer » télécharge le zip de la version, vérifie son empreinte et sa signature, remplace l'app puis la relance. macOS peut ensuite redemander les permissions déjà accordées, comme l'Accessibilité. Si l'app ne peut pas se remplacer elle-même (dossier protégé, copie lancée depuis le zip), « Télécharger » ouvre la page de la version.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -949,6 +955,14 @@ extension AboutPage {
         case .available(let version, _):
             Label("Version \(version) disponible", systemImage: "arrow.down.circle.fill")
                 .foregroundStyle(NotchletStyle.accent)
+        case .installing:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Installation…").foregroundStyle(.secondary)
+            }
+        case .installFailed:
+            Label("Installation impossible, rien n'a été modifié", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
         case .failed:
             Label("Impossible de joindre GitHub", systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)

@@ -1,0 +1,58 @@
+using System.Text.Json;
+
+namespace Notchlet.Core;
+
+/// Réglages de l'app. Les valeurs ci-dessous s'appliquent tant que l'utilisateur n'a rien changé.
+public sealed record AppSettings
+{
+    /// Temps de survol avant l'ouverture de l'île, en secondes.
+    public double HoverDelaySeconds { get; init; } = 0.2;
+
+    /// Ouvre l'île quelques secondes quand le morceau change.
+    public bool QuickPeekEnabled { get; init; } = true;
+    public double QuickPeekSeconds { get; init; } = 2;
+
+    public bool ChargeAlertEnabled { get; init; } = true;
+    public bool LowBatteryAlertEnabled { get; init; } = true;
+    /// Niveau de batterie, en pourcentage, qui déclenche l'alerte.
+    public int LowBatteryThreshold { get; init; } = 20;
+    public double BatteryAlertSeconds { get; init; } = 3;
+
+    public bool LaunchAtLogin { get; init; }
+}
+
+/// Lit et écrit les réglages dans un fichier JSON.
+public sealed class SettingsStore(string path)
+{
+    static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+
+    /// Chemin par défaut : `%AppData%\Notchlet\settings.json`.
+    public static string DefaultPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Notchlet", "settings.json");
+
+    public event Action<AppSettings>? Saved;
+
+    /// Un fichier absent ou illisible ne doit pas empêcher l'app de démarrer.
+    public AppSettings Load()
+    {
+        try
+        {
+            if (!File.Exists(path)) return new AppSettings();
+            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Options) ?? new AppSettings();
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return new AppSettings();
+        }
+    }
+
+    public void Save(AppSettings settings)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        // Écrit à côté puis remplace : une coupure en pleine écriture ne laisse pas un fichier tronqué.
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(settings, Options));
+        File.Move(temp, path, overwrite: true);
+        Saved?.Invoke(settings);
+    }
+}

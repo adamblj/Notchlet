@@ -13,3 +13,4 @@ Config/Signing.local.xcconfig
 windows/**/bin/
 windows/**/obj/
 .superpowers/
+windows/publish/

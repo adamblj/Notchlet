@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         setupStatusItem()
         setupMainMenu()
+        settingsWindow?.showWelcomeIfNeeded()
 
         // Écran branché/débranché, changement de résolution… → on repositionne l'île.
         NotificationCenter.default.addObserver(
@@ -66,7 +67,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.windowsMenu = windowMenu
     }
 
-    /// Petite icône dans la barre des menus : réglages et sortie de l'app.
+    @objc private func pickColor() { notchController?.pickColor() }
+
+    /// Petite icône dans la barre des menus : réglages, pipette et sortie de l'app.
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Notchlet")
@@ -75,6 +78,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settingsItem = NSMenuItem(title: String(localized: "Réglages…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
+        let pickerItem = NSMenuItem(title: String(localized: "Prendre une couleur"), action: #selector(pickColor), keyEquivalent: "")
+        pickerItem.target = self
+        menu.addItem(pickerItem)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: String(localized: "Quitter Notchlet"),
                                 action: #selector(NSApplication.terminate(_:)),

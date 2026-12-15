@@ -1,4 +1,7 @@
 import AppKit
+import ImageIO
+import QuickLookThumbnailing
+import UniformTypeIdentifiers
 
 /// Étagère : des raccourcis vers des fichiers, gardés le temps de la session.
 /// Les fichiers restent à leur place : les retirer de l'étagère ne les supprime jamais.
@@ -34,6 +37,95 @@ final class ShelfManager: NSObject, ObservableObject {
 
     func icon(for url: URL) -> NSImage {
         NSWorkspace.shared.icon(forFile: url.path)
+    }
+
+    /// Aperçu du contenu (image, PDF, vidéo…) par Quick Look, comme dans le Finder.
+    /// `nil` pour un fichier sans aperçu : on garde alors son icône.
+    func thumbnail(for url: URL, size: CGSize) async -> NSImage? {
+        let request = QLThumbnailGenerator.Request(fileAt: url, size: size, scale: 2,
+                                                   representationTypes: .thumbnail)
+        return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
+    }
+
+    // MARK: - Actions rapides sur les images
+
+    enum ImageAction { case jpeg, png, half }
+
+    nonisolated static func isImage(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
+    }
+
+    func copyImage(_ url: URL) {
+        guard let image = NSImage(contentsOf: url) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.writeObjects([image])
+    }
+
+    /// Crée la nouvelle image à côté de l'originale (hors du thread principal), puis la met
+    /// sur l'étagère. L'original n'est jamais modifié.
+    func apply(_ action: ImageAction, to url: URL) {
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                Self.convert(url, action: action, into: url.deletingLastPathComponent())
+                    // Dossier en lecture seule : la copie va dans le dossier temporaire.
+                    ?? Self.convert(url, action: action, into: FileManager.default.temporaryDirectory)
+            }.value
+            if let result { add(result) }
+        }
+    }
+
+    nonisolated static func convert(_ url: URL, action: ImageAction, into folder: URL) -> URL? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let base = url.deletingPathExtension().lastPathComponent
+        let writable = CGImageDestinationCopyTypeIdentifiers() as? [String] ?? []
+
+        let type: UTType
+        let name: String
+        switch action {
+        case .jpeg: (type, name) = (.jpeg, base)
+        case .png: (type, name) = (.png, base)
+        case .half:
+            let original = CGImageSourceGetType(source).flatMap { UTType($0 as String) } ?? .png
+            type = writable.contains(original.identifier) ? original : .png
+            name = "\(base) (50 %)"
+        }
+        let target = uniqueURL(folder.appendingPathComponent(name)
+            .appendingPathExtension(type == .jpeg ? "jpg" : type.preferredFilenameExtension ?? "png"))
+        guard let destination = CGImageDestinationCreateWithURL(target as CFURL, type.identifier as CFString, 1, nil)
+        else { return nil }
+
+        if action == .half {
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
+            let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
+            let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+            // La miniature applique l'orientation de la photo : l'image n'est pas pivotée.
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: max(max(width, height) / 2, 1),
+            ]
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+            CGImageDestinationAddImage(destination, image, nil)
+        } else {
+            // Copier depuis la source garde les métadonnées, dont l'orientation.
+            let options = [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary
+            CGImageDestinationAddImageFromSource(destination, source, 0, options)
+        }
+        return CGImageDestinationFinalize(destination) ? target : nil
+    }
+
+    /// « photo.jpg », sinon « photo 2.jpg », « photo 3.jpg »… : on n'écrase jamais un fichier.
+    nonisolated static func uniqueURL(_ url: URL) -> URL {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: url.path) else { return url }
+        let base = url.deletingPathExtension().lastPathComponent
+        let folder = url.deletingLastPathComponent()
+        var number = 2
+        while true {
+            let candidate = folder.appendingPathComponent("\(base) \(number)").appendingPathExtension(url.pathExtension)
+            if !manager.fileExists(atPath: candidate.path) { return candidate }
+            number += 1
+        }
     }
 
     // MARK: - Dernière capture d'écran

@@ -92,4 +92,30 @@ final class FileTests: XCTestCase {
         XCTAssertEqual(DownloadManager.displayName(of: URL(fileURLWithPath: "/a/b.pdf.part")), "b.pdf")
         XCTAssertEqual(DownloadManager.displayName(of: URL(fileURLWithPath: "/a/b.pdf")), "b.pdf")
     }
+
+    func testImageQuickActionsNeverOverwrite() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // Image PNG de 40 × 20 pixels.
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 40, pixelsHigh: 20, bitsPerSample: 8,
+                                   samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                   colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        let original = folder.appendingPathComponent("photo.png")
+        try rep.representation(using: .png, properties: [:])!.write(to: original)
+        XCTAssertTrue(ShelfManager.isImage(original))
+
+        let jpeg = try XCTUnwrap(ShelfManager.convert(original, action: .jpeg, into: folder))
+        XCTAssertEqual(jpeg.lastPathComponent, "photo.jpg")
+        let png = try XCTUnwrap(ShelfManager.convert(original, action: .png, into: folder))
+        XCTAssertEqual(png.lastPathComponent, "photo 2.png")
+        let half = try XCTUnwrap(ShelfManager.convert(original, action: .half, into: folder))
+        XCTAssertEqual(half.lastPathComponent, "photo (50 %).png")
+        XCTAssertEqual(NSBitmapImageRep(data: try Data(contentsOf: half))?.pixelsWide, 20)
+    }
+
+    func testColorHex() {
+        XCTAssertEqual(ColorPickedActivity.hex(of: NSColor(srgbRed: 1, green: 0.69, blue: 0, alpha: 1)), "#FFB000")
+        XCTAssertEqual(ColorPickedActivity.hex(of: .black), "#000000")
+    }
 }

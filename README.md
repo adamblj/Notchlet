@@ -66,9 +66,9 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 ## Ce que fait l'app
 
 - Une île noire posée sur l'encoche, ou une pilule simulée en haut de l'écran sur les Mac sans encoche.
-- **Survol** : après un délai réglable, l'île s'ouvre avec une animation « spring », avec un retour haptique sur les Mac équipés. Elle se referme quand la souris s'éloigne.
+- **Survol** : après un délai réglable, l'île s'ouvre avec une animation « spring », avec un retour haptique sur les Mac équipés. Elle se referme quand la souris s'éloigne. Pour économiser la batterie, Notchlet ne lit la position de la souris que lorsqu'elle approche de l'encoche ou que l'île est ouverte.
 - **Live activity** : quand Spotify ou Musique joue, l'île s'élargit et affiche la pochette à gauche (elle glisse dans le sens du saut quand le morceau change) et un égaliseur animé à droite. Cet égaliseur est une animation : il ne suit pas réellement le son.
-- **Île ouverte avec musique** : pochette (un clic ouvre Spotify ou Musique), titre, artiste, barre de progression (clique ou fais-la glisser pour avancer ou reculer), temps restant, précédent / lecture-pause / suivant, un bouton au choix (aléatoire, répétition ou favoris ; avec Spotify, les favoris passent par son raccourci ⌥⇧B, qui demande l'Accessibilité et met Spotify au premier plan un instant) et un bouton de sortie audio qui affiche la ligne de volume.
+- **Île ouverte avec musique** : pochette (un clic ouvre Spotify ou Musique), titre, artiste, barre de progression (clique ou fais-la glisser pour avancer ou reculer), temps restant, précédent / lecture-pause / suivant, un bouton au choix (aléatoire, répétition ou favoris ; avec Spotify, les favoris passent par son raccourci ⌥⇧B, qui demande l'Accessibilité et met Spotify au premier plan un instant) et un bouton de sortie audio qui affiche la ligne de volume. Au bout de cette ligne, un menu change la sortie (AirPods, haut-parleurs, écran…), comme le menu Son de macOS, sans permission.
 - **Minuteur** (bouton ⏲ de l'île ouverte, rubrique Minuteur) : durées toutes prêtes (1 à 45 min) ou au choix, pause, reprise, +1 min, arrêt. Le temps restant s'affiche dans l'île fermée ; à la fin, une alerte et un son (désactivable). Aucune permission.
 - **Mode Duo** (Réglages > Général, activé par défaut) : quand deux activités tournent en même temps (musique, minuteur, appel), elles se partagent l'île fermée, par exemple la pochette à gauche et le minuteur à droite.
 - **Mises à jour** (Réglages > À propos) : au lancement, Notchlet consulte la liste publique des versions sur GitHub et signale une seule fois dans l'île une version plus récente. « Télécharger » ouvre la page de la version ; rien n'est téléchargé ni installé automatiquement. La recherche au lancement se désactive.
@@ -87,11 +87,14 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - **Modes de concentration** (à activer dans sa rubrique, avec l'Accès complet au disque) : l'île signale le début et la fin d'un mode. Fonction fragile : une concentration programmée peut ne pas être détectée.
 - **Appel en cours** (activé par défaut) : quand une app utilise le micro depuis quelques secondes, l'île affiche la durée et un bouton pour couper le micro. L'app ne sait pas s'il s'agit vraiment d'un appel : un mémo vocal ou la dictée l'allument aussi. Le son n'est jamais écouté.
 - **Appels entrants** (à activer dans la rubrique Appels, avec l'Accessibilité) : l'île s'ouvre sur le nom de l'appelant, avec les boutons Accepter et Refuser. Fonction fragile : elle lit les bannières de notification, dont le format n'est pas documenté. Rien n'est enregistré.
-- **Étagère de fichiers** : glisse un fichier vers l'encoche pour le déposer, double-clique pour l'ouvrir, ou fais-le glisser ailleurs. Clic droit : ouvrir, afficher dans le Finder, **partager** (AirDrop, Messages, Mail… via le menu de partage du système) ou retirer. Elle garde de simples raccourcis jusqu'à la fermeture de l'app : les fichiers ne sont ni copiés, ni déplacés, ni supprimés.
+- **Étagère de fichiers** : glisse un fichier vers l'encoche pour le déposer, double-clique pour l'ouvrir, ou fais-le glisser ailleurs. Clic droit : ouvrir, afficher dans le Finder, **partager** (AirDrop, Messages, Mail… via le menu de partage du système) ou retirer. Elle garde de simples raccourcis jusqu'à la fermeture de l'app : les fichiers ne sont ni copiés, ni déplacés, ni supprimés. Les images, PDF et vidéos s'affichent avec leur aperçu Quick Look.
+- **Actions rapides sur les images** (clic droit sur une image de l'étagère) : copier l'image, la convertir en JPEG ou en PNG, ou la réduire de moitié. La nouvelle image est créée à côté de l'originale (dans le dossier temporaire si ce dossier est en lecture seule), sans jamais écraser un fichier, puis ajoutée à l'étagère. L'original n'est pas modifié.
 - **Dernière capture d'écran** (rubrique Étagère, désactivée par défaut) : chaque nouvelle capture arrive sur l'étagère, avec sa miniature dans l'île. Notchlet surveille le dossier des captures (celui choisi dans l'app Capture d'écran, sinon le Bureau) et reconnaît une capture à la marque que macOS y pose. macOS demande l'accès à ce dossier.
 - **Téléchargements en cours** (rubrique Étagère) : la progression d'un fichier téléchargé par Safari ou Chrome dans Téléchargements s'affiche dans l'île fermée (anneau et pourcentage, à côté de la musique en mode Duo), puis son nom à la fin. Notchlet lit la progression que le navigateur annonce au système, la même que dessine le Finder, sans lire les fichiers.
 - **Français et anglais** : l'app suit la langue du Mac (anglais pour toute autre langue). On peut choisir la langue de Notchlet seule dans Réglages Système > Général > Langue et région > Applications.
-- L'icône du Dock ouvre les réglages, et la pilule de la barre des menus donne accès aux réglages et permet de quitter l'app.
+- **Pipette** (menu de la pilule dans la barre des menus, « Prendre une couleur ») : la loupe de macOS prend une couleur n'importe où à l'écran. Son code (par exemple `#FFB000`) est copié, et l'île l'affiche avec un aperçu. Sans permission.
+- **Écran de bienvenue** au premier lancement : il présente l'app et active une à une les fonctions qui demandent une permission (HUD, Bluetooth, calendrier, météo), avec la raison de chaque demande.
+- L'icône du Dock ouvre les réglages, et la pilule de la barre des menus donne accès aux réglages, à la pipette, et permet de quitter l'app.
 
 ## Réglages
 
@@ -133,6 +136,8 @@ Il faut macOS 13 ou plus récent pour lancer l'app, et Xcode 16 ou plus récent 
 
 1. Ouvre `Notchlet.xcodeproj` dans Xcode.
 2. Choisis le schéma `Notchlet` > `My Mac`, puis ⌘R.
+
+Les tests tournent aussi sur GitHub à chaque push et à chaque pull request (`.github/workflows/tests.yml`, onglet Actions du dépôt).
 
 Pour lancer les tests : ⌘U dans Xcode, ou dans le Terminal :
 

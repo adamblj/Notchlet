@@ -238,6 +238,28 @@ APP = {
     "Écran": "Display",
     "Écran débranché": "Display disconnected",
     "Étagère": "Shelf",
+    # Pipette, sortie audio, actions rapides, écran de bienvenue
+    "%@ copié": "%@ copied",
+    "Prendre une couleur": "Pick a Color",
+    "Sortie audio": "Audio Output",
+    "Actions rapides": "Quick Actions",
+    "Copier l'image": "Copy Image",
+    "Convertir en JPEG": "Convert to JPEG",
+    "Convertir en PNG": "Convert to PNG",
+    "Réduire de moitié": "Shrink by Half",
+    "Bienvenue dans Notchlet": "Welcome to Notchlet",
+    "Survole l'encoche pour ouvrir l'île. La musique, la batterie et l'étagère marchent déjà, sans permission.": "Hover over the notch to open the island. Music, battery and the shelf already work, with no permission.",
+    "Fonctions qui demandent une permission": "Features That Need a Permission",
+    "HUD du volume et de la luminosité": "Volume and brightness HUD",
+    "Accessibilité : pour reconnaître les touches de volume et de luminosité.": "Accessibility: to recognize the volume and brightness keys.",
+    "Connexion des AirPods et appareils Bluetooth": "AirPods and Bluetooth device connections",
+    "Bluetooth : pour savoir quand un appareil se connecte, et son niveau de batterie.": "Bluetooth: to know when a device connects, and its battery level.",
+    "Prochains événements": "Upcoming events",
+    "Calendriers : pour afficher tes rendez-vous et le bouton « Rejoindre ».": "Calendars: to show your events and the Join button.",
+    "Localisation : ta position est arrondie à environ 1 km avant d'être envoyée à Open-Meteo.": "Location: your position is rounded to about 1 km before being sent to Open-Meteo.",
+    "Si tu refuses une demande, tu pourras l'accorder plus tard dans Réglages Système > Confidentialité et sécurité.": "If you decline a request, you can grant it later in System Settings > Privacy & Security.",
+    "Plus de réglages…": "More Settings…",
+    "Commencer": "Get Started",
 }
 
 # Clés de l'Info.plist : textes des demandes de permission affichées par macOS.

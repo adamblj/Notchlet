@@ -58,12 +58,15 @@ private struct ShelfItem: View {
     @ObservedObject var shelf: ShelfManager
     let url: URL
     @State private var isHovering = false
+    @State private var thumbnail: NSImage?
 
     var body: some View {
         VStack(spacing: 3) {
-            Image(nsImage: shelf.icon(for: url))
+            Image(nsImage: thumbnail ?? shelf.icon(for: url))
                 .resizable()
+                .scaledToFit()
                 .frame(width: 44, height: 44)
+                .task(id: url) { thumbnail = await shelf.thumbnail(for: url, size: CGSize(width: 44, height: 44)) }
             Text(url.lastPathComponent)
                 .font(.system(size: 10))
                 .lineLimit(1)
@@ -92,6 +95,15 @@ private struct ShelfItem: View {
             Button("Afficher dans le Finder") { shelf.reveal(url) }
             // `ShareLink` affiche les services de partage du système : AirDrop, Messages, Mail…
             ShareLink(item: url)
+            if ShelfManager.isImage(url) {
+                Menu("Actions rapides") {
+                    Button("Copier l'image") { shelf.copyImage(url) }
+                    Divider()
+                    Button("Convertir en JPEG") { shelf.apply(.jpeg, to: url) }
+                    Button("Convertir en PNG") { shelf.apply(.png, to: url) }
+                    Button("Réduire de moitié") { shelf.apply(.half, to: url) }
+                }
+            }
             Divider()
             Button("Retirer de l'étagère") { shelf.remove(url) }
         }

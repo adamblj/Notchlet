@@ -79,6 +79,9 @@ enum SettingsKey {
     static let bluetoothAlertsEnabled = "bluetoothAlertsEnabled"
     static let bluetoothAlertDuration = "bluetoothAlertDuration"
 
+    /// Écran de bienvenue déjà vu : il ne s'affiche qu'au premier lancement.
+    static let welcomeShown = "welcomeShown"
+
     // Calendrier. Désactivé par défaut : l'activer déclenche la demande de permission Calendrier.
     static let calendarEnabled = "calendarEnabled"
     static let calendarReminderEnabled = "calendarReminderEnabled"
@@ -152,6 +155,7 @@ enum SettingsKey {
         hudShowsOutputDevice: true,
         bluetoothAlertsEnabled: false,
         bluetoothAlertDuration: 4.0,
+        welcomeShown: false,
         calendarEnabled: false,
         calendarReminderEnabled: true,
         calendarReminderLead: 10.0,

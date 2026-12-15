@@ -115,6 +115,9 @@ enum AudioOutputSymbol {
 /// Ligne de volume. Le réglage s'applique pendant le glissement, pour entendre le résultat.
 private struct VolumeRow: View {
     @State private var volume = AudioOutput.volume ?? 0
+    /// Lues à l'ouverture de la ligne, pas à chaque mouvement du curseur.
+    @State private var devices: [AudioOutput.Device] = []
+    @State private var currentDevice = AudioOutput.currentDeviceID
 
     var body: some View {
         HStack(spacing: 10) {
@@ -140,7 +143,37 @@ private struct VolumeRow: View {
             Image(systemName: "speaker.wave.3.fill")
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.6))
+            if devices.count > 1 { outputMenu }
         }
         .padding(.top, 2)
+        .onAppear { devices = AudioOutput.outputDevices }
+    }
+
+    /// Choix de la sortie : AirPods, haut-parleurs, écran…
+    private var outputMenu: some View {
+        Menu {
+            ForEach(devices) { device in
+                Button {
+                    AudioOutput.setOutputDevice(device.id)
+                    currentDevice = AudioOutput.currentDeviceID
+                    // Chaque sortie a son propre volume.
+                    volume = AudioOutput.volume ?? volume
+                } label: {
+                    if device.id == currentDevice {
+                        Label(device.name, systemImage: "checkmark")
+                    } else {
+                        Text(device.name)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: AudioOutputSymbol.symbol(deviceName: devices.first { $0.id == currentDevice }?.name))
+                .font(.system(size: 12, weight: .semibold))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(Text("Sortie audio"))
+        .accessibilityLabel(Text("Sortie audio"))
     }
 }

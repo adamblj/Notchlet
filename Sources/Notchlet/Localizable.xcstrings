@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "fr",
   "strings": {
+    "%@ copié": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ copied"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ copié"
+          }
+        }
+      }
+    },
     "%@, %@": {
       "localizations": {
         "en": {
@@ -125,6 +141,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Accepter"
+          }
+        }
+      }
+    },
+    "Accessibilité : pour reconnaître les touches de volume et de luminosité.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility: to recognize the volume and brightness keys."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibilité : pour reconnaître les touches de volume et de luminosité."
+          }
+        }
+      }
+    },
+    "Actions rapides": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Actions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions rapides"
           }
         }
       }
@@ -737,6 +785,22 @@
         }
       }
     },
+    "Bienvenue dans Notchlet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Notchlet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenue dans Notchlet"
+          }
+        }
+      }
+    },
     "Blanc": {
       "localizations": {
         "en": {
@@ -749,6 +813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blanc"
+          }
+        }
+      }
+    },
+    "Bluetooth : pour savoir quand un appareil se connecte, et son niveau de batterie.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth: to know when a device connects, and its battery level."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth : pour savoir quand un appareil se connecte, et son niveau de batterie."
           }
         }
       }
@@ -849,6 +929,22 @@
         }
       }
     },
+    "Calendriers : pour afficher tes rendez-vous et le bouton « Rejoindre ».": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendars: to show your events and the Join button."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendriers : pour afficher tes rendez-vous et le bouton « Rejoindre »."
+          }
+        }
+      }
+    },
     "Capture ajoutée à l'étagère": {
       "localizations": {
         "en": {
@@ -945,6 +1041,22 @@
         }
       }
     },
+    "Commencer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Started"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer"
+          }
+        }
+      }
+    },
     "Comportement": {
       "localizations": {
         "en": {
@@ -989,6 +1101,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Concentration désactivée"
+          }
+        }
+      }
+    },
+    "Connexion des AirPods et appareils Bluetooth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPods and Bluetooth device connections"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion des AirPods et appareils Bluetooth"
+          }
+        }
+      }
+    },
+    "Convertir en JPEG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert to JPEG"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convertir en JPEG"
+          }
+        }
+      }
+    },
+    "Convertir en PNG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert to PNG"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convertir en PNG"
+          }
+        }
+      }
+    },
+    "Copier l'image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Image"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier l'image"
           }
         }
       }
@@ -1361,6 +1537,22 @@
         }
       }
     },
+    "Fonctions qui demandent une permission": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Features That Need a Permission"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctions qui demandent une permission"
+          }
+        }
+      }
+    },
     "Fond transparent : sans le curseur dessus, seuls la pochette, l'égaliseur ou le HUD restent visibles autour de l'encoche. Mode Duo : quand deux activités tournent en même temps (musique, minuteur, appel), elles se partagent l'île fermée, une de chaque côté de l'encoche.": {
       "localizations": {
         "en": {
@@ -1437,6 +1629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Général"
+          }
+        }
+      }
+    },
+    "HUD du volume et de la luminosité": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume and brightness HUD"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HUD du volume et de la luminosité"
           }
         }
       }
@@ -1677,6 +1885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lire le code source"
+          }
+        }
+      }
+    },
+    "Localisation : ta position est arrondie à environ 1 km avant d'être envoyée à Open-Meteo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location: your position is rounded to about 1 km before being sent to Open-Meteo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Localisation : ta position est arrondie à environ 1 km avant d'être envoyée à Open-Meteo."
           }
         }
       }
@@ -2305,6 +2529,22 @@
         }
       }
     },
+    "Plus de réglages…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Settings…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de réglages…"
+          }
+        }
+      }
+    },
     "Pochette": {
       "localizations": {
         "en": {
@@ -2365,6 +2605,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prendre la couleur de la pochette"
+          }
+        }
+      }
+    },
+    "Prendre une couleur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a Color"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prendre une couleur"
+          }
+        }
+      }
+    },
+    "Prochains événements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upcoming events"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochains événements"
           }
         }
       }
@@ -2657,6 +2929,22 @@
         }
       }
     },
+    "Réduire de moitié": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink by Half"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire de moitié"
+          }
+        }
+      }
+    },
     "Réglages de Notchlet": {
       "localizations": {
         "en": {
@@ -2733,6 +3021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seuil de batterie faible"
+          }
+        }
+      }
+    },
+    "Si tu refuses une demande, tu pourras l'accorder plus tard dans Réglages Système > Confidentialité et sécurité.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you decline a request, you can grant it later in System Settings > Privacy & Security."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si tu refuses une demande, tu pourras l'accorder plus tard dans Réglages Système > Confidentialité et sécurité."
           }
         }
       }
@@ -2849,6 +3153,22 @@
         }
       }
     },
+    "Sortie audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio Output"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortie audio"
+          }
+        }
+      }
+    },
     "Style de couleur": {
       "localizations": {
         "en": {
@@ -2877,6 +3197,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suivre le son réel du Mac"
+          }
+        }
+      }
+    },
+    "Survole l'encoche pour ouvrir l'île. La musique, la batterie et l'étagère marchent déjà, sans permission.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover over the notch to open the island. Music, battery and the shelf already work, with no permission."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Survole l'encoche pour ouvrir l'île. La musique, la batterie et l'étagère marchent déjà, sans permission."
           }
         }
       }

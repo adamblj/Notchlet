@@ -16,6 +16,8 @@ final class NotchWindowController: NSObject {
     private let viewModel: NotchViewModel
     private var screen: NSScreen
     private var mouseTimer: Timer?
+    private var mouseMonitors: [Any] = []
+    private var lastMouseCheck = Date.distantPast
     private var hoverTimer = HoverTimer()
     /// Balayage en cours, s'il a commencé sur l'île.
     private var swipe: SwipeDetector?
@@ -141,19 +143,56 @@ final class NotchWindowController: NSObject {
 
     // MARK: - Survol de la souris
 
-    /// On interroge la position de la souris 10 fois/s : simple, sans permission
-    /// d'accessibilité, et quasi gratuit en CPU.
+    /// Économie d'énergie : la position de la souris n'est lue 10 fois/s que lorsqu'elle est
+    /// près de l'île ou que l'île est ouverte. Le reste du temps, Notchlet attend un mouvement
+    /// de la souris (moniteur global, sans permission) au lieu de se réveiller en boucle.
     private func startMouseTracking() {
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        let global = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
+            self?.mouseMoved()
+        }
+        let local = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+            self?.mouseMoved()
+            return event
+        }
+        mouseMonitors = [global, local].compactMap { $0 }
+        wakeMouseTracking()
+    }
+
+    /// Un mouvement de souris pendant le repos : on reprend le suivi s'il approche de l'île.
+    private func mouseMoved() {
+        guard mouseTimer == nil else { return }
+        let now = Date()
+        // Au plus 10 vérifications par seconde, même si la souris envoie 120 événements.
+        guard now.timeIntervalSince(lastMouseCheck) >= 0.1 else { return }
+        lastMouseCheck = now
+        if viewModel.state == .open || activeZone.insetBy(dx: -30, dy: -30).contains(NSEvent.mouseLocation) {
+            wakeMouseTracking()
+        }
+    }
+
+    private func wakeMouseTracking() {
+        guard mouseTimer == nil else { return }
         let timer = Timer(timeInterval: 0.1, target: self,
                           selector: #selector(pollMouse), userInfo: nil, repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         mouseTimer = timer
+        pollMouse()
+    }
+
+    private func sleepMouseTracking() {
+        mouseTimer?.invalidate()
+        mouseTimer = nil
     }
 
     @objc private func pollMouse() {
         // Île masquée (plein écran) : le survol ne doit rien déclencher.
         // Pendant un redimensionnement, l'île garde son état même si la souris sort de la zone.
-        guard panel.isOnActiveSpace, resize == nil else { return }
+        guard panel.isOnActiveSpace, resize == nil else {
+            // Pendant un redimensionnement, le suivi continue : l'île devra se refermer après.
+            if resize == nil { sleepMouseTracking() }
+            return
+        }
         let isInZone = activeZone.contains(NSEvent.mouseLocation)
         detectFileDrag(isInZone: isInZone)
 
@@ -171,6 +210,22 @@ final class NotchWindowController: NSObject {
 
         case .open:
             if !isInZone && Date() >= peekEnd && !isMenuOpen { setState(.closed) }
+        }
+        // Fermée et souris loin : plus rien à suivre avant le prochain mouvement.
+        if viewModel.state == .closed && !isInZone { sleepMouseTracking() }
+    }
+
+    /// Pipette : `NSColorSampler` affiche la loupe de macOS, sans permission (pas besoin
+    /// d'enregistrer l'écran). Le code de la couleur est copié, et l'île le montre.
+    func pickColor() {
+        NSColorSampler().show { [weak self] color in
+            guard let color else { return } // Échap : rien n'a été choisi.
+            Task { @MainActor in
+                let activity = ColorPickedActivity(color: color)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(activity.hex, forType: .string)
+                self?.viewModel.enqueue(activity)
+            }
         }
     }
 
@@ -236,6 +291,9 @@ final class NotchWindowController: NSObject {
         }
         panel.ignoresMouseEvents = (newState == .closed)
         if newState == .open {
+            // Ouverte autrement qu'au survol (appel, aperçu, balayage) : il faut suivre la
+            // souris pour savoir quand la refermer.
+            wakeMouseTracking()
             viewModel.media.refreshProgress()
             viewModel.media.refreshPlaybackModes()
         } else {

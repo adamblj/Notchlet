@@ -9,7 +9,9 @@ namespace Notchlet.Windows.Media;
 
 /// Morceau en cours. `Artwork` vaut null si l'app ne fournit pas de pochette ;
 /// `ArtworkIsSiteIcon` indique que c'est le logo du site, et pas une pochette.
-sealed record TrackInfo(string Title, string Artist, BitmapImage? Artwork, string SourceAppId, bool ArtworkIsSiteIcon = false);
+/// `Accent` : couleur la plus présente de l'image affichée (égaliseur, dégradé de l'île).
+sealed record TrackInfo(string Title, string Artist, BitmapImage? Artwork, string SourceAppId,
+    bool ArtworkIsSiteIcon = false, (byte R, byte G, byte B)? Accent = null);
 
 /// Suit le média en cours de Windows : toute app qui publie ses médias (Spotify,
 /// navigateurs, lecteurs…) apparaît ici, comme dans le panneau de volume de Windows.
@@ -104,6 +106,7 @@ sealed class MediaService
                     var artwork = await LoadArtworkAsync(props.Thumbnail);
                     track = new TrackInfo(props.Title, props.Artist ?? "", artwork, current.SourceAppUserModelId);
                     track = await ReplaceBrowserLogoAsync(track);
+                    track = track with { Accent = track.Artwork is null ? null : AccentOf(track.Artwork) };
                 }
             }
         }
@@ -162,6 +165,23 @@ sealed class MediaService
             CanSkipNext = CanSkipPrevious = false;
         }
         Changed?.Invoke();
+    }
+
+    static (byte R, byte G, byte B)? AccentOf(BitmapSource image)
+    {
+        try
+        {
+            // Une vignette de 32 × 32 suffit pour trouver la couleur la plus présente.
+            var small = new TransformedBitmap(image, new System.Windows.Media.ScaleTransform(32.0 / image.PixelWidth, 32.0 / image.PixelHeight));
+            var bgra = new FormatConvertedBitmap(small, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            var pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
+            bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
+            return ArtworkAccent.FromPixels(pixels);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// Un site sans image envoie le logo du navigateur : on met celui du site à la place,

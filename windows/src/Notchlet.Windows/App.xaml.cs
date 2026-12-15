@@ -77,6 +77,8 @@ public partial class App : Application
         var hasTrack = media.Track is not null;
         model.Background = hasTrack ? music : null;
         island.OpenContent = hasTrack ? musicView : idleView;
+        // Dégradé vers la couleur la plus présente de la pochette ou du logo ; gris sinon.
+        island.BackdropAccent = media.Track?.Accent is { } c ? System.Windows.Media.Color.FromRgb(c.R, c.G, c.B) : null;
         UpdateActiveViews();
     }
 

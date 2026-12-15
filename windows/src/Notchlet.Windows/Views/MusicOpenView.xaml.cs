@@ -19,7 +19,7 @@ public partial class MusicOpenView : UserControl
     readonly EqualizerBars equalizer = new();
 
     bool isActive;
-    BitmapImage? accentSource;
+    (byte R, byte G, byte B)? shownAccent;
     double? draggedFraction;
     readonly SmoothProgress smoothProgress = new();
     double barThickness = 4;
@@ -65,7 +65,7 @@ public partial class MusicOpenView : UserControl
         ShowPlaying(media.IsPlaying);
         PreviousButton.IsEnabled = media.CanSkipPrevious;
         NextButton.IsEnabled = media.CanSkipNext;
-        RefreshAccent(track?.Artwork);
+        RefreshAccent(track?.Accent);
         equalizer.Set(media.IsPlaying, isActive);
         RefreshProgress();
     }
@@ -89,13 +89,12 @@ public partial class MusicOpenView : UserControl
         }
     }
 
-    /// L'égaliseur prend la couleur de la pochette, calculée une fois par image ; la barre reste
-    /// blanche : la couleur ne veut dire qu'une chose, « le son joue ».
-    void RefreshAccent(BitmapImage? image)
+    /// L'égaliseur prend la couleur de la pochette ; la barre reste blanche : la couleur ne veut
+    /// dire qu'une chose, « ce morceau ».
+    void RefreshAccent((byte R, byte G, byte B)? accent)
     {
-        if (image == accentSource && accentSource is not null) return;
-        accentSource = image;
-        var accent = image is null ? null : AccentOf(image);
+        if (accent == shownAccent) return;
+        shownAccent = accent;
         Brush brush = Brushes.White;
         if (accent is { } c)
         {
@@ -103,23 +102,6 @@ public partial class MusicOpenView : UserControl
             brush.Freeze();
         }
         equalizer.Color = brush;
-    }
-
-    static (byte R, byte G, byte B)? AccentOf(BitmapSource image)
-    {
-        try
-        {
-            // Une vignette de 32 × 32 suffit pour une moyenne.
-            var small = new TransformedBitmap(image, new ScaleTransform(32.0 / image.PixelWidth, 32.0 / image.PixelHeight));
-            var bgra = new FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
-            var pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
-            bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
-            return ArtworkAccent.FromPixels(pixels);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
     }
 
     void RefreshProgress()

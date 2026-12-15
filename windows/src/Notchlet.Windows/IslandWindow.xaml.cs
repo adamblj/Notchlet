@@ -47,6 +47,8 @@ public partial class IslandWindow : Window
         // Le contenu se déplie depuis le haut, dans le sens où l'île s'ouvre.
         OpenLayer.RenderTransformOrigin = new Point(0.5, 0);
         OpenLayer.RenderTransform = openScale;
+        BackdropBrush.EndPoint = new Point(0, IslandModel.OpenHeight);
+        for (var i = 0; i < BackdropSteps; i++) BackdropBrush.GradientStops.Add(new GradientStop());
         OpenLayer.Effect = openBlur;
         ApplyFrame();
 
@@ -73,6 +75,44 @@ public partial class IslandWindow : Window
     {
         get => OpenLayer.Content;
         set => OpenLayer.Content = value;
+    }
+
+    // Gris neutre d'Apple (systemGray) quand il n'y a pas de couleur à montrer.
+    static readonly Color NeutralAccent = Color.FromRgb(0x8E, 0x8E, 0x93);
+    Color? backdropAccent;
+
+    // Avec la musique, la couleur est fondue dans le noir aux trois quarts de la miniature :
+    // 12 (contenu) + 8 (marge du lecteur) + 56 × 3/4 (miniature) = 62 depuis le haut de l'île.
+    const double MusicTintEnd = 62 / IslandModel.OpenHeight;
+    // Plusieurs étapes sur une courbe adoucie aux deux bouts : on ne voit pas où le dégradé s'arrête.
+    const int BackdropSteps = 8;
+    bool backdropShown;
+
+    /// Couleur de la musique en cours : le dégradé part d'elle en haut et se fond dans le noir
+    /// sur la miniature. Null (heure, batterie, calendrier…) : noir en haut, gris en bas.
+    /// La couleur ne monte qu'à 25 % sur le noir : une teinte légère, pas un aplat ; ailleurs,
+    /// le dégradé est transparent et laisse voir le noir de l'île.
+    public Color? BackdropAccent
+    {
+        set
+        {
+            if (backdropShown && value == backdropAccent) return;
+            backdropShown = true;
+            backdropAccent = value;
+            var c = value ?? NeutralAccent;
+            // Changement de morceau : les couleurs glissent vers les nouvelles au lieu de sauter.
+            var duration = TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? 0.6 : 0);
+            for (var i = 0; i < BackdropSteps; i++)
+            {
+                var t = i / (double)(BackdropSteps - 1);
+                var eased = t * t * (3 - 2 * t);
+                var (offset, strength) = value is null ? (t, eased) : (t * MusicTintEnd, 1 - eased);
+                var stop = BackdropBrush.GradientStops[i];
+                stop.BeginAnimation(GradientStop.ColorProperty,
+                    new ColorAnimation(Color.FromArgb((byte)Math.Round(0x40 * strength), c.R, c.G, c.B), duration));
+                stop.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(offset, duration));
+            }
+        }
     }
 
     /// Ferme l'île tout de suite ; elle ne se rouvre qu'après que la souris en est sortie.
@@ -211,6 +251,8 @@ public partial class IslandWindow : Window
         // Le contenu de la pilule n'apparaît que quand le trait a presque pris sa hauteur.
         var pillness = Math.Clamp((h - 2 * IslandModel.CompactHeight) / (IslandModel.ClosedHeight - 2 * IslandModel.CompactHeight), 0, 1);
         ClosedLayer.Opacity = h <= IslandModel.ClosedHeight ? pillness : Math.Clamp(1 - openness * 3, 0, 1);
+        // Le fond coloré n'existe que dans l'île ouverte : il apparaît à mesure qu'elle s'ouvre.
+        Backdrop.Opacity = openness;
 
     }
 

@@ -18,6 +18,16 @@
         <!-- Toute la largeur de la fenêtre : le contenu ouvert ne bouge pas pendant le ressort,
              seule la découpe (Clip, à la forme de l'île) suit l'animation. -->
         <Grid x:Name="ContentHost" VerticalAlignment="Top">
+            <!-- Fond de l'île ouverte. Musique : la couleur de la pochette en haut, fondue dans le noir
+                 avant le milieu de la miniature. Sans musique : noir en haut, gris léger en bas.
+                 Il remplit toute la découpe, même quand le rebond la fait dépasser la taille de l'île
+                 ouverte ; le dégradé est en pixels depuis le haut (fin fixée par le code), pour ne pas
+                 glisser pendant l'animation. Couleurs fixées par le code. -->
+            <Rectangle x:Name="Backdrop" Opacity="0">
+                <Rectangle.Fill>
+                    <LinearGradientBrush x:Name="BackdropBrush" MappingMode="Absolute" StartPoint="0,0" />
+                </Rectangle.Fill>
+            </Rectangle>
             <Grid x:Name="ClosedLayer" Height="32" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <ContentControl x:Name="ClosedLeft" HorizontalAlignment="Left" VerticalAlignment="Center" />
                 <ContentControl x:Name="ClosedRight" HorizontalAlignment="Right" VerticalAlignment="Center" />

@@ -17,10 +17,12 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   en dessous ne l'ouvre pas. Elle se referme quand la souris s'éloigne.
 - **Musique** : toute app qui publie ses médias à Windows (Spotify, Deezer, YouTube dans un
   navigateur, lecteur Windows…). Île ouverte, façon iPhone : pochette, titre, artiste,
-  égaliseur qui suit le niveau du son joué par le PC (couleur tirée de la pochette), temps
+  égaliseur qui suit le niveau du son joué par le PC, temps
   écoulé et restant, barre de progression qui avance en continu et qu'on clique ou fait glisser, précédent /
   lecture-pause / suivant (grisés quand l'app ne les propose pas, comme une vidéo seule dans
-  un navigateur). En pause, la pochette se ternit et rapetisse. Le contenu apparaît flou et
+  un navigateur). La couleur la plus présente de la pochette (ou du logo du site) teinte
+  l'égaliseur et le haut de l'île, en un léger dégradé fondu dans le noir ; sans musique,
+  l'île va du noir au gris. En pause, la pochette se grise et rapetisse. Le contenu apparaît flou et
   resserré, se dépliant depuis le haut, puis se précise, comme sur iPhone. L'île rebondit en
   s'ouvrant et rentre sans rebond ; si les effets d'animation sont désactivés dans Windows,
   tout se fait en simple fondu. Un clic ailleurs que sur les boutons et la barre met au

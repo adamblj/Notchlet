@@ -12,7 +12,7 @@ sealed class ArtworkView : Grid
 {
     const double PausedScale = 0.85;
     // La copie grise ne recouvre qu'en partie : la pochette pâlit mais garde des couleurs.
-    const double PausedGrayness = 0.55;
+    const double PausedGrayness = 0.7;
 
     readonly Border color = new();
     readonly Border gray = new() { Opacity = 0 };

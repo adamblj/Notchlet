@@ -2,6 +2,7 @@ using System.Windows;
 using Notchlet.Core;
 using Notchlet.Windows.Activities;
 using Notchlet.Windows.Media;
+using Notchlet.Windows.Power;
 using Notchlet.Windows.Views;
 
 namespace Notchlet.Windows;
@@ -18,6 +19,8 @@ public partial class App : Application
     MediaService media = null!;
     MusicActivity music = null!;
     MusicOpenView musicView = null!;
+    BatteryService battery = null!;
+    IdleOpenView idleView = null!;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -40,12 +43,18 @@ public partial class App : Application
         island = new IslandWindow(model, () => settings);
         island.Show();
 
+        battery = new BatteryService(Dispatcher, () => settings);
+        idleView = new IdleOpenView(battery, () => settings);
+        battery.Alert += alert => queue.Enqueue(
+            new BatteryAlertActivity(alert, TimeSpan.FromSeconds(settings.BatteryAlertSeconds)));
+        battery.Start();
+
         media = new MediaService(Dispatcher);
         music = new MusicActivity(media);
         musicView = new MusicOpenView(media);
         media.Changed += UpdateContent;
         media.TrackChanged += OnTrackChanged;
-        model.Changed += () => musicView.IsActive = model.State == IslandState.Open && media.Track is not null;
+        model.Changed += UpdateActiveViews;
         UpdateContent();
         _ = media.StartAsync();
 
@@ -57,7 +66,16 @@ public partial class App : Application
     {
         var hasTrack = media.Track is not null;
         model.Background = hasTrack ? music : null;
-        island.OpenContent = hasTrack ? musicView : null;
+        island.OpenContent = hasTrack ? musicView : idleView;
+        UpdateActiveViews();
+    }
+
+    /// Seule la vue affichée se rafraîchit, et seulement quand l'île est ouverte.
+    void UpdateActiveViews()
+    {
+        var isOpen = model.State == IslandState.Open;
+        musicView.IsActive = isOpen && ReferenceEquals(island.OpenContent, musicView);
+        idleView.IsActive = isOpen && ReferenceEquals(island.OpenContent, idleView);
     }
 
     /// Aperçu rapide : l'île s'ouvre quelques secondes quand le morceau change.

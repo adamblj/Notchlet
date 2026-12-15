@@ -1,0 +1,42 @@
+using System.Windows;
+using System.Windows.Controls;
+using Notchlet.Core;
+using Notchlet.Windows.Views;
+
+namespace Notchlet.Windows.Activities;
+
+/// Activité brève : le chargeur vient d'être branché, ou la batterie est faible.
+sealed class BatteryAlertActivity : IActivity, IClosedContent
+{
+    public BatteryAlertActivity(BatteryAlert alert, TimeSpan duration)
+    {
+        DisplayDuration = duration;
+        var (level, isCharging) = alert switch
+        {
+            BatteryAlert.Charging c => (c.Level, true),
+            BatteryAlert.Low l => (l.Level, false),
+            _ => (0, false),
+        };
+        Id = isCharging ? "battery.charging" : "battery.low";
+
+        var icon = new BatteryIcon(13);
+        icon.Set(level, isCharging);
+        Left = icon;
+        Right = new TextBlock
+        {
+            Text = $"{level}%",
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = isCharging ? BatteryIcon.Green : BatteryIcon.Red,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+    }
+
+    public string Id { get; }
+    public TimeSpan DisplayDuration { get; }
+    // « 100% » est plus large qu'une pochette.
+    public double ClosedWing => 50;
+
+    public object? Left { get; }
+    public object? Right { get; }
+}

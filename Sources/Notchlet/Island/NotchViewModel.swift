@@ -14,6 +14,7 @@ final class NotchViewModel: NSObject, ObservableObject {
     /// Avec de la musique, affiche les événements à la place du lecteur.
     @Published var showsCalendar = false
     @Published var showsShelf = false
+    @Published var showsTimer = false
 
     let calls = CallManager()
     let focus = FocusManager()
@@ -26,6 +27,8 @@ final class NotchViewModel: NSObject, ObservableObject {
     let battery = BatteryManager()
     let hud = HUDManager()
     let bluetooth = BluetoothManager()
+    let timer = TimerManager()
+    let updates = UpdateManager()
 
     // Rayons de la forme (fermée / ouverte)
     let closedTopRadius: CGFloat = 6
@@ -99,13 +102,45 @@ final class NotchViewModel: NSObject, ObservableObject {
     var isCallActive: Bool { calls.callStart != nil || calls.incoming != nil }
 
     private var background: (any Activity)? {
-        if isCallActive { return CallActivity(calls: calls) }
-        let idle = UserDefaults.standard.string(forKey: SettingsKey.idleActivity)
-        if idle == IdleActivity.none.rawValue { return nil }
-        if idle == IdleActivity.calendar.rawValue, calendar.nextTimedEvent() != nil {
-            return CalendarIdleActivity(calendar: calendar)
+        let candidates = backgroundCandidates
+        // Mode Duo : les deux premières activités se partagent l'île, la seconde à gauche
+        // (la pochette garde sa place habituelle), la plus importante à droite.
+        if UserDefaults.standard.bool(forKey: SettingsKey.duoEnabled), candidates.count >= 2,
+           candidates[0].compactView != nil, candidates[1].compactView != nil {
+            return DuoActivity(left: candidates[1], right: candidates[0])
         }
-        return media.track == nil ? nil : MusicActivity(media: media, levels: audioLevel)
+        return candidates.first
+    }
+
+    /// Activités de fond, de la plus importante à la moins importante.
+    private var backgroundCandidates: [any Activity] {
+        var candidates: [any Activity] = []
+        if isCallActive { candidates.append(CallActivity(calls: calls)) }
+        if timer.isActive { candidates.append(TimerActivity(timer: timer)) }
+        let idle = UserDefaults.standard.string(forKey: SettingsKey.idleActivity)
+        if idle == IdleActivity.calendar.rawValue, calendar.nextTimedEvent() != nil {
+            candidates.append(CalendarIdleActivity(calendar: calendar))
+        } else if idle != IdleActivity.none.rawValue, media.track != nil {
+            candidates.append(MusicActivity(media: media, levels: audioLevel))
+        }
+        return candidates
+    }
+
+    /// Vérifie au lancement s'il existe une nouvelle version, et la signale une seule fois.
+    func startUpdates() {
+        updates.onUpdateFound = { [weak self] version in
+            let defaults = UserDefaults.standard
+            guard defaults.string(forKey: SettingsKey.updateNotifiedVersion) != version else { return }
+            defaults.set(version, forKey: SettingsKey.updateNotifiedVersion)
+            self?.enqueue(UpdateActivity(version: version))
+        }
+        if UserDefaults.standard.bool(forKey: SettingsKey.updateCheckEnabled) { updates.check() }
+    }
+
+    func startTimer() {
+        timer.onFinished = { [weak self] in
+            self?.enqueue(TimerDoneActivity())
+        }
     }
 
     func startFocus() {

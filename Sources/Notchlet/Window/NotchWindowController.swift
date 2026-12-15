@@ -60,7 +60,8 @@ final class NotchWindowController: NSObject {
             calendar: viewModel.calendar,
             weather: viewModel.weather,
             shelf: viewModel.shelf,
-            calls: viewModel.calls
+            calls: viewModel.calls,
+            timer: viewModel.timer
         ))
         host.sizingOptions = []
         panel.contentView = host
@@ -86,6 +87,8 @@ final class NotchWindowController: NSObject {
         viewModel.startCalendar()
         viewModel.startWeatherAndAudio()
         viewModel.startFocus()
+        viewModel.startTimer()
+        viewModel.startUpdates()
         viewModel.calls.start()
         // L'île reste ouverte tant que l'appel sonne : les boutons doivent rester accessibles.
         viewModel.calls.onIncoming = { [weak self] in
@@ -100,6 +103,7 @@ final class NotchWindowController: NSObject {
     var calendar: CalendarManager { viewModel.calendar }
     var weather: WeatherManager { viewModel.weather }
     var focus: FocusManager { viewModel.focus }
+    var updates: UpdateManager { viewModel.updates }
 
     @objc private func applySettings() {
         // Sans `.fullScreenAuxiliary`, macOS n'affiche pas la fenêtre dans les espaces plein écran.
@@ -226,6 +230,7 @@ final class NotchWindowController: NSObject {
             viewModel.showsVolumeControl = false
             viewModel.showsCalendar = false
             viewModel.showsShelf = false
+            viewModel.showsTimer = false
         }
     }
 

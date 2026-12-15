@@ -7,6 +7,7 @@ struct MusicActivity: Activity {
 
     let id = "music"
     var closedView: AnyView { AnyView(MusicClosedView(media: media, levels: levels)) }
+    var compactView: AnyView? { AnyView(ArtworkImage(media: media, size: 20, cornerRadius: 4)) }
 }
 
 private struct MusicClosedView: View {

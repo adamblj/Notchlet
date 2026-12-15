@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Une rubrique de la barre latérale. Une rubrique s'ajoute avec la fonctionnalité qu'elle règle.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, battery, devices, calls, focus, brightness, volume, nowPlaying, calendar, weather, shelf, about
+    case general, battery, devices, calls, focus, brightness, volume, nowPlaying, calendar, weather, timer, shelf, about
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .calendar: return "Calendrier"
         case .weather: return "Météo"
         case .shelf: return "Étagère"
+        case .timer: return "Minuteur"
         case .calls: return "Appels"
         case .focus: return "Concentration"
         case .about: return "À propos"
@@ -34,6 +35,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .calendar: return "calendar"
         case .weather: return "cloud.sun.fill"
         case .shelf: return "tray.full.fill"
+        case .timer: return "timer"
         case .calls: return "phone.fill"
         case .focus: return "moon.fill"
         case .about: return "info"
@@ -52,6 +54,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .weather: return [Color(red: 0.45, green: 0.75, blue: 1.00), Color(red: 0.22, green: 0.52, blue: 0.92)]
         case .shelf: return [Color(red: 0.86, green: 0.66, blue: 0.42), Color(red: 0.68, green: 0.46, blue: 0.24)]
         case .calls: return [Color(red: 0.40, green: 0.85, blue: 0.50), Color(red: 0.16, green: 0.62, blue: 0.30)]
+        case .timer: return [Color(red: 1.00, green: 0.62, blue: 0.30), Color(red: 0.92, green: 0.40, blue: 0.16)]
         case .focus: return [Color(red: 0.48, green: 0.45, blue: 0.95), Color(red: 0.30, green: 0.26, blue: 0.78)]
         case .about: return [Color(white: 0.55), Color(white: 0.38)]
         }
@@ -61,7 +64,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     static let groups: [(title: String?, pages: [SettingsPage])] = [
         (nil, [.general]),
         ("Notifications", [.battery, .devices, .calls, .focus, .brightness, .volume]),
-        ("Activités", [.nowPlaying, .calendar, .weather, .shelf]),
+        ("Activités", [.nowPlaying, .calendar, .weather, .timer, .shelf]),
         ("Notchlet", [.about]),
     ]
 }
@@ -72,6 +75,7 @@ struct SettingsView: View {
     let calendar: CalendarManager
     let weather: WeatherManager
     let focus: FocusManager
+    let updates: UpdateManager
     @State var page: SettingsPage = .general
 
     var body: some View {
@@ -151,7 +155,8 @@ struct SettingsView: View {
                     case .shelf: ShelfPage()
                     case .calls: CallsPage(hud: hud)
                     case .focus: FocusPage(focus: focus)
-                    case .about: AboutPage()
+                    case .timer: TimerPage()
+                    case .about: AboutPage(updates: updates)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -169,6 +174,7 @@ private func seconds(_ value: Double) -> String { String(format: "%.1f s", value
 private struct GeneralPage: View {
     @AppStorage(SettingsKey.idleActivity) private var idleActivity = IdleActivity.music
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
+    @AppStorage(SettingsKey.duoEnabled) private var duoEnabled = true
     @AppStorage(SettingsKey.islandStyle) private var islandStyle = IslandStyle.black
     @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
     @AppStorage(SettingsKey.islandColorFollowsArtwork) private var colorFollowsArtwork = false
@@ -217,8 +223,10 @@ private struct GeneralPage: View {
             }
             SettingsDivider()
             SettingsToggleRow(title: "Fond transparent au repos", isOn: $transparentWhenClosed)
+            SettingsDivider()
+            SettingsToggleRow(title: "Mode Duo", isOn: $duoEnabled)
         }
-        Text("Sans le curseur dessus, seuls la pochette, l'égaliseur ou le HUD restent visibles autour de l'encoche. Le fond noir revient dès que l'île s'ouvre.")
+        Text("Fond transparent : sans le curseur dessus, seuls la pochette, l'égaliseur ou le HUD restent visibles autour de l'encoche. Mode Duo : quand deux activités tournent en même temps (musique, minuteur, appel), elles se partagent l'île fermée, une de chaque côté de l'encoche.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -575,6 +583,25 @@ private func sizeCard(_ mode: NotchResize.Mode, width: Binding<Double>, height: 
     }
 }
 
+// MARK: - Minuteur
+
+private struct TimerPage: View {
+    @AppStorage(SettingsKey.timerEnabled) private var isEnabled = true
+    @AppStorage(SettingsKey.timerSoundEnabled) private var sound = true
+
+    var body: some View {
+        SettingsCard {
+            SettingsToggleRow(title: "Bouton du minuteur dans l'île ouverte", isOn: $isEnabled)
+            SettingsDivider()
+            SettingsToggleRow(title: "Son à la fin", isOn: $sound)
+        }
+        Text("Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 // MARK: - Calendrier
 
 private struct CalendarPage: View {
@@ -773,6 +800,8 @@ private struct ShelfPage: View {
 // MARK: - À propos
 
 private struct AboutPage: View {
+    @ObservedObject var updates: UpdateManager
+    @AppStorage(SettingsKey.updateCheckEnabled) private var checkAtLaunch = true
     private static let repository = "https://github.com/sami-krm/Notchlet"
     private static let website = "https://skrim.dev"
 
@@ -793,12 +822,60 @@ private struct AboutPage: View {
             .frame(minHeight: 44)
             SettingsDivider()
             AboutLink(title: "Voir les versions publiées", address: Self.repository + "/releases")
+        }
+
+        SettingsSectionTitle(title: "Mises à jour")
+        SettingsCard {
+            HStack(spacing: 10) {
+                updateStatus
+                Spacer()
+                if case .available(_, let page) = updates.status {
+                    Link("Télécharger", destination: page)
+                } else {
+                    Button("Rechercher") { updates.check() }
+                        .disabled(updates.status == .checking)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            SettingsDivider()
+            SettingsToggleRow(title: "Rechercher au lancement", isOn: $checkAtLaunch)
+        }
+        Text("Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. Il ne télécharge ni n'installe rien : « Télécharger » ouvre la page de la version, où tu récupères le zip.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsCard {
             SettingsDivider()
             AboutLink(title: "Signaler un problème ou proposer une idée", address: Self.repository + "/issues")
             SettingsDivider()
             AboutLink(title: "Lire le code source", address: Self.repository)
             SettingsDivider()
             AboutLink(title: "Site de l'auteur · skrim.dev", address: Self.website)
+        }
+    }
+}
+
+extension AboutPage {
+    @ViewBuilder fileprivate var updateStatus: some View {
+        switch updates.status {
+        case .idle:
+            Text("Pas encore vérifié").foregroundStyle(.secondary)
+        case .checking:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Recherche…").foregroundStyle(.secondary)
+            }
+        case .upToDate:
+            Label("Notchlet est à jour", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .available(let version, _):
+            Label("Version \(version) disponible", systemImage: "arrow.down.circle.fill")
+                .foregroundStyle(NotchletStyle.accent)
+        case .failed:
+            Label("Impossible de joindre GitHub", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
         }
     }
 }

@@ -21,6 +21,17 @@ enum SettingsKey {
     static let idleActivity = "idleActivity"
     /// Fond transparent quand l'île est fermée (sans le curseur dessus).
     static let transparentWhenClosed = "transparentWhenClosed"
+    /// Mode Duo : deux activités de fond se partagent l'île fermée.
+    static let duoEnabled = "duoEnabled"
+
+    // Minuteur
+    static let timerEnabled = "timerEnabled"
+    static let timerSoundEnabled = "timerSoundEnabled"
+
+    // Mises à jour
+    static let updateCheckEnabled = "updateCheckEnabled"
+    /// Dernière version signalée dans l'île, pour ne pas la signaler à chaque lancement.
+    static let updateNotifiedVersion = "updateNotifiedVersion"
     /// Apparence de l'île ouverte : style, couleur choisie ("#RRGGBB"), ou couleur de la pochette.
     static let islandStyle = "islandStyle"
     static let islandColor = "islandColor"
@@ -101,6 +112,10 @@ enum SettingsKey {
         openHeightOffset: 0.0,
         idleActivity: IdleActivity.music.rawValue,
         transparentWhenClosed: false,
+        duoEnabled: true,
+        timerEnabled: true,
+        timerSoundEnabled: true,
+        updateCheckEnabled: true,
         islandStyle: IslandStyle.black.rawValue,
         islandColor: IslandColor.defaultHex,
         islandColorFollowsArtwork: false,

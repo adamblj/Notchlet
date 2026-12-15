@@ -10,11 +10,13 @@ final class SettingsWindowController {
     private let calendar: CalendarManager
     private let weather: WeatherManager
     private let focus: FocusManager
+    private let updates: UpdateManager
     private var window: NSWindow?
 
     init(hud: HUDManager, bluetooth: BluetoothManager, calendar: CalendarManager, weather: WeatherManager,
-         focus: FocusManager) {
+         focus: FocusManager, updates: UpdateManager) {
         self.focus = focus
+        self.updates = updates
         self.hud = hud
         self.bluetooth = bluetooth
         self.calendar = calendar
@@ -31,7 +33,7 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(hud: hud, bluetooth: bluetooth, calendar: calendar, weather: weather, focus: focus)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(hud: hud, bluetooth: bluetooth, calendar: calendar, weather: weather, focus: focus, updates: updates)))
         window.title = "Réglages de Notchlet"
         // Le contenu monte sous la barre de titre, devenue invisible : seuls restent les
         // boutons de fenêtre, au-dessus de la barre latérale.

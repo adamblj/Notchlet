@@ -7,6 +7,9 @@ struct CallActivity: Activity {
     let id = "call"
     var closedWing: CGFloat { 56 }
     var closedView: AnyView { AnyView(CallClosedView(calls: calls)) }
+    var compactView: AnyView? {
+        AnyView(Image(systemName: "phone.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.green))
+    }
 }
 
 private struct CallClosedView: View {

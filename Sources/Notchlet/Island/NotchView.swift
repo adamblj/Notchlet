@@ -8,6 +8,8 @@ struct NotchView: View {
     @ObservedObject var weather: WeatherManager
     let shelf: ShelfManager
     @ObservedObject var calls: CallManager
+    @ObservedObject var timer: TimerManager
+    @AppStorage(SettingsKey.timerEnabled) private var timerEnabled = true
     @AppStorage(SettingsKey.shelfEnabled) private var shelfEnabled = true
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
     @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
@@ -72,6 +74,8 @@ struct NotchView: View {
         .animation(spring, value: vm.showsVolumeControl)
         .animation(spring, value: vm.showsCalendarPage)
         .animation(spring, value: vm.showsShelf)
+        .animation(spring, value: vm.showsTimer)
+        .animation(spring, value: timer.isActive)
     }
 
     // MARK: - Fermée : "live activity" de chaque côté de l'encoche
@@ -97,7 +101,7 @@ struct NotchView: View {
 
     private var openContent: some View {
         Group {
-            if calls.incoming != nil || (calls.callStart != nil && !vm.showsShelf && !vm.showsCalendar) {
+            if calls.incoming != nil || (calls.callStart != nil && !vm.showsShelf && !vm.showsCalendar && !vm.showsTimer) {
                 CallOpenView(calls: calls, horizontalPadding: 18 + vm.openTopRadius,
                              topPadding: vm.geometry.notchSize.height + 6)
             } else if vm.showsShelf {
@@ -106,6 +110,9 @@ struct NotchView: View {
                     horizontalPadding: 18 + vm.openTopRadius,
                     topPadding: vm.geometry.notchSize.height + 6
                 )
+            } else if vm.showsTimer {
+                TimerOpenView(timer: timer, horizontalPadding: 18 + vm.openTopRadius,
+                              topPadding: vm.geometry.notchSize.height + 6)
             } else if vm.showsCalendarPage {
                 CalendarOpenView(
                     events: calendar.events,
@@ -122,7 +129,7 @@ struct NotchView: View {
         }
         // Le calendrier et l'étagère prennent toute la place : la météo passe à gauche de l'encoche.
         .overlay(alignment: .topLeading) {
-            if let report = weather.report, vm.showsShelf || vm.showsCalendarPage {
+            if let report = weather.report, vm.showsShelf || vm.showsTimer || vm.showsCalendarPage {
                 weatherButton(report)
                     .frame(height: vm.geometry.notchSize.height)
                     .padding(.leading, vm.openTopRadius + 14)
@@ -136,6 +143,15 @@ struct NotchView: View {
                                label: vm.showsCalendar ? "Afficher la musique" : "Afficher le calendrier") {
                         vm.showsCalendar.toggle()
                         vm.showsShelf = false
+                        vm.showsTimer = false
+                    }
+                }
+                if timerEnabled {
+                    pageButton(symbol: "timer",
+                               label: vm.showsTimer ? "Fermer le minuteur" : "Afficher le minuteur",
+                               isActive: vm.showsTimer) {
+                        vm.showsTimer.toggle()
+                        vm.showsShelf = false
                     }
                 }
                 if shelfEnabled {
@@ -143,6 +159,7 @@ struct NotchView: View {
                                label: vm.showsShelf ? "Fermer l'étagère" : "Afficher l'étagère",
                                isActive: vm.showsShelf) {
                         vm.showsShelf.toggle()
+                        vm.showsTimer = false
                     }
                 }
             }

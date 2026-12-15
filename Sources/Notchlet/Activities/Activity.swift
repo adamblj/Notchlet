@@ -15,10 +15,14 @@ protocol Activity {
     var closedView: AnyView { get }
     /// Ligne facultative affichée sous l'encoche.
     var closedFooter: AnyView? { get }
+    /// Version réduite à un seul côté de l'encoche, pour le mode Duo. `nil` : l'activité
+    /// ne se partage pas l'île.
+    var compactView: AnyView? { get }
 }
 
 extension Activity {
     var displayDuration: TimeInterval { 3 }
     var closedWing: CGFloat { 34 }
     var closedFooter: AnyView? { nil }
+    var compactView: AnyView? { nil }
 }

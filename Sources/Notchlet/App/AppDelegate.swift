@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notchController = controller
         settingsWindow = SettingsWindowController(hud: controller.hud, bluetooth: controller.bluetooth,
                                                   calendar: controller.calendar, weather: controller.weather,
-                                                  focus: controller.focus)
+                                                  focus: controller.focus, updates: controller.updates)
 
         setupStatusItem()
         setupMainMenu()

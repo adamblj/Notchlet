@@ -18,13 +18,28 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
+      # Une version déjà publiée à la main (quand GitHub manque de Mac, par exemple) n'est
+      # pas reconstruite : les étapes suivantes sont sautées.
+      - name: Vérifier si la version est déjà publiée
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::$GITHUB_REF_NAME est déjà publiée, rien à faire."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.check.outputs.published != 'true'
 
       # `checkout` ne récupère pas le message du tag : on va le chercher.
       - name: Lire le tag
+        if: steps.check.outputs.published != 'true'
         run: git fetch --force origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
 
       - name: Vérifier que le tag correspond à la version du projet
+        if: steps.check.outputs.published != 'true'
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
@@ -35,6 +50,7 @@ jobs:
           fi
 
       - name: Tester
+        if: steps.check.outputs.published != 'true'
         shell: bash
         run: |
           xcodebuild test -project Notchlet.xcodeproj -scheme Notchlet \
@@ -42,9 +58,11 @@ jobs:
             CODE_SIGN_IDENTITY=- 2>&1 | tail -n 80
 
       - name: Construire le paquet
+        if: steps.check.outputs.published != 'true'
         run: scripts/build-release.sh
 
       - name: Publier la release
+        if: steps.check.outputs.published != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

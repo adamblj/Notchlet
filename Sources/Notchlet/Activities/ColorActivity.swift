@@ -21,8 +21,8 @@ struct ColorPickedActivity: Activity {
     }
     var closedFooter: AnyView? {
         AnyView(Text("\(hex) copié")
-            .font(.system(size: 11, weight: .medium).monospaced())
-            .foregroundStyle(.white.opacity(0.7)))
+            .islandFooterStyle()
+            .monospaced())
     }
 
     /// Code hexadécimal sRGB, comme dans les outils de design : « #FFB000 ».

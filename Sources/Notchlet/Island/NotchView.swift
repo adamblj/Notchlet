@@ -23,6 +23,18 @@ struct NotchView: View {
     }
 
     private let spring = Animation.spring(response: 0.42, dampingFraction: 0.78)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Le contenu de l'île ouverte sort de sous l'encoche : il part un peu remonté, réduit et
+    /// flou, et arrive juste après la forme. À la fermeture, il s'efface vite, avant elle.
+    private var openContentTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .modifier(active: EmergeFromNotch(progress: 0), identity: EmergeFromNotch(progress: 1))
+                .animation(.spring(response: 0.4, dampingFraction: 0.82).delay(0.06)),
+            removal: .opacity.animation(.easeIn(duration: 0.1))
+        )
+    }
 
     var body: some View {
         let size = vm.currentSize
@@ -32,8 +44,8 @@ struct NotchView: View {
             ZStack(alignment: .top) {
                 if vm.state == .open {
                     openContent
-                        .scaledLayout(in: size, scale: vm.openContentScale)
-                        .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
+                        .scaledLayout(in: size, scale: vm.openContentScale, top: vm.openContentTop)
+                        .transition(openContentTransition)
                 } else {
                     closedContent
                         .transition(.opacity)
@@ -376,9 +388,24 @@ struct BatteryIcon: View {
 extension View {
     /// Dessine la vue dans `size / scale`, puis la met à l'échelle pour occuper exactement `size` :
     /// tout le contenu suit la taille de l'île au lieu d'être coupé.
-    func scaledLayout(in size: CGSize, scale: CGFloat, alignment: Alignment = .top) -> some View {
-        frame(width: size.width / scale, height: size.height / scale, alignment: alignment)
+    /// `top` : marge laissée au-dessus du contenu réduit, qui occupe alors le reste de la hauteur.
+    func scaledLayout(in size: CGSize, scale: CGFloat, top: CGFloat = 0, alignment: Alignment = .top) -> some View {
+        frame(width: size.width / scale, height: (size.height - top) / scale, alignment: alignment)
             .scaleEffect(scale, anchor: .top)
+            .offset(y: top)
             .frame(width: size.width, height: size.height, alignment: .top)
+    }
+}
+
+/// État intermédiaire du contenu qui sort de l'encoche : à 0, il est caché sous elle.
+private struct EmergeFromNotch: ViewModifier {
+    let progress: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(0.86 + 0.14 * progress, anchor: .top)
+            .offset(y: -10 * (1 - progress))
+            .blur(radius: 6 * (1 - progress))
+            .opacity(progress)
     }
 }

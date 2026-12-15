@@ -46,6 +46,17 @@ final class NotchResizeTests: XCTestCase {
         // Rognée en hauteur : le contenu rétrécit autant que la hauteur.
         d.set(-87.0, forKey: SettingsKey.openHeightOffset)
         XCTAssertEqual(vm.openContentScale, 0.5, accuracy: 0.001)
+        // Au minimum du curseur : seul l'espace sous l'encoche (102 sur 142 points) est réduit,
+        // et le haut du contenu (la marge de l'encoche) retombe exactement sous l'encoche.
+        d.set(-40.0, forKey: SettingsKey.openHeightOffset)
+        XCTAssertEqual(vm.openContentScale, 102.0 / 142.0, accuracy: 0.001)
+        XCTAssertEqual(vm.openContentTop + vm.openContentScale * 32, 32, accuracy: 0.001)
+        // La pochette tient à côté de l'encoche par défaut, pas quand l'île est étroite.
+        d.set(0.0, forKey: SettingsKey.openHeightOffset)
+        XCTAssertTrue(vm.artworkFitsBesideNotch)
+        d.set(-80.0, forKey: SettingsKey.openWidthOffset)
+        XCTAssertFalse(vm.artworkFitsBesideNotch)
+        d.set(0.0, forKey: SettingsKey.openWidthOffset)
         // Élargie seulement : le contenu garde sa taille et s'étire.
         d.set(0.0, forKey: SettingsKey.openHeightOffset)
         d.set(100.0, forKey: SettingsKey.openWidthOffset)

@@ -26,3 +26,13 @@ extension Activity {
     var closedFooter: AnyView? { nil }
     var compactView: AnyView? { nil }
 }
+
+extension View {
+    /// Style commun des lignes sous l'encoche : police arrondie, comme les chiffres de l'île,
+    /// et gris opaque plutôt que blanc transparent, qui rendait le texte terne et baveux.
+    func islandFooterStyle() -> some View {
+        font(.system(size: 11, weight: .medium, design: .rounded))
+            .foregroundStyle(Color(white: 0.85))
+            .lineLimit(1)
+    }
+}

@@ -92,6 +92,8 @@ struct SettingsView: View {
         .ignoresSafeArea()
     }
 
+    // Toutes les rubriques doivent tenir dans les 580 points de la fenêtre : si la colonne
+    // déborde, SwiftUI la centre et la première rubrique remonte sous les boutons de fenêtre.
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(SettingsPage.groups, id: \.pages) { group in
@@ -100,7 +102,7 @@ struct SettingsView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.45))
                         .padding(.leading, 10)
-                        .padding(.top, 16)
+                        .padding(.top, 12)
                         .padding(.bottom, 4)
                 }
                 ForEach(group.pages) { item in
@@ -113,7 +115,7 @@ struct SettingsView: View {
                             Spacer()
                         }
                         .padding(.horizontal, 8)
-                        .frame(height: 34)
+                        .frame(height: 30)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
                                 .fill(Color.white.opacity(page == item ? 0.1 : 0))

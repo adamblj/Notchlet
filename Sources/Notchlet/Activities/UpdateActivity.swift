@@ -23,9 +23,7 @@ struct UpdateActivity: Activity {
     var closedFooter: AnyView? {
         AnyView(
             Text("Nouvelle version de Notchlet")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
-                .lineLimit(1)
+                .islandFooterStyle()
         )
     }
 }

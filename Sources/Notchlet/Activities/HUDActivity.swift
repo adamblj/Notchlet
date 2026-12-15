@@ -89,9 +89,7 @@ struct HUDActivity: Activity {
         deviceName.map { name in
             AnyView(
                 Text(name)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .lineLimit(1)
+                    .islandFooterStyle()
                     .padding(.horizontal, 16)
             )
         }

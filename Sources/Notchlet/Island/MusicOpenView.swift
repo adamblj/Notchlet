@@ -13,7 +13,9 @@ struct MusicOpenView: View {
     }
 
     var body: some View {
-        VStack(spacing: 13) {
+        let besideNotch = vm.artworkFitsBesideNotch
+        // Sous l'encoche, les lignes se resserrent pour que les commandes tiennent encore.
+        VStack(spacing: besideNotch ? 13 : 8) {
             // La pochette occupe le coin à côté de l'encoche ; le texte s'aligne en bas pour
             // commencer sous l'encoche.
             HStack(alignment: .bottom, spacing: 12) {
@@ -68,7 +70,7 @@ struct MusicOpenView: View {
         }
         // 18 points de marge visible, plus ce que la forme de l'île retire sur les côtés.
         .padding(.horizontal, 18 + vm.openTopRadius)
-        .padding(.top, 18)
+        .padding(.top, besideNotch ? 18 : vm.geometry.notchSize.height + 4)
     }
 }
 

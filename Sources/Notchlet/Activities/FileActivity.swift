@@ -110,9 +110,7 @@ private struct FileFooter: View {
 
     var body: some View {
         Text(name)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.white.opacity(0.7))
-            .lineLimit(1)
+            .islandFooterStyle()
             .truncationMode(.middle)
     }
 }

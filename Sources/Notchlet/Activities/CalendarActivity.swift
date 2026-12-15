@@ -28,9 +28,7 @@ struct CalendarReminderActivity: Activity {
     var closedFooter: AnyView? {
         AnyView(
             Text(event.title)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
-                .lineLimit(1)
+                .islandFooterStyle()
                 .padding(.horizontal, 16)
         )
     }

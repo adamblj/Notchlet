@@ -287,7 +287,13 @@ final class NotchWindowController: NSObject {
 
     private func setState(_ newState: NotchViewModel.State) {
         guard viewModel.state != newState else { return }
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) {
+        // L'île sort de l'encoche avec un ressort un peu élastique, puis y rentre plus vite et
+        // sans rebond : on regarde ce qui apparaît plus longtemps que ce qui part.
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.2)
+            : newState == .open ? .spring(response: 0.45, dampingFraction: 0.7)
+            : .spring(response: 0.32, dampingFraction: 0.9)
+        withAnimation(animation) {
             viewModel.state = newState
         }
         panel.ignoresMouseEvents = (newState == .closed)

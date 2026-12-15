@@ -51,9 +51,27 @@ final class NotchViewModel: NSObject, ObservableObject {
 
     /// Le contenu ouvert est prévu pour la taille par défaut : rognée, l'île le réduit d'autant ;
     /// agrandie dans les deux sens, elle l'agrandit. Élargie seulement, le contenu s'étire.
+    /// Rognée en hauteur, seul l'espace sous l'encoche compte : l'encoche, elle, ne rétrécit pas.
     var openContentScale: CGFloat {
-        let size = openSize, base = defaultOpenSize
-        return min(max(min(size.width / base.width, size.height / base.height), 0.5), 1.4)
+        let size = openSize, base = defaultOpenSize, notch = geometry.notchSize.height
+        let scale = min(size.width / base.width, size.height / base.height)
+        guard scale < 1 else { return min(scale, 1.4) }
+        let below = (size.height - notch) / max(base.height - notch, 1)
+        return max(min(size.width / base.width, below), 0.5)
+    }
+
+    /// La pochette de la musique se place à côté de l'encoche. Le contenu rétrécit avec l'île,
+    /// pas l'encoche : une île étroite n'a plus la place, la pochette descend alors sous l'encoche.
+    var artworkFitsBesideNotch: Bool {
+        let scale = openContentScale
+        let notchLeft = openSize.width / scale / 2 - geometry.notchSize.width / scale / 2
+        return 18 + openTopRadius + 56 + 6 <= notchLeft
+    }
+
+    /// Décalage du contenu réduit : la bande de l'encoche garde sa hauteur réelle, sinon la
+    /// pochette et le titre remonteraient sous la barre des menus.
+    var openContentTop: CGFloat {
+        geometry.notchSize.height * max(0, 1 - openContentScale)
     }
 
     /// Hauteur de la ligne de l'activité, à côté de l'encoche.

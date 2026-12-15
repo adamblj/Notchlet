@@ -38,6 +38,7 @@ public sealed class IslandModel
     IslandState state;
     IActivity? background;
     bool showsVolume;
+    double contentHeightDelta;
 
     public IslandModel(ActivityQueue queue)
     {
@@ -54,8 +55,12 @@ public sealed class IslandModel
         {
             if (state == value) return;
             state = value;
-            // À la fermeture, la ligne de volume se replie : l'île se rouvre à sa taille normale.
-            if (value == IslandState.Closed) showsVolume = false;
+            // À la fermeture, ligne de volume et liste des sorties se replient : l'île se rouvre à sa taille normale.
+            if (value == IslandState.Closed)
+            {
+                showsVolume = false;
+                contentHeightDelta = 0;
+            }
             Changed?.Invoke();
         }
     }
@@ -65,6 +70,14 @@ public sealed class IslandModel
     {
         get => showsVolume;
         set { if (showsVolume != value) { showsVolume = value; Changed?.Invoke(); } }
+    }
+
+    /// Écart de hauteur du contenu ouvert (ex. liste des sorties plus courte que le lecteur) :
+    /// l'île grandit ou rapetisse d'autant, avec son ressort.
+    public double ContentHeightDelta
+    {
+        get => contentHeightDelta;
+        set { if (contentHeightDelta != value) { contentHeightDelta = value; Changed?.Invoke(); } }
     }
 
     /// Activité de fond (la musique), affichée quand la file des activités brèves est vide.
@@ -85,7 +98,7 @@ public sealed class IslandModel
         get
         {
             if (state == IslandState.Open)
-                return new(OpenWidth, OpenHeight + (showsVolume ? VolumeRowHeight : 0), OpenRadius);
+                return new(OpenWidth, OpenHeight + (showsVolume ? VolumeRowHeight : 0) + contentHeightDelta, OpenRadius);
             if (IsCompact)
                 return new(background is null ? CompactWidth : CompactWidthWithMusic, CompactHeight, CompactHeight / 2);
             var wing = Displayed?.ClosedWing ?? 0;

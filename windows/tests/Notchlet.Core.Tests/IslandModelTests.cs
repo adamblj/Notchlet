@@ -58,6 +58,37 @@ public class IslandModelTests
     }
 
     [Fact]
+    public void ContentHeightDelta_ChangesTheOpenHeight()
+    {
+        model.State = IslandState.Open;
+        model.ShowsVolume = true;
+        model.ContentHeightDelta = -42;
+        Assert.Equal(IslandModel.OpenHeight + IslandModel.VolumeRowHeight - 42, model.Shape.Height);
+    }
+
+    [Fact]
+    public void ContentHeightDelta_ResetsWhenClosed()
+    {
+        model.State = IslandState.Open;
+        model.ContentHeightDelta = -42;
+        model.State = IslandState.Closed;
+        model.State = IslandState.Open;
+        Assert.Equal(0, model.ContentHeightDelta);
+        Assert.Equal(IslandModel.OpenHeight, model.Shape.Height);
+    }
+
+    [Fact]
+    public void ContentHeightDelta_RaisesChangedOnlyWhenItChanges()
+    {
+        model.State = IslandState.Open;
+        var changes = 0;
+        model.Changed += () => changes++;
+        model.ContentHeightDelta = -42;
+        model.ContentHeightDelta = -42;
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public void Idle_IsCompactCapsule()
     {
         Assert.True(model.IsCompact);

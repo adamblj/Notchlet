@@ -28,6 +28,8 @@ sealed class EqualizerBars : FrameworkElement
         Width = Count * BarWidth + (Count - 1) * Spacing;
         Height = 16;
         timer.Tick += (_, _) => Tick();
+        // Sortie changée depuis l'île : le niveau se lit désormais sur la nouvelle.
+        AudioOutput.DefaultChanged += meter.Reset;
     }
 
     public Brush Color { get; set; } = Brushes.White;

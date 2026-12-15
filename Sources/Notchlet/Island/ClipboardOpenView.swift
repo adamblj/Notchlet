@@ -11,7 +11,7 @@ struct ClipboardOpenView: View {
 
     var body: some View {
         Group {
-            if clipboard.items.isEmpty {
+            if clipboard.visible.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "doc.on.clipboard")
                         .font(.system(size: 22))
@@ -23,9 +23,13 @@ struct ClipboardOpenView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(spacing: 3) {
-                    ForEach(clipboard.items, id: \.self) { text in
-                        ClipboardRow(text: text, isCopied: copied == text) {
+                    ForEach(clipboard.visible, id: \.self) { text in
+                        let isPinned = clipboard.pinned.contains(text)
+                        ClipboardRow(text: text, isCopied: copied == text, isPinned: isPinned,
+                                     canPin: clipboard.canPin) {
                             copy(text)
+                        } onTogglePin: {
+                            isPinned ? clipboard.unpin(text) : clipboard.pin(text)
                         } onRemove: {
                             clipboard.remove(text)
                         }
@@ -35,7 +39,7 @@ struct ClipboardOpenView: View {
                     Spacer(minLength: 0)
                 }
                 .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.8),
-                           value: clipboard.items)
+                           value: clipboard.visible)
             }
         }
         .padding(.horizontal, horizontalPadding)
@@ -60,13 +64,22 @@ struct ClipboardOpenView: View {
 private struct ClipboardRow: View {
     let text: String
     let isCopied: Bool
+    let isPinned: Bool
+    let canPin: Bool
     let onCopy: () -> Void
+    let onTogglePin: () -> Void
     let onRemove: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: onCopy) {
             HStack(spacing: 8) {
+                if isPinned {
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(NotchletStyle.accent)
+                        .accessibilityLabel("Épinglé")
+                }
                 // Les retours à la ligne deviennent des espaces : une ligne par élément.
                 Text(text.split(whereSeparator: \.isNewline).joined(separator: " "))
                     .font(.system(size: 12))
@@ -104,7 +117,13 @@ private struct ClipboardRow: View {
         .help("Copier")
         .contextMenu {
             Button("Copier", action: onCopy)
-            Button("Retirer de la liste", action: onRemove)
+            if isPinned {
+                Button("Désépingler", action: onTogglePin)
+            } else {
+                Button("Épingler", action: onTogglePin)
+                    .disabled(!canPin)
+                Button("Retirer de la liste", action: onRemove)
+            }
         }
     }
 }

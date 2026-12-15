@@ -4,6 +4,7 @@ import SwiftUI
 struct CalendarOpenView: View {
     let events: [CalendarEvent]
     let horizontalPadding: CGFloat
+    var trailingInset: CGFloat = 0
     let topPadding: CGFloat
     let onJoin: (CalendarEvent) -> Void
     let onOpen: () -> Void
@@ -48,6 +49,7 @@ struct CalendarOpenView: View {
             }
         }
         .padding(.horizontal, horizontalPadding)
+        .padding(.trailing, trailingInset)
         .padding(.top, topPadding)
     }
 

@@ -34,13 +34,36 @@ struct CalendarReminderActivity: Activity {
     }
 }
 
-/// Activité de fond : le prochain événement, de chaque côté de l'encoche.
+/// Activité de fond, mini-agenda du jour : le prochain événement de chaque côté de
+/// l'encoche, et dessous son titre avec le nombre d'événements qui restent aujourd'hui.
 struct CalendarIdleActivity: Activity {
     let calendar: CalendarManager
 
     let id = "calendar"
     var closedWing: CGFloat { 60 }
     var closedView: AnyView { AnyView(CalendarIdleView(calendar: calendar)) }
+    var closedFooter: AnyView? { AnyView(CalendarIdleFooter(calendar: calendar)) }
+}
+
+private struct CalendarIdleFooter: View {
+    @ObservedObject var calendar: CalendarManager
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            if let event = calendar.nextTimedEvent(after: context.date) {
+                let others = CalendarManager.remainingToday(after: event, in: calendar.events, now: context.date)
+                Group {
+                    if others > 0 {
+                        Text("\(event.title) · +\(others) aujourd'hui")
+                    } else {
+                        Text(verbatim: event.title)
+                    }
+                }
+                .islandFooterStyle()
+                .padding(.horizontal, 16)
+            }
+        }
+    }
 }
 
 private struct CalendarIdleView: View {

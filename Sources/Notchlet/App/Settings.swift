@@ -85,6 +85,11 @@ enum SettingsKey {
     static let welcomeShown = "welcomeShown"
     static let islandShortcut = "islandShortcut"
     static let pageShortcutsEnabled = "pageShortcutsEnabled"
+    /// Suivi du presse-papiers. Absent des valeurs par défaut : `ClipboardManager` reconnaît
+    /// ainsi une installation qui avait déjà choisi le bouton Presse-papiers.
+    static let clipboardEnabled = "clipboardEnabled"
+    /// Textes épinglés du presse-papiers, gardés d'un lancement à l'autre.
+    static let clipboardPinned = "clipboardPinned"
     /// Dernière version lancée : une version plus récente affiche ses nouveautés une fois.
     static let lastLaunchedVersion = "lastLaunchedVersion"
 

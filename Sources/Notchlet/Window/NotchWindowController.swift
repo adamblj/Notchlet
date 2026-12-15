@@ -161,10 +161,8 @@ final class NotchWindowController: NSObject {
             keys.append(HotKey(target: .island, keyCode: code, modifiers: modifiers))
         }
         guard defaults.bool(forKey: SettingsKey.pageShortcutsEnabled) else { return keys }
-        let buttons = PageButtonKind.chosen(in: defaults.string(forKey: SettingsKey.pageButtons) ?? PageButtonKind.defaultValue)
         if defaults.bool(forKey: SettingsKey.shelfEnabled) { keys += [HotKeyManager.pageKey(for: .shelf)].compactMap { $0 } }
-        // Le presse-papiers n'est suivi que si son bouton est choisi.
-        if buttons.contains(.clipboard) { keys += [HotKeyManager.pageKey(for: .clipboard)].compactMap { $0 } }
+        if defaults.bool(forKey: SettingsKey.clipboardEnabled) { keys += [HotKeyManager.pageKey(for: .clipboard)].compactMap { $0 } }
         keys += [HotKeyManager.pageKey(for: .timer)].compactMap { $0 }
         return keys
     }

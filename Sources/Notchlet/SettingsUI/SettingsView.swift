@@ -623,7 +623,7 @@ private struct PageButtonsCard: View {
                 .disabled(!chosen.contains(kind) && chosen.count >= PageButtonKind.limit)
             }
         }
-        Text("Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche. Avec le presse-papiers, Notchlet garde en mémoire les cinq derniers textes copiés, jamais ceux qu'un gestionnaire de mots de passe marque comme secrets, et les oublie à la fermeture.")
+        Text("Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Dans le calendrier, les autres pages s'affichent en dessous. Le bouton du calendrier n'apparaît que pendant la musique, quand un événement approche ; celui du presse-papiers, une fois activé dans la rubrique Étagère.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -868,6 +868,7 @@ private struct ShelfPage: View {
     @AppStorage(SettingsKey.shelfEnabled) private var isEnabled = true
     @AppStorage(SettingsKey.shelfScreenshots) private var screenshots = false
     @AppStorage(SettingsKey.downloadsEnabled) private var downloads = true
+    @AppStorage(SettingsKey.clipboardEnabled) private var clipboard = false
 
     var body: some View {
         SettingsCard {
@@ -881,6 +882,15 @@ private struct ShelfPage: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
         Text("Captures d'écran : chaque nouvelle capture arrive sur l'étagère. macOS te demandera l'accès au dossier des captures (le Bureau par défaut).")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Presse-papiers")
+        SettingsCard {
+            SettingsToggleRow(title: "Garder les derniers textes copiés", isOn: $clipboard)
+        }
+        Text("Les cinq derniers textes copiés s'affichent dans la page Presse-papiers de l'île ; un clic en recopie un. Notchlet ignore ce qu'un gestionnaire de mots de passe marque comme secret et oublie la liste à la fermeture. Clic droit pour épingler un texte (trois au plus) : les textes épinglés sont gardés en clair dans les réglages de Notchlet, d'un lancement à l'autre.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

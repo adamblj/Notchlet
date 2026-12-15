@@ -17,6 +17,22 @@
         }
       }
     },
+    "%@ · +%lld aujourd'hui": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · +%lld today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · +%lld aujourd'hui"
+          }
+        }
+      }
+    },
     "%@, %@": {
       "localizations": {
         "en": {
@@ -413,6 +429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher les événements dans l'île"
+          }
+        }
+      }
+    },
+    "AirDrop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop"
           }
         }
       }
@@ -1345,18 +1377,18 @@
         }
       }
     },
-    "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche. Avec le presse-papiers, Notchlet garde en mémoire les cinq derniers textes copiés, jamais ceux qu'un gestionnaire de mots de passe marque comme secrets, et les oublie à la fermeture.": {
+    "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Dans le calendrier, les autres pages s'affichent en dessous. Le bouton du calendrier n'apparaît que pendant la musique, quand un événement approche ; celui du presse-papiers, une fois activé dans la rubrique Étagère.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Two buttons at most: next to the notch, there's no room for a third. The calendar only appears while music plays, when an event is coming up. With the clipboard, Notchlet remembers the last five texts you copied, never those a password manager marks as secret, and forgets them when it quits."
+            "value": "Two buttons at most: next to the notch, there's no room for a third. In the calendar, the other pages show up below them. The calendar button only appears while music plays, when an event is coming up; the clipboard button, once turned on in the Shelf section."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche. Avec le presse-papiers, Notchlet garde en mémoire les cinq derniers textes copiés, jamais ceux qu'un gestionnaire de mots de passe marque comme secrets, et les oublie à la fermeture."
+            "value": "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Dans le calendrier, les autres pages s'affichent en dessous. Le bouton du calendrier n'apparaît que pendant la musique, quand un événement approche ; celui du presse-papiers, une fois activé dans la rubrique Étagère."
           }
         }
       }
@@ -1489,6 +1521,22 @@
         }
       }
     },
+    "Dépose des fichiers ici pour les envoyer par AirDrop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop files here to send them with AirDrop"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dépose des fichiers ici pour les envoyer par AirDrop"
+          }
+        }
+      }
+    },
     "Dépose des fichiers, du texte ou un lien": {
       "localizations": {
         "en": {
@@ -1505,6 +1553,22 @@
         }
       }
     },
+    "Désépingler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpin"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désépingler"
+          }
+        }
+      }
+    },
     "En cours": {
       "localizations": {
         "en": {
@@ -1517,6 +1581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "En cours"
+          }
+        }
+      }
+    },
+    "Envoyer l'étagère par AirDrop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the shelf with AirDrop"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer l'étagère par AirDrop"
           }
         }
       }
@@ -1725,6 +1805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fond transparent au repos"
+          }
+        }
+      }
+    },
+    "Garder les derniers textes copiés": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the last copied texts"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder les derniers textes copiés"
           }
         }
       }
@@ -2045,6 +2141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture en cours"
+          }
+        }
+      }
+    },
+    "Les cinq derniers textes copiés s'affichent dans la page Presse-papiers de l'île ; un clic en recopie un. Notchlet ignore ce qu'un gestionnaire de mots de passe marque comme secret et oublie la liste à la fermeture. Clic droit pour épingler un texte (trois au plus) : les textes épinglés sont gardés en clair dans les réglages de Notchlet, d'un lancement à l'autre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last five texts you copied show up in the island's Clipboard page; click one to copy it again. Notchlet ignores what a password manager marks as secret and forgets the list when it quits. Right-click to pin a text (three at most): pinned texts are kept in plain text in Notchlet's settings, from one launch to the next."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les cinq derniers textes copiés s'affichent dans la page Presse-papiers de l'île ; un clic en recopie un. Notchlet ignore ce qu'un gestionnaire de mots de passe marque comme secret et oublie la liste à la fermeture. Clic droit pour épingler un texte (trois au plus) : les textes épinglés sont gardés en clair dans les réglages de Notchlet, d'un lancement à l'autre."
           }
         }
       }
@@ -3917,6 +4029,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Écran débranché"
+          }
+        }
+      }
+    },
+    "Épingler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épingler"
+          }
+        }
+      }
+    },
+    "Épinglé": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épinglé"
           }
         }
       }

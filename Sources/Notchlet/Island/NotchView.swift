@@ -12,6 +12,7 @@ struct NotchView: View {
     @ObservedObject var downloads: DownloadManager
     @AppStorage(SettingsKey.pageButtons) private var pageButtonsValue = PageButtonKind.defaultValue
     @AppStorage(SettingsKey.shelfEnabled) private var shelfEnabled = true
+    @AppStorage(SettingsKey.clipboardEnabled) private var clipboardEnabled = false
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
     @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
     @AppStorage(SettingsKey.islandColorFollowsArtwork) private var colorFollowsArtwork = false
@@ -169,6 +170,8 @@ struct NotchView: View {
                 CalendarOpenView(
                     events: calendar.events,
                     horizontalPadding: 18 + vm.openTopRadius,
+                    // Colonne laissée libre à droite pour les boutons des autres pages.
+                    trailingInset: extraPageButtons.isEmpty ? 0 : 70,
                     topPadding: vm.geometry.notchSize.height + 4,
                     onJoin: { calendar.join($0) },
                     onOpen: { calendar.openCalendarApp() }
@@ -192,8 +195,16 @@ struct NotchView: View {
         // Changer de page, à droite de l'encoche : les deux boutons choisis dans les réglages.
         // À gauche, la pochette occupe le coin.
         .overlay(alignment: .topTrailing) {
-            HStack(spacing: 4) {
-                ForEach(pageButtons) { pageButton($0) }
+            VStack(alignment: .trailing, spacing: 4) {
+                HStack(spacing: 4) {
+                    ForEach(pageButtons) { pageButton($0) }
+                }
+                if !extraPageButtons.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(extraPageButtons) { pageButton($0) }
+                    }
+                    .transition(.opacity)
+                }
             }
             .padding(.top, 4)
             .padding(.trailing, vm.openTopRadius + 8)
@@ -234,44 +245,56 @@ struct NotchView: View {
 
     /// Boutons pour changer de page, dans l'ordre d'affichage.
     private var pageButtons: [PageButton] {
+        PageButtonKind.chosen(in: pageButtonsValue).compactMap(pageButton(for:))
+    }
+
+    /// Dans le calendrier, la place ne manque pas : les pages non choisies s'affichent
+    /// sous les deux boutons habituels.
+    private var extraPageButtons: [PageButton] {
+        guard openPageID == "calendar" else { return [] }
         let chosen = PageButtonKind.chosen(in: pageButtonsValue)
-        var buttons: [PageButton] = []
-        if chosen.contains(.calendar), media.track != nil, !calendar.events.isEmpty {
-            buttons.append(PageButton(id: "calendar", symbol: vm.showsCalendar ? "music.note" : "calendar",
-                                      label: vm.showsCalendar ? "Afficher la musique" : "Afficher le calendrier") {
+        return PageButtonKind.allCases.filter { !chosen.contains($0) }.compactMap(pageButton(for:))
+    }
+
+    /// Bouton d'une page, ou `nil` quand la page n'a rien à montrer.
+    private func pageButton(for kind: PageButtonKind) -> PageButton? {
+        switch kind {
+        case .calendar:
+            guard media.track != nil, !calendar.events.isEmpty else { return nil }
+            return PageButton(id: "calendar", symbol: vm.showsCalendar ? "music.note" : "calendar",
+                              label: vm.showsCalendar ? "Afficher la musique" : "Afficher le calendrier") {
                 let wasShown = vm.showsCalendar
                 vm.closePages()
                 vm.showsCalendar = !wasShown
-            })
-        }
-        if chosen.contains(.timer) {
-            buttons.append(PageButton(id: "timer", symbol: "timer",
-                                      label: vm.showsTimer ? "Fermer le minuteur" : "Afficher le minuteur",
-                                      isActive: vm.showsTimer) {
+            }
+        case .timer:
+            return PageButton(id: "timer", symbol: "timer",
+                              label: vm.showsTimer ? "Fermer le minuteur" : "Afficher le minuteur",
+                              isActive: vm.showsTimer) {
                 let wasShown = vm.showsTimer
                 vm.closePages()
                 vm.showsTimer = !wasShown
-            })
-        }
-        if chosen.contains(.shelf), shelfEnabled {
-            buttons.append(PageButton(id: "shelf", symbol: "tray.full.fill",
-                                      label: vm.showsShelf ? "Fermer l'étagère" : "Afficher l'étagère",
-                                      isActive: vm.showsShelf) {
+            }
+        case .shelf:
+            guard shelfEnabled else { return nil }
+            return PageButton(id: "shelf", symbol: "tray.full.fill",
+                              label: vm.showsShelf ? "Fermer l'étagère" : "Afficher l'étagère",
+                              isActive: vm.showsShelf) {
                 let wasShown = vm.showsShelf
                 vm.closePages()
                 vm.showsShelf = !wasShown
-            })
-        }
-        if chosen.contains(.clipboard) {
-            buttons.append(PageButton(id: "clipboard", symbol: "doc.on.clipboard",
-                                      label: vm.showsClipboard ? "Fermer le presse-papiers" : "Afficher le presse-papiers",
-                                      isActive: vm.showsClipboard) {
+            }
+        case .clipboard:
+            // Sans suivi du presse-papiers, la page resterait vide.
+            guard clipboardEnabled else { return nil }
+            return PageButton(id: "clipboard", symbol: "doc.on.clipboard",
+                              label: vm.showsClipboard ? "Fermer le presse-papiers" : "Afficher le presse-papiers",
+                              isActive: vm.showsClipboard) {
                 let wasShown = vm.showsClipboard
                 vm.closePages()
                 vm.showsClipboard = !wasShown
-            })
+            }
         }
-        return buttons
     }
 
     private func pageButton(_ button: PageButton) -> some View {

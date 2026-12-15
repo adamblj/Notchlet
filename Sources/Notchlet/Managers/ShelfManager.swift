@@ -62,6 +62,21 @@ final class ShelfManager: NSObject, ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
+    /// Ouvre directement le choix du destinataire AirDrop, sans passer par le menu Partager.
+    /// `NSSharingService` est l'API publique du partage : aucune permission à demander.
+    func airDrop(_ urls: [URL]) {
+        guard !urls.isEmpty, let service = NSSharingService(named: .sendViaAirDrop),
+              service.canPerform(withItems: urls)
+        else {
+            // AirDrop coupé, ou rien de partageable : macOS ne propose rien.
+            NSSound.beep()
+            return
+        }
+        // La fenêtre d'AirDrop appartient à Notchlet : sans activation, elle resterait derrière.
+        NSApp.activate(ignoringOtherApps: true)
+        service.perform(withItems: urls)
+    }
+
     func reveal(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }

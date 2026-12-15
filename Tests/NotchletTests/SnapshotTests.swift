@@ -13,13 +13,15 @@ import XCTest
 final class SnapshotTests: XCTestCase {
     private static let size = CGSize(width: 680, height: 280)
     private var savedSettings: [String: Any] = [:]
+    /// Réglages remis à zéro le temps des tests, puis rendus à l'utilisateur.
+    private static let keys = Array(SettingsKey.defaults.keys) + [SettingsKey.clipboardEnabled, SettingsKey.clipboardPinned]
 
     override func setUp() async throws {
         AudioOutputSymbol.forced = "speaker.wave.2.fill"
         // L'app de test partage les réglages de Notchlet sur ce Mac : on repart des valeurs
         // par défaut pour dessiner la même île partout, puis on remet celles de l'utilisateur.
         let defaults = UserDefaults.standard
-        for key in SettingsKey.defaults.keys {
+        for key in Self.keys {
             if let value = defaults.object(forKey: key) { savedSettings[key] = value }
             defaults.set(SettingsKey.defaults[key], forKey: key)
         }
@@ -28,7 +30,7 @@ final class SnapshotTests: XCTestCase {
     override func tearDown() async throws {
         AudioOutputSymbol.forced = nil
         let defaults = UserDefaults.standard
-        for key in SettingsKey.defaults.keys {
+        for key in Self.keys {
             defaults.set(savedSettings[key], forKey: key)
         }
     }
@@ -67,6 +69,8 @@ final class SnapshotTests: XCTestCase {
         try assertSnapshot(vm, named: "open-music-narrow")
     }
 
+    /// `ImageRenderer` ne sait pas dessiner les zones de dépôt (`onDrop`) : il les remplace par
+    /// un cadre jaune barré. L'image vérifie quand même la place de l'étagère et d'AirDrop.
     func testOpenShelf() throws {
         let vm = makeViewModel()
         vm.state = .open
@@ -75,6 +79,7 @@ final class SnapshotTests: XCTestCase {
     }
 
     func testOpenClipboard() throws {
+        UserDefaults.standard.set(true, forKey: SettingsKey.clipboardEnabled)
         UserDefaults.standard.set("shelf,clipboard", forKey: SettingsKey.pageButtons)
         let vm = makeViewModel()
         vm.state = .open
@@ -83,14 +88,48 @@ final class SnapshotTests: XCTestCase {
     }
 
     func testOpenClipboardWithItems() throws {
+        UserDefaults.standard.set(true, forKey: SettingsKey.clipboardEnabled)
         UserDefaults.standard.set("shelf,clipboard", forKey: SettingsKey.pageButtons)
         let vm = makeViewModel()
         vm.state = .open
         vm.showsClipboard = true
-        for text in ["https://github.com/sami-krm/Notchlet", "Un texte\nsur deux lignes", "Bonjour"] {
+        for text in ["https://github.com/sami-krm/Notchlet", "Un texte\nsur deux lignes", "Bonjour", "Adresse épinglée"] {
             vm.clipboard.record(text)
         }
+        vm.clipboard.pin("Adresse épinglée")
         try assertSnapshot(vm, named: "open-clipboard-items")
+    }
+
+    /// Mini-agenda au repos : compte à rebours, titre et suite de la journée.
+    func testClosedCalendarAgenda() throws {
+        UserDefaults.standard.set(IdleActivity.calendar.rawValue, forKey: SettingsKey.idleActivity)
+        let vm = makeViewModel(playing: false)
+        vm.calendar.events = try Self.events()
+        try assertSnapshot(vm, named: "closed-calendar-agenda")
+    }
+
+    private static func events() throws -> [CalendarEvent] {
+        var day = DateComponents(year: 2030, month: 1, day: 7, hour: 10)
+        let start = try XCTUnwrap(Calendar.current.date(from: day))
+        day.hour = 14
+        let later = try XCTUnwrap(Calendar.current.date(from: day))
+        return [
+            CalendarEvent(id: "a", title: "Point d'équipe", start: start, end: start.addingTimeInterval(1800),
+                          isAllDay: false, color: CGColor(red: 0.3, green: 0.6, blue: 1, alpha: 1),
+                          joinLink: URL(string: "https://meet.google.com/abc-defg-hij")),
+            CalendarEvent(id: "b", title: "Cours de Swift", start: later, end: later.addingTimeInterval(3600),
+                          isAllDay: false, color: CGColor(red: 1, green: 0.5, blue: 0.2, alpha: 1), joinLink: nil),
+        ]
+    }
+
+    /// Dans le calendrier, les deux pages non choisies s'affichent sous les deux boutons habituels.
+    func testOpenCalendarShowsEveryPage() throws {
+        UserDefaults.standard.set(true, forKey: SettingsKey.clipboardEnabled)
+        let vm = makeViewModel()
+        vm.calendar.events = try Self.events()
+        vm.state = .open
+        vm.showsCalendar = true
+        try assertSnapshot(vm, named: "open-calendar")
     }
 
     func testOpenWhatsNew() throws {

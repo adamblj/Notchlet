@@ -9,6 +9,16 @@ struct ShelfOpenView: View {
     @State private var isTargeted = false
 
     var body: some View {
+        HStack(spacing: 8) {
+            shelfArea
+            AirDropTile(shelf: shelf)
+        }
+        .padding(.horizontal, horizontalPadding)
+        .padding(.top, topPadding)
+        .padding(.bottom, 16)
+    }
+
+    private var shelfArea: some View {
         Group {
             if shelf.files.isEmpty {
                 VStack(spacing: 6) {
@@ -55,9 +65,59 @@ struct ShelfOpenView: View {
             }
             return !providers.isEmpty
         }
-        .padding(.horizontal, horizontalPadding)
-        .padding(.top, topPadding)
-        .padding(.bottom, 16)
+    }
+}
+
+/// Zone AirDrop à droite de l'étagère : y déposer des fichiers ou un lien ouvre directement
+/// le choix du destinataire. Un clic envoie tout ce qui est sur l'étagère.
+private struct AirDropTile: View {
+    @ObservedObject var shelf: ShelfManager
+    @State private var isTargeted = false
+
+    var body: some View {
+        Button { shelf.airDrop(shelf.files) } label: {
+            VStack(spacing: 5) {
+                Image(systemName: "dot.radiowaves.left.and.right")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(isTargeted ? NotchletStyle.accent : .white.opacity(0.8))
+                    .scaleEffect(isTargeted ? 1.15 : 1)
+                Text("AirDrop")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            .frame(width: 64)
+            .frame(maxHeight: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isTargeted ? NotchletStyle.accent.opacity(0.18) : Color.white.opacity(0.04))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(isTargeted ? NotchletStyle.accent : Color.white.opacity(0.12),
+                                    lineWidth: isTargeted ? 2 : 1)
+                    )
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isTargeted)
+        .help(shelf.files.isEmpty ? "Dépose des fichiers ici pour les envoyer par AirDrop"
+                                  : "Envoyer l'étagère par AirDrop")
+        .onDrop(of: [.fileURL, .url], isTargeted: $isTargeted) { providers in
+            Task { @MainActor in
+                var urls: [URL] = []
+                for provider in providers {
+                    if let url = await Self.loadURL(from: provider) { urls.append(url) }
+                }
+                shelf.airDrop(urls)
+            }
+            return !providers.isEmpty
+        }
+    }
+
+    private static func loadURL(from provider: NSItemProvider) async -> URL? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
+        }
     }
 }
 

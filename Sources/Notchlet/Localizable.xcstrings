@@ -337,6 +337,22 @@
         }
       }
     },
+    "Afficher le presse-papiers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the clipboard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le presse-papiers"
+          }
+        }
+      }
+    },
     "Afficher les appels entrants": {
       "localizations": {
         "en": {
@@ -637,6 +653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Au repos"
+          }
+        }
+      }
+    },
+    "Aucun": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun"
           }
         }
       }
@@ -1169,6 +1201,38 @@
         }
       }
     },
+    "Copie du texte : il apparaîtra ici": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy some text: it will show up here"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copie du texte : il apparaîtra ici"
+          }
+        }
+      }
+    },
+    "Copier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier"
+          }
+        }
+      }
+    },
     "Copier l'image": {
       "localizations": {
         "en": {
@@ -1265,18 +1329,18 @@
         }
       }
     },
-    "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche.": {
+    "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche. Avec le presse-papiers, Notchlet garde en mémoire les cinq derniers textes copiés, jamais ceux qu'un gestionnaire de mots de passe marque comme secrets, et les oublie à la fermeture.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Two buttons at most: next to the notch, there's no room for a third. The calendar only appears while music plays, when an event is coming up."
+            "value": "Two buttons at most: next to the notch, there's no room for a third. The calendar only appears while music plays, when an event is coming up. With the clipboard, Notchlet remembers the last five texts you copied, never those a password manager marks as secret, and forgets them when it quits."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche."
+            "value": "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche. Avec le presse-papiers, Notchlet garde en mémoire les cinq derniers textes copiés, jamais ceux qu'un gestionnaire de mots de passe marque comme secrets, et les oublie à la fermeture."
           }
         }
       }
@@ -1533,6 +1597,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer le minuteur"
+          }
+        }
+      }
+    },
+    "Fermer le presse-papiers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the clipboard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer le presse-papiers"
+          }
+        }
+      }
+    },
+    "Fermer les nouveautés": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close what's new"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer les nouveautés"
           }
         }
       }
@@ -2321,6 +2417,22 @@
         }
       }
     },
+    "Nouveautés de la %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's new in %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés de la %@"
+          }
+        }
+      }
+    },
     "Nouvelle version de Notchlet": {
       "localizations": {
         "en": {
@@ -2705,6 +2817,22 @@
         }
       }
     },
+    "Presse-papiers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presse-papiers"
+          }
+        }
+      }
+    },
     "Prochains événements": {
       "localizations": {
         "en": {
@@ -2733,6 +2861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitter Notchlet"
+          }
+        }
+      }
+    },
+    "Raccourci clavier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard shortcut"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourci clavier"
           }
         }
       }
@@ -2941,6 +3085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retirer de l'étagère"
+          }
+        }
+      }
+    },
+    "Retirer de la liste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from the list"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer de la liste"
           }
         }
       }
@@ -3409,6 +3569,22 @@
         }
       }
     },
+    "Tout lire sur GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read it all on GitHub"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout lire sur GitHub"
+          }
+        }
+      }
+    },
     "Toute la journée": {
       "localizations": {
         "en": {
@@ -3709,6 +3885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Étagère"
+          }
+        }
+      }
+    },
+    "⌃⌥Espace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃⌥Space"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃⌥Espace"
           }
         }
       }

@@ -105,7 +105,9 @@ private struct MusicSideControl: View {
 /// Symbole de la sortie audio en cours.
 @MainActor
 enum AudioOutputSymbol {
-    static var current: String { symbol(deviceName: AudioOutput.deviceName) }
+    static var current: String { forced ?? symbol(deviceName: AudioOutput.deviceName) }
+    /// Les tests en images fixent le symbole : sinon l'image changerait avec la sortie de ce Mac.
+    static var forced: String?
 
     static func symbol(deviceName: String?) -> String {
         guard let name = deviceName?.lowercased() else { return "speaker.wave.2.fill" }

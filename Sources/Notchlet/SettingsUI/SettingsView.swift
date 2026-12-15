@@ -182,6 +182,7 @@ private struct GeneralPage: View {
     @AppStorage(SettingsKey.islandColorFollowsArtwork) private var colorFollowsArtwork = false
     @AppStorage(SettingsKey.expandOnHover) private var expandOnHover = true
     @AppStorage(SettingsKey.hoverDelay) private var hoverDelay = 0.2
+    @AppStorage(SettingsKey.islandShortcut) private var islandShortcut = IslandShortcut.none.rawValue
     @AppStorage(SettingsKey.hapticFeedback) private var hapticFeedback = true
     @AppStorage(SettingsKey.naturalMovement) private var naturalMovement = false
     @AppStorage(SettingsKey.swipeToOpen) private var swipeToOpen = true
@@ -269,6 +270,18 @@ private struct GeneralPage: View {
                 SettingsDivider()
                 SettingsSliderRow(title: "Délai de survol", value: $hoverDelay, range: 0...1, step: 0.1, format: seconds)
             }
+            SettingsDivider()
+            HStack {
+                Text("Raccourci clavier")
+                Spacer()
+                Picker("Raccourci clavier", selection: $islandShortcut) {
+                    ForEach(IslandShortcut.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
             SettingsDivider()
             SettingsToggleRow(title: "Retour haptique", isOn: $hapticFeedback)
             SettingsDivider()
@@ -603,7 +616,7 @@ private struct PageButtonsCard: View {
                 .disabled(!chosen.contains(kind) && chosen.count >= PageButtonKind.limit)
             }
         }
-        Text("Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche.")
+        Text("Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche. Avec le presse-papiers, Notchlet garde en mémoire les cinq derniers textes copiés, jamais ceux qu'un gestionnaire de mots de passe marque comme secrets, et les oublie à la fermeture.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -614,6 +627,7 @@ private struct PageButtonsCard: View {
         case .calendar: return "Calendrier"
         case .timer: return "Minuteur"
         case .shelf: return "Étagère"
+        case .clipboard: return "Presse-papiers"
         }
     }
 }

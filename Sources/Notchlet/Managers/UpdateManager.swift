@@ -100,6 +100,35 @@ final class UpdateManager: ObservableObject {
         return Download(url: url, sha256: hash)
     }
 
+    // MARK: - Nouveautés
+
+    /// Titres en gras des puces de la release : « - **L'île sort de l'encoche** : … ».
+    func releaseNotes(for version: String) async -> WhatsNew? {
+        guard let url = URL(string: "https://api.github.com/repos/sami-krm/Notchlet/releases/tags/v\(version)") else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        struct Notes: Decodable { let body: String?; let html_url: URL }
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let notes = try? JSONDecoder().decode(Notes.self, from: data),
+              notes.html_url.scheme == "https"
+        else { return nil }
+        let titles = Self.highlights(in: notes.body ?? "")
+        return titles.isEmpty ? nil : WhatsNew(version: version, titles: titles, page: notes.html_url)
+    }
+
+    nonisolated static func highlights(in body: String) -> [String] {
+        let titles = body.split(whereSeparator: \.isNewline).compactMap { line -> String? in
+            let line = line.trimmingCharacters(in: .whitespaces)
+            guard line.hasPrefix("- **") else { return nil }
+            let parts = line.dropFirst(4).components(separatedBy: "**")
+            guard parts.count >= 2 else { return nil }
+            let title = parts[0].trimmingCharacters(in: .whitespaces)
+            return title.isEmpty ? nil : title
+        }
+        return Array(titles.prefix(4))
+    }
+
     // MARK: - Installation
 
     /// L'app doit pouvoir être remplacée là où elle est : pas une copie lancée depuis Xcode,
@@ -191,4 +220,11 @@ final class UpdateManager: ObservableObject {
         }
         return false
     }
+}
+
+/// Nouveautés d'une version : les titres de ses points forts et la page de la release.
+struct WhatsNew: Equatable {
+    let version: String
+    let titles: [String]
+    let page: URL
 }

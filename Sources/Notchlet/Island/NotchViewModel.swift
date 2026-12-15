@@ -15,6 +15,21 @@ final class NotchViewModel: NSObject, ObservableObject {
     @Published var showsCalendar = false
     @Published var showsShelf = false
     @Published var showsTimer = false
+    @Published var showsClipboard = false
+    /// Nouveautés de la version qui vient d'être installée, affichées une fois.
+    @Published var whatsNew: WhatsNew?
+    @Published var showsWhatsNew = false
+    /// Revient à la page principale (musique ou repos).
+    func closePages() {
+        showsCalendar = false
+        showsShelf = false
+        showsTimer = false
+        showsClipboard = false
+        showsWhatsNew = false
+    }
+
+    /// Appelé quand les nouveautés sont prêtes : la fenêtre ouvre l'île pour les montrer.
+    var onWhatsNew: (() -> Void)?
 
     let calls = CallManager()
     let focus = FocusManager()
@@ -30,6 +45,7 @@ final class NotchViewModel: NSObject, ObservableObject {
     let timer = TimerManager()
     let updates = UpdateManager()
     let downloads = DownloadManager()
+    let clipboard = ClipboardManager()
 
     // Rayons de la forme (fermée / ouverte)
     let closedTopRadius: CGFloat = 6
@@ -155,6 +171,21 @@ final class NotchViewModel: NSObject, ObservableObject {
             self?.enqueue(UpdateActivity(version: version))
         }
         if UserDefaults.standard.bool(forKey: SettingsKey.updateCheckEnabled) { updates.check() }
+
+        // Premier lancement d'une version plus récente : on montre ses nouveautés. Une première
+        // installation n'a rien à comparer, elle ne montre rien.
+        let defaults = UserDefaults.standard
+        let current = updates.currentVersion
+        let last = defaults.string(forKey: SettingsKey.lastLaunchedVersion)
+        defaults.set(current, forKey: SettingsKey.lastLaunchedVersion)
+        // Comme la recherche de mise à jour : sans elle, Notchlet ne contacte pas GitHub.
+        guard let last, UpdateManager.isVersion(current, newerThan: last),
+              defaults.bool(forKey: SettingsKey.updateCheckEnabled) else { return }
+        Task {
+            guard let notes = await updates.releaseNotes(for: current) else { return }
+            whatsNew = notes
+            onWhatsNew?()
+        }
     }
 
     func startFiles() {

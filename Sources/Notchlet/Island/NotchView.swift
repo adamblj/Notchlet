@@ -27,6 +27,34 @@ struct NotchView: View {
 
     /// Le contenu de l'île ouverte sort de sous l'encoche : il part un peu remonté, réduit et
     /// flou, et arrive juste après la forme. À la fermeture, il s'efface vite, avant elle.
+    /// Une activité qui arrive (HUD, alerte, AirPods…) sort de l'encoche : l'île s'élargit avec
+    /// un léger rebond, puis le contenu apparaît en se mettant au point. Elle repart vite.
+    private var activitySpring: Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.72)
+    }
+
+    private var activityTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .modifier(active: EmergeFromNotch(progress: 0, scaleFrom: 0.7, anchor: .center),
+                                 identity: EmergeFromNotch(progress: 1, scaleFrom: 0.7, anchor: .center))
+                .animation(.spring(response: 0.35, dampingFraction: 0.8).delay(0.05)),
+            removal: .opacity.animation(.easeIn(duration: 0.1))
+        )
+    }
+
+    /// Changer de page dans l'île ouverte (musique, calendrier, étagère…) : l'ancienne s'efface
+    /// pendant que la nouvelle se met au point, sans déplacer l'île.
+    private var pageTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .modifier(active: EmergeFromNotch(progress: 0, scaleFrom: 0.96, offset: 0),
+                                 identity: EmergeFromNotch(progress: 1, scaleFrom: 0.96, offset: 0))
+                .animation(.spring(response: 0.35, dampingFraction: 0.85).delay(0.04)),
+            removal: .opacity.animation(.easeIn(duration: 0.08))
+        )
+    }
+
     private var openContentTransition: AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
@@ -82,12 +110,14 @@ struct NotchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(.white)
         .animation(spring, value: media.track)
-        .animation(spring, value: vm.displayed?.id)
+        .animation(activitySpring, value: vm.displayed?.id)
         .animation(spring, value: vm.geometry)
         .animation(spring, value: vm.showsVolumeControl)
         .animation(spring, value: vm.showsCalendarPage)
         .animation(spring, value: vm.showsShelf)
         .animation(spring, value: vm.showsTimer)
+        .animation(spring, value: vm.showsClipboard)
+        .animation(spring, value: vm.showsWhatsNew)
         .animation(spring, value: timer.isActive)
         .animation(spring, value: downloads.current != nil)
     }
@@ -106,6 +136,8 @@ struct NotchView: View {
                     footer.frame(height: vm.closedFooterHeight)
                 }
             }
+            .id(activity.id)
+            .transition(activityTransition)
         } else {
             Color.clear
         }
@@ -115,9 +147,12 @@ struct NotchView: View {
 
     private var openContent: some View {
         Group {
-            if calls.incoming != nil || (calls.callStart != nil && !vm.showsShelf && !vm.showsCalendar && !vm.showsTimer) {
+            if openPageID == "call" {
                 CallOpenView(calls: calls, horizontalPadding: 18 + vm.openTopRadius,
                              topPadding: vm.geometry.notchSize.height + 6)
+            } else if vm.showsWhatsNew, let whatsNew = vm.whatsNew {
+                WhatsNewOpenView(whatsNew: whatsNew, horizontalPadding: 18 + vm.openTopRadius,
+                                 topPadding: vm.geometry.notchSize.height + 6) { vm.showsWhatsNew = false }
             } else if vm.showsShelf {
                 ShelfOpenView(
                     shelf: shelf,
@@ -127,6 +162,9 @@ struct NotchView: View {
             } else if vm.showsTimer {
                 TimerOpenView(timer: timer, horizontalPadding: 18 + vm.openTopRadius,
                               topPadding: vm.geometry.notchSize.height + 6)
+            } else if vm.showsClipboard {
+                ClipboardOpenView(clipboard: vm.clipboard, horizontalPadding: 18 + vm.openTopRadius,
+                                  topPadding: vm.geometry.notchSize.height + 6)
             } else if vm.showsCalendarPage {
                 CalendarOpenView(
                     events: calendar.events,
@@ -141,9 +179,11 @@ struct NotchView: View {
                 MusicOpenView(vm: vm, media: media)
             }
         }
+        .id(openPageID)
+        .transition(pageTransition)
         // Le calendrier, l'étagère et le minuteur prennent toute la place : la météo passe à gauche de l'encoche.
         .overlay(alignment: .topLeading) {
-            if let report = weather.report, vm.showsShelf || vm.showsTimer || vm.showsCalendarPage {
+            if let report = weather.report, openPageID != "music", openPageID != "idle", openPageID != "call" {
                 weatherButton(report)
                     .frame(height: vm.geometry.notchSize.height)
                     .padding(.leading, vm.openTopRadius + 14)
@@ -172,6 +212,18 @@ struct NotchView: View {
         }
     }
 
+    /// La page affichée, dans le même ordre que `openContent` : en changer joue `pageTransition`.
+    private var openPageID: String {
+        let otherPage = vm.showsShelf || vm.showsCalendar || vm.showsTimer || vm.showsClipboard || vm.showsWhatsNew
+        if calls.incoming != nil || (calls.callStart != nil && !otherPage) { return "call" }
+        if vm.showsWhatsNew, vm.whatsNew != nil { return "whatsNew" }
+        if vm.showsShelf { return "shelf" }
+        if vm.showsTimer { return "timer" }
+        if vm.showsClipboard { return "clipboard" }
+        if vm.showsCalendarPage { return "calendar" }
+        return media.track == nil ? "idle" : "music"
+    }
+
     private struct PageButton: Identifiable {
         let id: String
         let symbol: String
@@ -187,25 +239,36 @@ struct NotchView: View {
         if chosen.contains(.calendar), media.track != nil, !calendar.events.isEmpty {
             buttons.append(PageButton(id: "calendar", symbol: vm.showsCalendar ? "music.note" : "calendar",
                                       label: vm.showsCalendar ? "Afficher la musique" : "Afficher le calendrier") {
-                vm.showsCalendar.toggle()
-                vm.showsShelf = false
-                vm.showsTimer = false
+                let wasShown = vm.showsCalendar
+                vm.closePages()
+                vm.showsCalendar = !wasShown
             })
         }
         if chosen.contains(.timer) {
             buttons.append(PageButton(id: "timer", symbol: "timer",
                                       label: vm.showsTimer ? "Fermer le minuteur" : "Afficher le minuteur",
                                       isActive: vm.showsTimer) {
-                vm.showsTimer.toggle()
-                vm.showsShelf = false
+                let wasShown = vm.showsTimer
+                vm.closePages()
+                vm.showsTimer = !wasShown
             })
         }
         if chosen.contains(.shelf), shelfEnabled {
             buttons.append(PageButton(id: "shelf", symbol: "tray.full.fill",
                                       label: vm.showsShelf ? "Fermer l'étagère" : "Afficher l'étagère",
                                       isActive: vm.showsShelf) {
-                vm.showsShelf.toggle()
-                vm.showsTimer = false
+                let wasShown = vm.showsShelf
+                vm.closePages()
+                vm.showsShelf = !wasShown
+            })
+        }
+        if chosen.contains(.clipboard) {
+            buttons.append(PageButton(id: "clipboard", symbol: "doc.on.clipboard",
+                                      label: vm.showsClipboard ? "Fermer le presse-papiers" : "Afficher le presse-papiers",
+                                      isActive: vm.showsClipboard) {
+                let wasShown = vm.showsClipboard
+                vm.closePages()
+                vm.showsClipboard = !wasShown
             })
         }
         return buttons
@@ -400,11 +463,14 @@ extension View {
 /// État intermédiaire du contenu qui sort de l'encoche : à 0, il est caché sous elle.
 private struct EmergeFromNotch: ViewModifier {
     let progress: CGFloat
+    var scaleFrom: CGFloat = 0.86
+    var offset: CGFloat = -10
+    var anchor: UnitPoint = .top
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(0.86 + 0.14 * progress, anchor: .top)
-            .offset(y: -10 * (1 - progress))
+            .scaleEffect(scaleFrom + (1 - scaleFrom) * progress, anchor: anchor)
+            .offset(y: offset * (1 - progress))
             .blur(radius: 6 * (1 - progress))
             .opacity(progress)
     }

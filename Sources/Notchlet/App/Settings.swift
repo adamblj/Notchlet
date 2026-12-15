@@ -83,6 +83,9 @@ enum SettingsKey {
 
     /// Écran de bienvenue déjà vu : il ne s'affiche qu'au premier lancement.
     static let welcomeShown = "welcomeShown"
+    static let islandShortcut = "islandShortcut"
+    /// Dernière version lancée : une version plus récente affiche ses nouveautés une fois.
+    static let lastLaunchedVersion = "lastLaunchedVersion"
 
     // Calendrier. Désactivé par défaut : l'activer déclenche la demande de permission Calendrier.
     static let calendarEnabled = "calendarEnabled"
@@ -158,6 +161,7 @@ enum SettingsKey {
         bluetoothAlertsEnabled: false,
         bluetoothAlertDuration: 4.0,
         welcomeShown: false,
+        islandShortcut: IslandShortcut.none.rawValue,
         calendarEnabled: false,
         calendarReminderEnabled: true,
         calendarReminderLead: 10.0,
@@ -173,10 +177,26 @@ enum SettingsKey {
     ]
 }
 
-/// Ce que l'île affiche quand aucune activité brève n'est en cours.
+/// Raccourci clavier qui ouvre ou ferme l'île. Quelques combinaisons au choix plutôt qu'un
+/// enregistreur de touches : elles évitent les raccourcis courants de macOS et des apps.
+enum IslandShortcut: String, CaseIterable, Identifiable {
+    case none, controlOptionN, optionCommandN, controlOptionSpace
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .none: return String(localized: "Aucun")
+        case .controlOptionN: return "⌃⌥N"
+        case .optionCommandN: return "⌥⌘N"
+        case .controlOptionSpace: return String(localized: "⌃⌥Espace")
+        }
+    }
+}
+
 /// Bouton de page de l'île ouverte. À côté de l'encoche, la place ne suffit que pour deux.
 enum PageButtonKind: String, CaseIterable, Identifiable {
-    case calendar, timer, shelf
+    case calendar, timer, shelf, clipboard
 
     static let limit = 2
     static let defaultValue = "calendar,shelf"

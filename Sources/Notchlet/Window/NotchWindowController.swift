@@ -27,6 +27,9 @@ final class NotchWindowController: NSObject {
     private var scrollMonitors: [Any] = []
     /// Jusqu'à cette date, l'île reste ouverte même sans la souris (aperçu rapide).
     private var peekEnd = Date.distantPast
+    private let hotKey = HotKeyManager()
+    /// Ouverte au clavier : l'île attend que la souris passe dessus, ou le raccourci, pour se fermer.
+    private var openedByShortcut = false
     /// Dernier état connu du presse-papiers de glissement, pour repérer un nouveau glissement.
     private var lastDragChange = 0
     /// Redimensionnement à la souris en cours (⌥ + glisser).
@@ -93,8 +96,15 @@ final class NotchWindowController: NSObject {
         viewModel.startWeatherAndAudio()
         viewModel.startFocus()
         viewModel.startTimer()
+        viewModel.onWhatsNew = { [weak self] in
+            guard let self, self.viewModel.state == .closed else { return }
+            self.peekEnd = Date().addingTimeInterval(10)
+            self.setState(.open)
+            self.viewModel.showsWhatsNew = true
+        }
         viewModel.startUpdates()
         viewModel.startFiles()
+        viewModel.clipboard.start()
         // Un menu ouvert depuis l'île (Partager…) sort de sa zone : l'île l'attend avant de se fermer.
         NotificationCenter.default.addObserver(self, selector: #selector(menuBegan),
                                                name: NSMenu.didBeginTrackingNotification, object: nil)
@@ -107,6 +117,20 @@ final class NotchWindowController: NSObject {
             self?.setState(.open)
         }
         viewModel.media.onTrackChanged = { [weak self] in self?.showQuickPeek() }
+        hotKey.onPress = { [weak self] in self?.toggleFromShortcut() }
+    }
+
+    private func toggleFromShortcut() {
+        guard panel.isOnActiveSpace else { return }
+        if viewModel.state == .open {
+            openedByShortcut = false
+            peekEnd = .distantPast
+            setState(.closed)
+        } else {
+            openedByShortcut = true
+            peekEnd = .distantFuture
+            setState(.open)
+        }
     }
 
     var hud: HUDManager { viewModel.hud }
@@ -123,6 +147,7 @@ final class NotchWindowController: NSObject {
             behavior.insert(.fullScreenAuxiliary)
         }
         panel.collectionBehavior = behavior
+        hotKey.apply(IslandShortcut(rawValue: UserDefaults.standard.string(forKey: SettingsKey.islandShortcut) ?? "") ?? .none)
         reposition()
     }
 
@@ -209,6 +234,11 @@ final class NotchWindowController: NSObject {
             }
 
         case .open:
+            // Ouverte au clavier puis survolée : elle se referme ensuite comme au survol.
+            if openedByShortcut && isInZone {
+                openedByShortcut = false
+                peekEnd = .distantPast
+            }
             if !isInZone && Date() >= peekEnd && !isMenuOpen { setState(.closed) }
         }
         // Fermée et souris loin : plus rien à suivre avant le prochain mouvement.
@@ -247,6 +277,7 @@ final class NotchWindowController: NSObject {
         else { return }
         lastDragChange = board.changeCount
         setState(.open)
+        viewModel.closePages()
         viewModel.showsShelf = true
     }
 
@@ -305,9 +336,8 @@ final class NotchWindowController: NSObject {
             viewModel.media.refreshPlaybackModes()
         } else {
             viewModel.showsVolumeControl = false
-            viewModel.showsCalendar = false
-            viewModel.showsShelf = false
-            viewModel.showsTimer = false
+            viewModel.closePages()
+            openedByShortcut = false
         }
     }
 

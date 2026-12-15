@@ -23,7 +23,17 @@ sealed class MediaService
     string? trackKey;
     bool hasLoadedOnce;
 
-    public MediaService(Dispatcher dispatcher) => this.dispatcher = dispatcher;
+    // Entre deux vidéos, le navigateur n'a plus de titre un instant : on garde le morceau
+    // affiché 3 secondes avant de conclure qu'il n'y a plus de musique.
+    static readonly TimeSpan TrackGrace = TimeSpan.FromSeconds(3);
+    readonly DispatcherTimer graceTimer = new() { Interval = TrackGrace };
+    DateTime? missingSince;
+
+    public MediaService(Dispatcher dispatcher)
+    {
+        this.dispatcher = dispatcher;
+        graceTimer.Tick += (_, _) => { graceTimer.Stop(); _ = RefreshTrackAsync(); };
+    }
 
     public TrackInfo? Track { get; private set; }
     public PlaybackProgress? Progress { get; private set; }
@@ -104,6 +114,14 @@ sealed class MediaService
         }
         // Un chargement plus récent a été lancé (nouveau morceau, autre session) : celui-ci est périmé.
         if (!latestRefresh.IsCurrent(ticket)) return;
+
+        if (track is null && Track is not null)
+        {
+            missingSince ??= DateTime.Now;
+            if (DateTime.Now - missingSince < TrackGrace) { graceTimer.Start(); return; }
+        }
+        missingSince = null;
+        graceTimer.Stop();
 
         var key = track is null ? null : $"{track.SourceAppId}\n{track.Title}\n{track.Artist}";
         var isNewTrack = key is not null && key != trackKey;

@@ -11,9 +11,6 @@
             <TextBlock x:Name="TimeText" FontSize="44" FontWeight="Light" />
             <TextBlock x:Name="DateText" FontSize="13" Foreground="#A0FFFFFF" />
         </StackPanel>
-        <StackPanel x:Name="BatteryPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,3">
-            <TextBlock x:Name="BatteryText" FontSize="12" Foreground="#A0FFFFFF" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <ContentControl x:Name="BatteryHost" VerticalAlignment="Center" />
-        </StackPanel>
+        <ContentControl x:Name="BatteryHost" Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,3" />
     </Grid>
 </UserControl>

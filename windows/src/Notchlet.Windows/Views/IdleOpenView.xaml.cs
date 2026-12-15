@@ -13,7 +13,7 @@ public partial class IdleOpenView : UserControl
 
     readonly BatteryService battery;
     readonly Func<AppSettings> settings;
-    readonly BatteryIcon batteryIcon = new(12);
+    readonly BatteryIcon batteryIcon = new(15);
     readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromSeconds(1) };
 
     internal IdleOpenView(BatteryService battery, Func<AppSettings> settings)
@@ -50,11 +50,10 @@ public partial class IdleOpenView : UserControl
     {
         if (battery.Level is not int level)
         {
-            BatteryPanel.Visibility = Visibility.Collapsed;
+            BatteryHost.Visibility = Visibility.Collapsed;
             return;
         }
-        BatteryPanel.Visibility = Visibility.Visible;
-        BatteryText.Text = $"{level} %";
+        BatteryHost.Visibility = Visibility.Visible;
         batteryIcon.LowThreshold = settings().LowBatteryThreshold;
         batteryIcon.Set(level, battery.IsCharging);
     }

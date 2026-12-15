@@ -19,7 +19,8 @@ sealed class BatteryAlertActivity : IActivity, IClosedContent
         };
         Id = isCharging ? "battery.charging" : "battery.low";
 
-        var icon = new BatteryIcon(13);
+        // Le pourcentage s'affiche à droite, en couleur : la pile reste sans chiffre.
+        var icon = new BatteryIcon(13, showsPercentage: false);
         icon.Set(level, isCharging);
         Left = icon;
         Right = new TextBlock

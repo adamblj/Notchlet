@@ -4,22 +4,27 @@ using System.Windows.Media;
 
 namespace Notchlet.Windows.Views;
 
-/// Pile dessinée : remplie selon le niveau, verte en charge, rouge quand elle est faible.
+/// Pile façon iPhone, comme sur Mac : remplie selon le niveau, verte en charge, rouge quand elle
+/// est faible, avec le chiffre dedans (foncé sur la partie remplie, blanc sur le reste).
 sealed class BatteryIcon : FrameworkElement
 {
-    public static readonly Brush Green = Frozen(Color.FromRgb(0x34, 0xC7, 0x59));
-    public static readonly Brush Red = Frozen(Color.FromRgb(0xFF, 0x3B, 0x30));
-    static readonly Brush Outline = Frozen(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
+    public static readonly Brush Green = Frozen(Color.FromRgb(0x33, 0xD6, 0x66));
+    public static readonly Brush Red = Frozen(Color.FromRgb(0xFF, 0x45, 0x3B));
+    static readonly Brush Track = Frozen(Color.FromArgb(0x52, 0xFF, 0xFF, 0xFF));
+    static readonly Brush DarkLabel = Frozen(Color.FromArgb(0xD1, 0x00, 0x00, 0x00));
 
     int level = 100;
     bool isCharging;
 
-    public BatteryIcon(double height = 12)
+    public BatteryIcon(double height = 13, bool showsPercentage = true)
     {
         Height = height;
-        Width = height * 2.2;
+        // Corps 2,05 × h, espace 0,1 × h, bouton 0,13 × h : mêmes proportions que sur Mac.
+        Width = height * 2.28;
+        ShowsPercentage = showsPercentage;
     }
 
+    public bool ShowsPercentage { get; }
     public int LowThreshold { get; set; } = 20;
 
     public void Set(int level, bool isCharging)
@@ -39,24 +44,47 @@ sealed class BatteryIcon : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         var h = Height;
-        var bodyWidth = Width - h * 0.15;
-        var radius = h * 0.28;
-        var body = new Rect(0.5, 0.5, bodyWidth - 1, h - 1);
-        dc.DrawRoundedRectangle(null, new Pen(Outline, 1), body, radius, radius);
-        // Petit bouton à droite de la pile.
-        dc.DrawRoundedRectangle(Outline, null, new Rect(bodyWidth + h * 0.05, h * 0.32, h * 0.12, h * 0.36), 1, 1);
+        var bodyWidth = h * 2.05;
+        var radius = h * 0.34;
+        var body = new RectangleGeometry(new Rect(0, 0, bodyWidth, h), radius, radius);
+        var filled = new Rect(0, 0, bodyWidth * level / 100.0, h);
 
-        var fill = isCharging ? Green : level <= LowThreshold ? Red : Brushes.White;
-        var inner = new Rect(2, 2, Math.Max((bodyWidth - 4) * level / 100.0, 1), h - 4);
-        dc.DrawRoundedRectangle(fill, null, inner, radius * 0.6, radius * 0.6);
-
-        if (isCharging)
+        dc.PushClip(body);
+        dc.DrawRectangle(Track, null, body.Rect);
+        dc.DrawRectangle(isCharging ? Green : level <= LowThreshold ? Red : Brushes.White, null, filled);
+        if (ShowsPercentage)
         {
-            var bolt = new FormattedText("", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                new Typeface((FontFamily)Application.Current.FindResource("IconFont"), FontStyles.Normal,
-                    FontWeights.Normal, FontStretches.Normal),
-                h * 0.75, Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-            dc.DrawText(bolt, new Point((bodyWidth - bolt.Width) / 2, (h - bolt.Height) / 2));
+            DrawLabel(dc, Brushes.White, bodyWidth);
+            dc.PushClip(new RectangleGeometry(filled));
+            DrawLabel(dc, DarkLabel, bodyWidth);
+            dc.Pop();
         }
+        dc.Pop();
+
+        // Petit bouton à droite de la pile.
+        dc.DrawRoundedRectangle(Track, null,
+            new Rect(bodyWidth + h * 0.1, h * 0.32, h * 0.13, h * 0.36), h * 0.1, h * 0.1);
+    }
+
+    /// Le niveau, suivi d'un éclair en charge, centré dans le corps de la pile.
+    void DrawLabel(DrawingContext dc, Brush brush, double bodyWidth)
+    {
+        var h = Height;
+        var dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var digits = new FormattedText(level.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight, new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal,
+                FontWeights.Bold, FontStretches.Normal), h * 0.74, brush, dip);
+        FormattedText? bolt = null;
+        if (isCharging)
+            bolt = new FormattedText("", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                new Typeface((FontFamily)Application.Current.FindResource("IconFont"), FontStyles.Normal,
+                    FontWeights.Normal, FontStretches.Normal), h * 0.56, brush, dip);
+
+        var gap = h * 0.06;
+        var width = digits.Width + (bolt is null ? 0 : gap + bolt.Width);
+        var x = (bodyWidth - width) / 2;
+        dc.DrawText(digits, new Point(x, (h - digits.Height) / 2));
+        if (bolt is not null)
+            dc.DrawText(bolt, new Point(x + digits.Width + gap, (h - bolt.Height) / 2));
     }
 }

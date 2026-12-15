@@ -24,8 +24,10 @@ enum SettingsKey {
     /// Mode Duo : deux activités de fond se partagent l'île fermée.
     static let duoEnabled = "duoEnabled"
 
+    /// Boutons de page affichés à côté de l'encoche, île ouverte (voir `PageButtonKind`).
+    static let pageButtons = "pageButtons"
+
     // Minuteur
-    static let timerEnabled = "timerEnabled"
     static let timerSoundEnabled = "timerSoundEnabled"
 
     // Mises à jour
@@ -121,7 +123,7 @@ enum SettingsKey {
         idleActivity: IdleActivity.music.rawValue,
         transparentWhenClosed: false,
         duoEnabled: true,
-        timerEnabled: true,
+        pageButtons: PageButtonKind.defaultValue,
         timerSoundEnabled: true,
         updateCheckEnabled: true,
         shelfScreenshots: false,
@@ -172,6 +174,27 @@ enum SettingsKey {
 }
 
 /// Ce que l'île affiche quand aucune activité brève n'est en cours.
+/// Bouton de page de l'île ouverte. À côté de l'encoche, la place ne suffit que pour deux.
+enum PageButtonKind: String, CaseIterable, Identifiable {
+    case calendar, timer, shelf
+
+    static let limit = 2
+    static let defaultValue = "calendar,shelf"
+
+    var id: String { rawValue }
+
+    /// Boutons choisis, dans l'ordre d'affichage, deux au plus. Le réglage est enregistré
+    /// sous forme de texte : « calendar,shelf ».
+    static func chosen(in value: String) -> [PageButtonKind] {
+        let names = value.split(separator: ",").map(String.init)
+        return Array(allCases.filter { names.contains($0.rawValue) }.prefix(limit))
+    }
+
+    static func value(for kinds: [PageButtonKind]) -> String {
+        allCases.filter(kinds.contains).map(\.rawValue).joined(separator: ",")
+    }
+}
+
 enum IdleActivity: String, CaseIterable, Identifiable {
     case none, music, calendar
 

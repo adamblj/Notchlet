@@ -62,7 +62,6 @@ APP = {
     "Batterie %lld %%": "Battery %lld%%",
     "Batterie %lld %%, en charge": "Battery %lld%%, charging",
     "Blanc": "White",
-    "Bouton du minuteur dans l'île ouverte": "Timer button in the open island",
     "Bouton à gauche des commandes": "Button left of the controls",
     "Brouillard": "Fog",
     "Bruine": "Drizzle",
@@ -122,13 +121,13 @@ APP = {
         "Brightness relies on a private Apple API. If it stops working, macOS takes these keys back.",
     "La progression des fichiers téléchargés par Safari ou Chrome dans le dossier Téléchargements s'affiche dans l'île fermée, puis le nom du fichier à la fin. Notchlet lit seulement la progression annoncée par le navigateur, pas le contenu des fichiers.":
         "The progress of files downloaded by Safari or Chrome to the Downloads folder shows in the closed island, then the file name when done. Notchlet only reads the progress announced by the browser, not the content of the files.",
-    "La taille avec une activité s'ajoute à celle au repos quand la musique, le HUD ou une alerte élargit l'île fermée. Une valeur négative rogne l'île. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là.":
-        "The size with an activity adds to the idle size when music, the HUD or an alert widens the closed island. A negative value trims the island. You can also adjust it with the mouse: hold ⌥ (Option) and drag an edge of the island, on the sides for the width, down or up for the height. The setting changed depends on the state of the island at that moment.",
+    "Au milieu du curseur, l'île garde sa taille par défaut. Le réglage avec la musique s'applique aussi au HUD et aux alertes, qui ont chacun leur propre largeur. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là.":
+        "In the middle of the slider, the island keeps its default size. The music setting also applies to the HUD and alerts, which each have their own width. You can also adjust with the mouse: hold ⌥ (Option) and drag an edge of the island, on the sides for the width, down or up for the height. The setting changed depends on the island's state at that moment.",
     "Lance Spotify ou Musique": "Open Spotify or Music",
     "Lancer à l'ouverture de session": "Launch at login",
     "Largeur": "Width",
-    "Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo.":
-        "The ⏲ button in the open island shows ready-made durations and a custom duration. During the countdown, the time left shows in the closed island, next to the music in Duo mode.",
+    "Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo. Pour afficher ce bouton, choisis-le dans Général > Boutons de l'île ouverte.":
+        "The ⏲ button in the open island shows ready-made durations and a custom one. During the countdown, the time left shows in the closed island, next to the music in Duo mode. To show this button, choose it in General > Open Island Buttons.",
     "Le haut de l'île reste noir autour de l'encoche. « Verre » laisse deviner ce qu'il y a derrière l'île ; « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si « Réduire les animations » est activé dans Réglages Système > Accessibilité.":
         "The top of the island stays black around the notch. “Glass” lets you see what is behind the island; “Rainbow” spins a rainbow around the edge, still if “Reduce motion” is on in System Settings > Accessibility.",
     "Lecture en cours": "Now Playing",
@@ -213,7 +212,11 @@ APP = {
     "Suivre le son réel du Mac": "Follow the Mac's actual sound",
     "Ta position, arrondie à environ 1 km, est envoyée au service gratuit Open-Meteo toutes les 30 minutes. La météo s'affiche dans l'île ouverte quand aucune musique ne joue.":
         "Your location, rounded to about 1 km, is sent to the free Open-Meteo service every 30 minutes. The weather shows in the open island when no music is playing.",
-    "Taille avec une activité": "Size with an activity",
+    "Taille avec la musique": "Size with music",
+    "Par défaut : %.0f × %.0f pt": "Default: %.0f × %.0f pt",
+    "Rétablir": "Reset",
+    "Boutons de l'île ouverte": "Open Island Buttons",
+    "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche.": "Two buttons at most: next to the notch, there's no room for a third. The calendar only appears while music plays, when an event is coming up.",
     "Taille de l'encoche au repos": "Idle notch size",
     "Taille de l'île ouverte": "Open island size",
     "Terminé": "Done",

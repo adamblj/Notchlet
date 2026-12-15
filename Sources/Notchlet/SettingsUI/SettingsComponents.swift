@@ -116,12 +116,24 @@ struct SettingsSliderRow: View {
                     .padding(.vertical, 3)
                     .background(Capsule().fill(Color.white.opacity(0.08)))
             }
-            Slider(value: $value, in: range, step: step)
+            slider
                 .tint(NotchletStyle.accent)
                 .labelsHidden()
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+
+    /// Avec un pas, macOS dessine une graduation par valeur : au-delà de 20 valeurs, elles
+    /// deviennent illisibles. Le curseur glisse alors librement, et la valeur est arrondie au pas.
+    @ViewBuilder private var slider: some View {
+        if (range.upperBound - range.lowerBound) / step > 20 {
+            Slider(value: Binding(get: { value },
+                                  set: { value = ($0 / step).rounded() * step }),
+                   in: range)
+        } else {
+            Slider(value: $value, in: range, step: step)
+        }
     }
 }
 

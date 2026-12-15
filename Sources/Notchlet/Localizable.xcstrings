@@ -609,6 +609,22 @@
         }
       }
     },
+    "Au milieu du curseur, l'île garde sa taille par défaut. Le réglage avec la musique s'applique aussi au HUD et aux alertes, qui ont chacun leur propre largeur. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the middle of the slider, the island keeps its default size. The music setting also applies to the HUD and alerts, which each have their own width. You can also adjust with the mouse: hold ⌥ (Option) and drag an edge of the island, on the sides for the width, down or up for the height. The setting changed depends on the island's state at that moment."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au milieu du curseur, l'île garde sa taille par défaut. Le réglage avec la musique s'applique aussi au HUD et aux alertes, qui ont chacun leur propre largeur. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là."
+          }
+        }
+      }
+    },
     "Au repos": {
       "localizations": {
         "en": {
@@ -833,22 +849,6 @@
         }
       }
     },
-    "Bouton du minuteur dans l'île ouverte": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timer button in the open island"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bouton du minuteur dans l'île ouverte"
-          }
-        }
-      }
-    },
     "Bouton à gauche des commandes": {
       "localizations": {
         "en": {
@@ -861,6 +861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bouton à gauche des commandes"
+          }
+        }
+      }
+    },
+    "Boutons de l'île ouverte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Island Buttons"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boutons de l'île ouverte"
           }
         }
       }
@@ -1245,6 +1261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Demain"
+          }
+        }
+      }
+    },
+    "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two buttons at most: next to the notch, there's no room for a third. The calendar only appears while music plays, when an event is coming up."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche."
           }
         }
       }
@@ -1761,22 +1793,6 @@
         }
       }
     },
-    "La taille avec une activité s'ajoute à celle au repos quand la musique, le HUD ou une alerte élargit l'île fermée. Une valeur négative rogne l'île. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The size with an activity adds to the idle size when music, the HUD or an alert widens the closed island. A negative value trims the island. You can also adjust it with the mouse: hold ⌥ (Option) and drag an edge of the island, on the sides for the width, down or up for the height. The setting changed depends on the state of the island at that moment."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La taille avec une activité s'ajoute à celle au repos quand la musique, le HUD ou une alerte élargit l'île fermée. Une valeur négative rogne l'île. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là."
-          }
-        }
-      }
-    },
     "Lance Spotify ou Musique": {
       "localizations": {
         "en": {
@@ -1825,18 +1841,18 @@
         }
       }
     },
-    "Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo.": {
+    "Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo. Pour afficher ce bouton, choisis-le dans Général > Boutons de l'île ouverte.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The ⏲ button in the open island shows ready-made durations and a custom duration. During the countdown, the time left shows in the closed island, next to the music in Duo mode."
+            "value": "The ⏲ button in the open island shows ready-made durations and a custom one. During the countdown, the time left shows in the closed island, next to the music in Duo mode. To show this button, choose it in General > Open Island Buttons."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo."
+            "value": "Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo. Pour afficher ce bouton, choisis-le dans Général > Boutons de l'île ouverte."
           }
         }
       }
@@ -2481,6 +2497,22 @@
         }
       }
     },
+    "Par défaut : %.0f × %.0f pt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default: %.0f × %.0f pt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par défaut : %.0f × %.0f pt"
+          }
+        }
+      }
+    },
     "Partiellement nuageux": {
       "localizations": {
         "en": {
@@ -2993,6 +3025,22 @@
         }
       }
     },
+    "Rétablir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablir"
+          }
+        }
+      }
+    },
     "Sans titre": {
       "localizations": {
         "en": {
@@ -3233,18 +3281,18 @@
         }
       }
     },
-    "Taille avec une activité": {
+    "Taille avec la musique": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Size with an activity"
+            "value": "Size with music"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taille avec une activité"
+            "value": "Taille avec la musique"
           }
         }
       }

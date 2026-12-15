@@ -14,7 +14,8 @@ struct NotchGeometry: Equatable {
         return geometry
     }
 
-    private static func detected(on screen: NSScreen) -> NotchGeometry {
+    /// Encoche telle que macOS la décrit, sans le réglage de taille.
+    static func detected(on screen: NSScreen) -> NotchGeometry {
         // Sur les MacBook à encoche, safeAreaInsets.top > 0 et les zones
         // auxiliaires gauche/droite encadrent l'encoche.
         if screen.safeAreaInsets.top > 0,

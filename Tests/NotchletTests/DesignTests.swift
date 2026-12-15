@@ -103,4 +103,13 @@ final class DesignTests: XCTestCase {
         XCTAssertEqual(IslandColor.hex(IslandColor.color(hex: "pas une couleur")), IslandColor.defaultHex)
         XCTAssertEqual(IslandStyle.allCases.filter(\.usesColor), [.solid, .neon])
     }
+
+    func testAtMostTwoPageButtons() {
+        XCTAssertEqual(PageButtonKind.chosen(in: PageButtonKind.defaultValue), [.calendar, .shelf])
+        // L'ordre d'affichage ne dépend pas de l'ordre enregistré, et un troisième est ignoré.
+        XCTAssertEqual(PageButtonKind.chosen(in: "shelf,timer"), [.timer, .shelf])
+        XCTAssertEqual(PageButtonKind.chosen(in: "shelf,timer,calendar"), [.calendar, .timer])
+        XCTAssertEqual(PageButtonKind.chosen(in: ""), [])
+        XCTAssertEqual(PageButtonKind.value(for: [.shelf, .calendar]), "calendar,shelf")
+    }
 }

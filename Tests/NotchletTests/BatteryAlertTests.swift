@@ -41,6 +41,11 @@ final class BatteryAlertTests: XCTestCase {
     }
 
     func testWingFollowsDisplayedActivity() {
+        // Sans le réglage de l'utilisateur, l'aile est exactement celle de l'activité.
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: SettingsKey.activeWidthOffset)
+        defer { defaults.set(saved, forKey: SettingsKey.activeWidthOffset) }
+        defaults.set(0.0, forKey: SettingsKey.activeWidthOffset)
         let vm = NotchViewModel(geometry: NotchGeometry(notchSize: CGSize(width: 200, height: 32), hasNotch: true))
         let emptyWidth = vm.closedSize.width
         vm.enqueue(BatteryAlertActivity(alert: .low(level: 10)))

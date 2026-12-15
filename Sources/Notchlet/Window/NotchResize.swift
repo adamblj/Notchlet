@@ -27,20 +27,21 @@ struct NotchResize {
             }
         }
 
-        /// Limites communes aux curseurs des réglages. L'île ouverte doit tenir dans la
-        /// fenêtre transparente (680 × 280 points).
+        /// Limites communes aux curseurs des réglages, symétriques : la taille par défaut est
+        /// au milieu du curseur. L'île ouverte doit tenir dans la fenêtre transparente
+        /// (680 × 280 points).
         var widthRange: ClosedRange<Double> {
             switch self {
             case .idle: return -30...30
-            case .active: return -60...30
-            case .open: return -60...100
+            case .active: return -40...40
+            case .open: return -80...80
             }
         }
 
         var heightRange: ClosedRange<Double> {
             switch self {
             case .idle, .active: return -10...10
-            case .open: return -30...60
+            case .open: return -40...40
             }
         }
     }

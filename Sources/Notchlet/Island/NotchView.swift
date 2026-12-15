@@ -10,7 +10,7 @@ struct NotchView: View {
     @ObservedObject var calls: CallManager
     @ObservedObject var timer: TimerManager
     @ObservedObject var downloads: DownloadManager
-    @AppStorage(SettingsKey.timerEnabled) private var timerEnabled = true
+    @AppStorage(SettingsKey.pageButtons) private var pageButtonsValue = PageButtonKind.defaultValue
     @AppStorage(SettingsKey.shelfEnabled) private var shelfEnabled = true
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
     @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
@@ -129,7 +129,7 @@ struct NotchView: View {
                 MusicOpenView(vm: vm, media: media)
             }
         }
-        // Le calendrier et l'étagère prennent toute la place : la météo passe à gauche de l'encoche.
+        // Le calendrier, l'étagère et le minuteur prennent toute la place : la météo passe à gauche de l'encoche.
         .overlay(alignment: .topLeading) {
             if let report = weather.report, vm.showsShelf || vm.showsTimer || vm.showsCalendarPage {
                 weatherButton(report)
@@ -137,33 +137,11 @@ struct NotchView: View {
                     .padding(.leading, vm.openTopRadius + 14)
             }
         }
-        // Changer de page, à droite de l'encoche.
+        // Changer de page, à droite de l'encoche : les deux boutons choisis dans les réglages.
+        // À gauche, la pochette occupe le coin.
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 4) {
-                if media.track != nil, !calendar.events.isEmpty {
-                    pageButton(symbol: vm.showsCalendar ? "music.note" : "calendar",
-                               label: vm.showsCalendar ? "Afficher la musique" : "Afficher le calendrier") {
-                        vm.showsCalendar.toggle()
-                        vm.showsShelf = false
-                        vm.showsTimer = false
-                    }
-                }
-                if timerEnabled {
-                    pageButton(symbol: "timer",
-                               label: vm.showsTimer ? "Fermer le minuteur" : "Afficher le minuteur",
-                               isActive: vm.showsTimer) {
-                        vm.showsTimer.toggle()
-                        vm.showsShelf = false
-                    }
-                }
-                if shelfEnabled {
-                    pageButton(symbol: "tray.full.fill",
-                               label: vm.showsShelf ? "Fermer l'étagère" : "Afficher l'étagère",
-                               isActive: vm.showsShelf) {
-                        vm.showsShelf.toggle()
-                        vm.showsTimer = false
-                    }
-                }
+                ForEach(pageButtons) { pageButton($0) }
             }
             .padding(.top, 4)
             .padding(.trailing, vm.openTopRadius + 8)
@@ -182,18 +160,56 @@ struct NotchView: View {
         }
     }
 
-    private func pageButton(symbol: String, label: LocalizedStringKey, isActive: Bool = false,
-                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
+    private struct PageButton: Identifiable {
+        let id: String
+        let symbol: String
+        let label: LocalizedStringKey
+        var isActive = false
+        let action: () -> Void
+    }
+
+    /// Boutons pour changer de page, dans l'ordre d'affichage.
+    private var pageButtons: [PageButton] {
+        let chosen = PageButtonKind.chosen(in: pageButtonsValue)
+        var buttons: [PageButton] = []
+        if chosen.contains(.calendar), media.track != nil, !calendar.events.isEmpty {
+            buttons.append(PageButton(id: "calendar", symbol: vm.showsCalendar ? "music.note" : "calendar",
+                                      label: vm.showsCalendar ? "Afficher la musique" : "Afficher le calendrier") {
+                vm.showsCalendar.toggle()
+                vm.showsShelf = false
+                vm.showsTimer = false
+            })
+        }
+        if chosen.contains(.timer) {
+            buttons.append(PageButton(id: "timer", symbol: "timer",
+                                      label: vm.showsTimer ? "Fermer le minuteur" : "Afficher le minuteur",
+                                      isActive: vm.showsTimer) {
+                vm.showsTimer.toggle()
+                vm.showsShelf = false
+            })
+        }
+        if chosen.contains(.shelf), shelfEnabled {
+            buttons.append(PageButton(id: "shelf", symbol: "tray.full.fill",
+                                      label: vm.showsShelf ? "Fermer l'étagère" : "Afficher l'étagère",
+                                      isActive: vm.showsShelf) {
+                vm.showsShelf.toggle()
+                vm.showsTimer = false
+            })
+        }
+        return buttons
+    }
+
+    private func pageButton(_ button: PageButton) -> some View {
+        Button(action: button.action) {
+            Image(systemName: button.symbol)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(isActive ? NotchletStyle.accent : Color.white)
+                .foregroundStyle(button.isActive ? NotchletStyle.accent : Color.white)
                 .frame(width: 30, height: 26)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.1)))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(button.label)
     }
 
     /// Le badge météo ouvre l'app Météo.

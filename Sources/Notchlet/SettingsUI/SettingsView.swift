@@ -291,6 +291,9 @@ private struct GeneralPage: View {
             .frame(minHeight: 44)
         }
 
+        SettingsSectionTitle(title: "Boutons de l'île ouverte")
+        PageButtonsCard()
+
         SettingsSectionTitle(title: "Gestes au trackpad")
         SettingsCard {
             SettingsToggleRow(title: "Mouvement inversé", isOn: $naturalMovement)
@@ -301,15 +304,20 @@ private struct GeneralPage: View {
             SettingsToggleRow(title: "Balayer pour changer de morceau", isOn: $swipeToSkip)
         }
 
+        // Les curseurs règlent un écart à la taille par défaut, mais affichent la taille réelle.
+        let notch = NotchGeometry.detected(on: NotchGeometry.targetScreen()).notchSize
+        let idle = CGSize(width: notch.width + notchWidth, height: notch.height + notchHeight)
         SettingsSectionTitle(title: "Taille de l'encoche au repos")
-        sizeCard(.idle, width: $notchWidth, height: $notchHeight)
+        sizeCard(.idle, base: notch, width: $notchWidth, height: $notchHeight)
 
-        SettingsSectionTitle(title: "Taille avec une activité")
-        sizeCard(.active, width: $activeWidth, height: $activeHeight)
+        SettingsSectionTitle(title: "Taille avec la musique")
+        // La musique ajoute une aile de 34 points de chaque côté de l'encoche.
+        sizeCard(.active, base: CGSize(width: idle.width + 68, height: idle.height),
+                 width: $activeWidth, height: $activeHeight)
 
         SettingsSectionTitle(title: "Taille de l'île ouverte")
-        sizeCard(.open, width: $openWidth, height: $openHeight)
-        Text("La taille avec une activité s'ajoute à celle au repos quand la musique, le HUD ou une alerte élargit l'île fermée. Une valeur négative rogne l'île. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là.")
+        sizeCard(.open, base: CGSize(width: 345, height: 174), width: $openWidth, height: $openHeight)
+        Text("Au milieu du curseur, l'île garde sa taille par défaut. Le réglage avec la musique s'applique aussi au HUD et aux alertes, qui ont chacun leur propre largeur. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -575,27 +583,77 @@ private struct IslandStylePreview: View {
     }
 }
 
-private func sizeCard(_ mode: NotchResize.Mode, width: Binding<Double>, height: Binding<Double>) -> some View {
+/// Choix des deux boutons de page : un troisième ne tiendrait pas à côté de l'encoche.
+private struct PageButtonsCard: View {
+    @AppStorage(SettingsKey.pageButtons) private var value = PageButtonKind.defaultValue
+
+    var body: some View {
+        let chosen = PageButtonKind.chosen(in: value)
+        SettingsCard {
+            ForEach(PageButtonKind.allCases) { kind in
+                if kind != PageButtonKind.allCases.first { SettingsDivider() }
+                SettingsToggleRow(title: title(kind), isOn: Binding(
+                    get: { chosen.contains(kind) },
+                    set: { isOn in
+                        value = PageButtonKind.value(for: isOn ? chosen + [kind] : chosen.filter { $0 != kind })
+                    }
+                ))
+                .disabled(!chosen.contains(kind) && chosen.count >= PageButtonKind.limit)
+            }
+        }
+        Text("Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Le calendrier n'apparaît que pendant la musique, quand un événement approche.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func title(_ kind: PageButtonKind) -> LocalizedStringKey {
+        switch kind {
+        case .calendar: return "Calendrier"
+        case .timer: return "Minuteur"
+        case .shelf: return "Étagère"
+        }
+    }
+}
+
+/// `base` : taille par défaut, en points visibles. Le réglage enregistré reste un écart à cette taille.
+private func sizeCard(_ mode: NotchResize.Mode, base: CGSize,
+                      width: Binding<Double>, height: Binding<Double>) -> some View {
     SettingsCard {
-        SettingsSliderRow(title: "Largeur", value: width, range: mode.widthRange, step: 1) { String(format: "%.0f pt", $0) }
+        SettingsSliderRow(title: "Largeur", value: width, range: mode.widthRange, step: 1) {
+            String(format: "%.0f pt", base.width + $0)
+        }
         SettingsDivider()
-        SettingsSliderRow(title: "Hauteur", value: height, range: mode.heightRange, step: 1) { String(format: "%.0f pt", $0) }
+        SettingsSliderRow(title: "Hauteur", value: height, range: mode.heightRange, step: 1) {
+            String(format: "%.0f pt", base.height + $0)
+        }
+        if width.wrappedValue != 0 || height.wrappedValue != 0 {
+            SettingsDivider()
+            HStack {
+                Text(String(format: String(localized: "Par défaut : %.0f × %.0f pt"), base.width, base.height))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Rétablir") {
+                    width.wrappedValue = 0
+                    height.wrappedValue = 0
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+        }
     }
 }
 
 // MARK: - Minuteur
 
 private struct TimerPage: View {
-    @AppStorage(SettingsKey.timerEnabled) private var isEnabled = true
     @AppStorage(SettingsKey.timerSoundEnabled) private var sound = true
 
     var body: some View {
         SettingsCard {
-            SettingsToggleRow(title: "Bouton du minuteur dans l'île ouverte", isOn: $isEnabled)
-            SettingsDivider()
             SettingsToggleRow(title: "Son à la fin", isOn: $sound)
         }
-        Text("Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo.")
+        Text("Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo. Pour afficher ce bouton, choisis-le dans Général > Boutons de l'île ouverte.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

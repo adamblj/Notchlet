@@ -34,7 +34,7 @@ final class SettingsWindowController {
 
     private func makeWindow() -> NSWindow {
         let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(hud: hud, bluetooth: bluetooth, calendar: calendar, weather: weather, focus: focus, updates: updates)))
-        window.title = "Réglages de Notchlet"
+        window.title = String(localized: "Réglages de Notchlet")
         // Le contenu monte sous la barre de titre, devenue invisible : seuls restent les
         // boutons de fenêtre, au-dessus de la barre latérale.
         window.styleMask = [.titled, .closable, .fullSizeContentView]

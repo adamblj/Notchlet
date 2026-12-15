@@ -8,7 +8,7 @@ struct MusicOpenView: View {
 
     private var accent: Color { style.accent(from: media.accentColor) }
 
-    private var openLabel: String {
+    private var openLabel: LocalizedStringKey {
         media.isVideo ? "Ouvrir le navigateur" : media.isSpotify ? "Ouvrir Spotify" : "Ouvrir Musique"
     }
 

@@ -29,6 +29,7 @@ final class NotchViewModel: NSObject, ObservableObject {
     let bluetooth = BluetoothManager()
     let timer = TimerManager()
     let updates = UpdateManager()
+    let downloads = DownloadManager()
 
     // Rayons de la forme (fermée / ouverte)
     let closedTopRadius: CGFloat = 6
@@ -117,6 +118,7 @@ final class NotchViewModel: NSObject, ObservableObject {
         var candidates: [any Activity] = []
         if isCallActive { candidates.append(CallActivity(calls: calls)) }
         if timer.isActive { candidates.append(TimerActivity(timer: timer)) }
+        if downloads.current != nil { candidates.append(DownloadActivity(downloads: downloads)) }
         let idle = UserDefaults.standard.string(forKey: SettingsKey.idleActivity)
         if idle == IdleActivity.calendar.rawValue, calendar.nextTimedEvent() != nil {
             candidates.append(CalendarIdleActivity(calendar: calendar))
@@ -135,6 +137,17 @@ final class NotchViewModel: NSObject, ObservableObject {
             self?.enqueue(UpdateActivity(version: version))
         }
         if UserDefaults.standard.bool(forKey: SettingsKey.updateCheckEnabled) { updates.check() }
+    }
+
+    func startFiles() {
+        shelf.onScreenshot = { [weak self] url in
+            self?.enqueue(ScreenshotActivity(url: url))
+        }
+        shelf.startScreenshots()
+        downloads.onFinished = { [weak self] name in
+            self?.enqueue(DownloadDoneActivity(name: name))
+        }
+        downloads.start()
     }
 
     func startTimer() {

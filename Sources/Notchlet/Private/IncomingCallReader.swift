@@ -16,7 +16,7 @@ enum IncomingCallDetector {
     /// Une notification ordinaire n'a pas ces deux boutons à la fois : on ignore tout le reste.
     static func detect(texts: [String], buttons: [String]) -> IncomingCall? {
         guard buttons.contains(where: isAccept), buttons.contains(where: isDecline) else { return nil }
-        return IncomingCall(caller: texts.first { !$0.isEmpty } ?? "Appel entrant")
+        return IncomingCall(caller: texts.first { !$0.isEmpty } ?? String(localized: "Appel entrant"))
     }
 }
 

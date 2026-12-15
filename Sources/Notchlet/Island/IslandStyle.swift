@@ -19,11 +19,11 @@ enum IslandStyle: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .black: return "Noir"
-        case .solid: return "Couleur"
-        case .neon: return "Néon"
-        case .rainbow: return "Multicolore"
-        case .glass: return "Verre"
+        case .black: return String(localized: "Noir")
+        case .solid: return String(localized: "Couleur")
+        case .neon: return String(localized: "Néon")
+        case .rainbow: return String(localized: "Multicolore")
+        case .glass: return String(localized: "Verre")
         }
     }
 

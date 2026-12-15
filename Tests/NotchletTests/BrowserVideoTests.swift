@@ -59,4 +59,12 @@ final class BrowserVideoTests: XCTestCase {
         media.applyBrowserVideo(found("Vidéo", playing: true))
         XCTAssertEqual(media.track?.title, "Vidéo")
     }
+
+    func testBrowserSoundComesFromItsHelperProcess() {
+        let playing: Set<String> = ["com.google.Chrome.helper", "com.apple.WebKit.GPU"]
+        XCTAssertTrue(BrowserVideo.isPlayingSound("com.google.Chrome", playing: playing))
+        XCTAssertTrue(BrowserVideo.isPlayingSound("com.apple.Safari", playing: playing))
+        XCTAssertFalse(BrowserVideo.isPlayingSound("com.brave.Browser", playing: playing))
+        XCTAssertFalse(BrowserVideo.isPlayingSound("com.apple.Safari", playing: ["com.spotify.client"]))
+    }
 }

@@ -69,6 +69,35 @@ enum AudioOutput {
         return name?.takeRetainedValue() as String?
     }
 
+    /// Identifiants des apps qui envoient du son en ce moment (macOS 14.2 ou plus récent, sans
+    /// permission). `nil` sur un macOS plus ancien, qui ne donne pas cette information.
+    static var bundleIDsPlayingSound: Set<String>? {
+        guard #available(macOS 14.2, *) else { return nil }
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var property = address(kAudioHardwarePropertyProcessObjectList, scope: kAudioObjectPropertyScopeGlobal)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &property, 0, nil, &size) == noErr else { return nil }
+        var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &property, 0, nil, &size, &processes) == noErr else { return nil }
+
+        var playing: Set<String> = []
+        for process in processes {
+            var running: UInt32 = 0
+            var runningSize = UInt32(MemoryLayout<UInt32>.size)
+            var runningProperty = address(kAudioProcessPropertyIsRunningOutput, scope: kAudioObjectPropertyScopeGlobal)
+            guard AudioObjectGetPropertyData(process, &runningProperty, 0, nil, &runningSize, &running) == noErr,
+                  running != 0 else { continue }
+            var bundleID: Unmanaged<CFString>?
+            var bundleSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            var bundleProperty = address(kAudioProcessPropertyBundleID, scope: kAudioObjectPropertyScopeGlobal)
+            if AudioObjectGetPropertyData(process, &bundleProperty, 0, nil, &bundleSize, &bundleID) == noErr,
+               let id = bundleID?.takeRetainedValue() as String? {
+                playing.insert(id)
+            }
+        }
+        return playing
+    }
+
     /// Identifiant stable de la sortie, nécessaire pour capturer le son du système.
     static var deviceUID: String? {
         guard let device else { return nil }

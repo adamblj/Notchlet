@@ -87,7 +87,6 @@ final class BluetoothManager: NSObject, ObservableObject {
 
     private var connectNotification: IOBluetoothUserNotification?
     private var alertFilter = BluetoothAlertFilter(startedAt: .distantPast)
-    private var permissionTimer: Timer?
     /// Sa seule création fait apparaître la demande de permission de macOS.
     private var permissionRequester: CBCentralManager?
 
@@ -95,11 +94,19 @@ final class BluetoothManager: NSObject, ObservableObject {
         NotificationCenter.default.addObserver(
             self, selector: #selector(applySettings), name: UserDefaults.didChangeNotification, object: nil
         )
-        applySettings()
+        // Lire la permission interroge macOS de façon synchrone (quelques dizaines de ms) :
+        // on la relit seulement quand l'utilisateur revient dans Notchlet, par exemple depuis
+        // Réglages Système, au lieu de toutes les 2 secondes.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshAuthorization),
+            name: NSApplication.didBecomeActiveNotification, object: nil
+        )
+        refreshAuthorization()
     }
 
     func requestPermission() {
-        permissionRequester = CBCentralManager(delegate: nil, queue: nil)
+        // Le délégué est prévenu quand l'utilisateur répond à la demande.
+        permissionRequester = CBCentralManager(delegate: self, queue: nil)
     }
 
     func openPermissionSettings() {
@@ -108,27 +115,18 @@ final class BluetoothManager: NSObject, ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
-    /// Appelée aussi régulièrement tant que la fonction est activée : macOS ne prévient pas
-    /// quand la permission change.
-    @objc private func applySettings() {
-        let enabled = UserDefaults.standard.bool(forKey: SettingsKey.bluetoothAlertsEnabled)
+    @objc private func refreshAuthorization() {
         let current = CBManager.authorization
         if current != authorization { authorization = current }
+        applySettings()
+    }
 
-        if enabled && current == .allowedAlways {
+    @objc private func applySettings() {
+        let enabled = UserDefaults.standard.bool(forKey: SettingsKey.bluetoothAlertsEnabled)
+        if enabled && authorization == .allowedAlways {
             startListening()
         } else {
             stopListening()
-        }
-
-        if enabled, permissionTimer == nil {
-            let timer = Timer(timeInterval: 2, target: self, selector: #selector(applySettings),
-                              userInfo: nil, repeats: true)
-            RunLoop.main.add(timer, forMode: .common)
-            permissionTimer = timer
-        } else if !enabled {
-            permissionTimer?.invalidate()
-            permissionTimer = nil
         }
     }
 
@@ -150,7 +148,7 @@ final class BluetoothManager: NSObject, ObservableObject {
     /// l'état de cette classe.
     @objc private nonisolated func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
         guard let address = device.addressString else { return }
-        let name = device.nameOrAddress ?? "Appareil Bluetooth"
+        let name = device.nameOrAddress ?? String(localized: "Appareil Bluetooth")
         Task { @MainActor in self.handleConnection(address: address, name: name) }
     }
 
@@ -199,5 +197,13 @@ final class BluetoothManager: NSObject, ObservableObject {
                 continuation.resume(returning: process.terminationStatus == 0 ? data : nil)
             }
         }
+    }
+}
+
+extension BluetoothManager: CBCentralManagerDelegate {
+    /// Appelé quand l'utilisateur répond à la demande de permission (et à chaque changement
+    /// d'état du Bluetooth).
+    nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        Task { @MainActor in self.refreshAuthorization() }
     }
 }

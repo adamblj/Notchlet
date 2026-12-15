@@ -34,8 +34,9 @@ struct SettingsCard<Content: View>: View {
     }
 }
 
+// `LocalizedStringKey` : un texte écrit tel quel à l'appel est traduit selon la langue du Mac.
 struct SettingsSectionTitle: View {
-    let title: String
+    let title: LocalizedStringKey
 
     var body: some View {
         Text(title)
@@ -68,14 +69,25 @@ extension Binding where Value == Bool {
 }
 
 struct SettingsToggleRow: View {
-    let title: String
+    let title: Text
     @Binding var isOn: Bool
+
+    init(title: LocalizedStringKey, isOn: Binding<Bool>) {
+        self.title = Text(title)
+        _isOn = isOn
+    }
+
+    /// Texte affiché tel quel, sans traduction (le nom d'un calendrier, par exemple).
+    init(verbatim: String, isOn: Binding<Bool>) {
+        self.title = Text(verbatim: verbatim)
+        _isOn = isOn
+    }
 
     var body: some View {
         HStack {
-            Text(title)
+            title
             Spacer()
-            Toggle(title, isOn: $isOn)
+            Toggle(isOn: $isOn) { title }
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .tint(NotchletStyle.accent)
@@ -87,7 +99,7 @@ struct SettingsToggleRow: View {
 
 /// Curseur avec sa valeur affichée dans une pastille.
 struct SettingsSliderRow: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var value: Double
     let range: ClosedRange<Double>
     let step: Double

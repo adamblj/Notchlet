@@ -57,12 +57,12 @@ struct CalendarOpenView: View {
         if calendar.isDateInToday(event.start) || event.start <= now {
             day = ""
         } else if calendar.isDateInTomorrow(event.start) {
-            day = "Demain"
+            day = String(localized: "Demain")
         } else {
             day = event.start.formatted(.dateTime.weekday(.wide))
         }
         if event.isAllDay {
-            return day.isEmpty ? "Toute la journée" : "\(day), toute la journée"
+            return day.isEmpty ? String(localized: "Toute la journée") : String(localized: "\(day), toute la journée")
         }
         let time = event.start.formatted(date: .omitted, time: .shortened)
         return day.isEmpty ? time : "\(day), \(time)"

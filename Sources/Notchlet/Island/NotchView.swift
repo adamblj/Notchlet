@@ -9,6 +9,7 @@ struct NotchView: View {
     let shelf: ShelfManager
     @ObservedObject var calls: CallManager
     @ObservedObject var timer: TimerManager
+    @ObservedObject var downloads: DownloadManager
     @AppStorage(SettingsKey.timerEnabled) private var timerEnabled = true
     @AppStorage(SettingsKey.shelfEnabled) private var shelfEnabled = true
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
@@ -76,6 +77,7 @@ struct NotchView: View {
         .animation(spring, value: vm.showsShelf)
         .animation(spring, value: vm.showsTimer)
         .animation(spring, value: timer.isActive)
+        .animation(spring, value: downloads.current != nil)
     }
 
     // MARK: - Fermée : "live activity" de chaque côté de l'encoche
@@ -180,7 +182,7 @@ struct NotchView: View {
         }
     }
 
-    private func pageButton(symbol: String, label: String, isActive: Bool = false,
+    private func pageButton(symbol: String, label: LocalizedStringKey, isActive: Bool = false,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
@@ -339,7 +341,7 @@ struct BatteryIcon: View {
                 .frame(width: height * 0.13, height: height * 0.36)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isCharging ? "Batterie \(level) %, en charge" : "Batterie \(level) %")
+        .accessibilityLabel(isCharging ? Text("Batterie \(level) %, en charge") : Text("Batterie \(level) %"))
     }
 
     private var label: some View {

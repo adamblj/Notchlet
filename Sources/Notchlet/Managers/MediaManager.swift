@@ -107,7 +107,7 @@ final class MediaManager: NSObject, ObservableObject {
         if isVideo, isPlaying, state != "Playing" { return false }
 
         let new = Track(
-            title: info["Name"] as? String ?? track?.title ?? "Titre inconnu",
+            title: info["Name"] as? String ?? track?.title ?? String(localized: "Titre inconnu"),
             artist: info["Artist"] as? String ?? track?.artist ?? "",
             album: info["Album"] as? String ?? "",
             bundleID: bundleID
@@ -344,6 +344,8 @@ final class MediaManager: NSObject, ObservableObject {
     /// Onglet de la vidéo affichée.
     private var browserTarget: BrowserVideo.Target?
     private var isPollingBrowsers = false
+    /// Passages du timer sans interroger les navigateurs.
+    private var skippedBrowserPolls = 0
 
     /// Vrai quand l'île montre une vidéo du navigateur plutôt qu'un morceau.
     var isVideo: Bool { track.map { BrowserVideo.isBrowser($0.bundleID) } ?? false }
@@ -362,6 +364,19 @@ final class MediaManager: NSObject, ObservableObject {
         let running = BrowserVideo.browsers.keys.filter {
             !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
         }
+        // Économie d'énergie : chaque interrogation lance osascript et exécute du JavaScript
+        // dans tous les onglets. Sans vidéo en lecture, on attend qu'un navigateur émette du
+        // son (macOS 14.2 ou plus récent, sinon toutes les 6 s) ; une vidéo en pause est
+        // revérifiée toutes les 10 s pour remarquer qu'elle a été fermée.
+        if !(isVideo && isPlaying), !running.isEmpty {
+            skippedBrowserPolls += 1
+            let audible = AudioOutput.bundleIDsPlayingSound.map { playing in
+                running.contains { BrowserVideo.isPlayingSound($0, playing: playing) }
+            }
+            let due = audible ?? (skippedBrowserPolls % 3 == 0)
+            guard due || (isVideo && skippedBrowserPolls % 5 == 0) else { return }
+        }
+        skippedBrowserPolls = 0
         isPollingBrowsers = true
         Task {
             var found: [BrowserVideo.Found] = []

@@ -8,19 +8,19 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: return "Général"
-        case .battery: return "Batterie"
-        case .devices: return "Appareils"
-        case .brightness: return "Luminosité"
-        case .volume: return "Volume"
-        case .nowPlaying: return "Lecture en cours"
-        case .calendar: return "Calendrier"
-        case .weather: return "Météo"
-        case .shelf: return "Étagère"
-        case .timer: return "Minuteur"
-        case .calls: return "Appels"
-        case .focus: return "Concentration"
-        case .about: return "À propos"
+        case .general: return String(localized: "Général")
+        case .battery: return String(localized: "Batterie")
+        case .devices: return String(localized: "Appareils")
+        case .brightness: return String(localized: "Luminosité")
+        case .volume: return String(localized: "Volume")
+        case .nowPlaying: return String(localized: "Lecture en cours")
+        case .calendar: return String(localized: "Calendrier")
+        case .weather: return String(localized: "Météo")
+        case .shelf: return String(localized: "Étagère")
+        case .timer: return String(localized: "Minuteur")
+        case .calls: return String(localized: "Appels")
+        case .focus: return String(localized: "Concentration")
+        case .about: return String(localized: "À propos")
         }
     }
 
@@ -63,8 +63,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// Groupes de la barre latérale, avec leur titre éventuel.
     static let groups: [(title: String?, pages: [SettingsPage])] = [
         (nil, [.general]),
-        ("Notifications", [.battery, .devices, .calls, .focus, .brightness, .volume]),
-        ("Activités", [.nowPlaying, .calendar, .weather, .timer, .shelf]),
+        (String(localized: "Notifications"), [.battery, .devices, .calls, .focus, .brightness, .volume]),
+        (String(localized: "Activités"), [.nowPlaying, .calendar, .weather, .timer, .shelf]),
         ("Notchlet", [.about]),
     ]
 }
@@ -382,7 +382,7 @@ private struct DevicesPage: View {
 }
 
 private struct PermissionRow: View {
-    let message: String
+    let message: LocalizedStringKey
     let action: () -> Void
 
     var body: some View {
@@ -655,7 +655,7 @@ private struct CalendarPage: View {
                     if index > 0 { SettingsDivider() }
                     HStack(spacing: 10) {
                         Circle().fill(Color(cgColor: item.color)).frame(width: 10, height: 10)
-                        SettingsToggleRow(title: item.title, isOn: Binding(
+                        SettingsToggleRow(verbatim: item.title, isOn: Binding(
                             get: { calendar.isVisible(item) },
                             set: { calendar.setVisible($0, calendar: item) }
                         ))
@@ -785,12 +785,30 @@ private struct FocusPage: View {
 
 private struct ShelfPage: View {
     @AppStorage(SettingsKey.shelfEnabled) private var isEnabled = true
+    @AppStorage(SettingsKey.shelfScreenshots) private var screenshots = false
+    @AppStorage(SettingsKey.downloadsEnabled) private var downloads = true
 
     var body: some View {
         SettingsCard {
             SettingsToggleRow(title: "Activer l'étagère de fichiers", isOn: $isEnabled)
+            SettingsDivider()
+            SettingsToggleRow(title: "Ajouter les captures d'écran", isOn: $screenshots)
+                .disabled(!isEnabled)
         }
-        Text("Glisse un fichier vers l'encoche pour le déposer. Double-clique dessus pour l'ouvrir, ou fais-le glisser ailleurs. L'étagère garde de simples raccourcis jusqu'à la fermeture de l'app : tes fichiers ne sont ni copiés, ni déplacés, ni supprimés.")
+        Text("Glisse un fichier vers l'encoche pour le déposer. Double-clique dessus pour l'ouvrir, ou fais-le glisser ailleurs. Clic droit : ouvrir, afficher dans le Finder, partager (AirDrop, Messages, Mail…) ou retirer. L'étagère garde de simples raccourcis jusqu'à la fermeture de l'app : tes fichiers ne sont ni copiés, ni déplacés, ni supprimés.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        Text("Captures d'écran : chaque nouvelle capture arrive sur l'étagère. macOS te demandera l'accès au dossier des captures (le Bureau par défaut).")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Téléchargements")
+        SettingsCard {
+            SettingsToggleRow(title: "Afficher les téléchargements en cours", isOn: $downloads)
+        }
+        Text("La progression des fichiers téléchargés par Safari ou Chrome dans le dossier Téléchargements s'affiche dans l'île fermée, puis le nom du fichier à la fin. Notchlet lit seulement la progression annoncée par le navigateur, pas le contenu des fichiers.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -881,7 +899,7 @@ extension AboutPage {
 }
 
 private struct AboutLink: View {
-    let title: String
+    let title: LocalizedStringKey
     let address: String
 
     var body: some View {

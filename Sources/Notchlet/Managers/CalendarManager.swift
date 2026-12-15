@@ -13,7 +13,7 @@ struct CalendarEvent: Identifiable, Equatable {
 
     /// Temps restant affiché dans l'île : quelques minutes, sinon l'heure de début.
     func countdown(from now: Date) -> String {
-        if start <= now { return "En cours" }
+        if start <= now { return String(localized: "En cours") }
         let minutes = Int((start.timeIntervalSince(now) / 60).rounded(.up))
         return minutes < 60 ? "\(minutes) min" : start.formatted(date: .omitted, time: .shortened)
     }
@@ -199,7 +199,7 @@ final class CalendarManager: NSObject, ObservableObject {
                 CalendarEvent(
                     // Toutes les occurrences d'un événement répété partagent le même identifiant.
                     id: "\(event.eventIdentifier ?? event.title ?? "")|\(event.startDate.timeIntervalSince1970)",
-                    title: event.title ?? "Sans titre",
+                    title: event.title ?? String(localized: "Sans titre"),
                     start: event.startDate,
                     end: event.endDate,
                     isAllDay: event.isAllDay,

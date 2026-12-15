@@ -72,7 +72,7 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - **Minuteur** (bouton ⏲ de l'île ouverte, rubrique Minuteur) : durées toutes prêtes (1 à 45 min) ou au choix, pause, reprise, +1 min, arrêt. Le temps restant s'affiche dans l'île fermée ; à la fin, une alerte et un son (désactivable). Aucune permission.
 - **Mode Duo** (Réglages > Général, activé par défaut) : quand deux activités tournent en même temps (musique, minuteur, appel), elles se partagent l'île fermée, par exemple la pochette à gauche et le minuteur à droite.
 - **Mises à jour** (Réglages > À propos) : au lancement, Notchlet consulte la liste publique des versions sur GitHub et signale une seule fois dans l'île une version plus récente. « Télécharger » ouvre la page de la version ; rien n'est téléchargé ni installé automatiquement. La recherche au lancement se désactive.
-- **Vidéos du navigateur** (désactivé par défaut, rubrique Lecture en cours) : une vidéo YouTube, Twitch ou d'un autre site, lue dans Chrome, Brave, Edge, Vivaldi ou Safari, s'affiche comme un morceau, avec sa miniature, son titre, sa progression, la lecture-pause, et deux boutons qui reculent ou avancent de 10 secondes. Notchlet interroge l'onglet actif de chaque fenêtre toutes les deux secondes, et ignore les vidéos muettes. La musique qui joue garde la priorité. Il faut autoriser une fois le JavaScript dans le navigateur : dans Chrome, *Présentation > Développeur > Autoriser JavaScript à partir des événements Apple* ; dans Safari, *Réglages > Avancées > Afficher les fonctionnalités pour les développeurs*, puis *Développement > Autoriser JavaScript à partir des événements Apple*. Arc et Firefox ne sont pas pris en charge.
+- **Vidéos du navigateur** (désactivé par défaut, rubrique Lecture en cours) : une vidéo YouTube, Twitch ou d'un autre site, lue dans Chrome, Brave, Edge, Vivaldi ou Safari, s'affiche comme un morceau, avec sa miniature, son titre, sa progression, la lecture-pause, et deux boutons qui reculent ou avancent de 10 secondes. Notchlet interroge l'onglet actif de chaque fenêtre toutes les deux secondes pendant la lecture, et ignore les vidéos muettes. Sans vidéo en cours, il attend qu'un navigateur émette du son pour l'interroger (macOS 14.2 ou plus récent, sans permission ; sinon toutes les 6 secondes), ce qui évite de lancer un script en continu. La musique qui joue garde la priorité. Il faut autoriser une fois le JavaScript dans le navigateur : dans Chrome, *Présentation > Développeur > Autoriser JavaScript à partir des événements Apple* ; dans Safari, *Réglages > Avancées > Afficher les fonctionnalités pour les développeurs*, puis *Développement > Autoriser JavaScript à partir des événements Apple*. Arc et Firefox ne sont pas pris en charge.
 - **Île ouverte sans musique** : l'heure, la date et la batterie.
 - **Aperçu rapide** : l'île s'ouvre quelques secondes quand le morceau change.
 - **Styles de couleur** : pochette (fond flou), coloré (couleur de la pochette sur l'égaliseur et la progression), dégradé (fond coloré), monochrome (noir et blanc).
@@ -87,7 +87,10 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - **Modes de concentration** (à activer dans sa rubrique, avec l'Accès complet au disque) : l'île signale le début et la fin d'un mode. Fonction fragile : une concentration programmée peut ne pas être détectée.
 - **Appel en cours** (activé par défaut) : quand une app utilise le micro depuis quelques secondes, l'île affiche la durée et un bouton pour couper le micro. L'app ne sait pas s'il s'agit vraiment d'un appel : un mémo vocal ou la dictée l'allument aussi. Le son n'est jamais écouté.
 - **Appels entrants** (à activer dans la rubrique Appels, avec l'Accessibilité) : l'île s'ouvre sur le nom de l'appelant, avec les boutons Accepter et Refuser. Fonction fragile : elle lit les bannières de notification, dont le format n'est pas documenté. Rien n'est enregistré.
-- **Étagère de fichiers** : glisse un fichier vers l'encoche pour le déposer, double-clique pour l'ouvrir, ou fais-le glisser ailleurs. Elle garde de simples raccourcis jusqu'à la fermeture de l'app : les fichiers ne sont ni copiés, ni déplacés, ni supprimés.
+- **Étagère de fichiers** : glisse un fichier vers l'encoche pour le déposer, double-clique pour l'ouvrir, ou fais-le glisser ailleurs. Clic droit : ouvrir, afficher dans le Finder, **partager** (AirDrop, Messages, Mail… via le menu de partage du système) ou retirer. Elle garde de simples raccourcis jusqu'à la fermeture de l'app : les fichiers ne sont ni copiés, ni déplacés, ni supprimés.
+- **Dernière capture d'écran** (rubrique Étagère, désactivée par défaut) : chaque nouvelle capture arrive sur l'étagère, avec sa miniature dans l'île. Notchlet surveille le dossier des captures (celui choisi dans l'app Capture d'écran, sinon le Bureau) et reconnaît une capture à la marque que macOS y pose. macOS demande l'accès à ce dossier.
+- **Téléchargements en cours** (rubrique Étagère) : la progression d'un fichier téléchargé par Safari ou Chrome dans Téléchargements s'affiche dans l'île fermée (anneau et pourcentage, à côté de la musique en mode Duo), puis son nom à la fin. Notchlet lit la progression que le navigateur annonce au système, la même que dessine le Finder, sans lire les fichiers.
+- **Français et anglais** : l'app suit la langue du Mac (anglais pour toute autre langue). On peut choisir la langue de Notchlet seule dans Réglages Système > Général > Langue et région > Applications.
 - L'icône du Dock ouvre les réglages, et la pilule de la barre des menus donne accès aux réglages et permet de quitter l'app.
 
 ## Réglages
@@ -113,6 +116,7 @@ Ouvre-les depuis l'icône de la barre des menus, avec **Réglages…**.
 | Calendriers | Lire les prochains événements (aucune modification, rien n'est enregistré ni envoyé) | Réglages Système > Confidentialité et sécurité > Calendriers |
 | Localisation | Connaître la météo locale | Réglages Système > Confidentialité et sécurité > Service de localisation |
 | Capture audio | Mesurer le niveau du son pour l'onde sonore (rien n'est enregistré ni envoyé) | Réglages Système > Confidentialité et sécurité |
+| Dossier des captures (Bureau par défaut) | Ajouter chaque nouvelle capture d'écran à l'étagère | Réglages Système > Confidentialité et sécurité > Fichiers et dossiers |
 | Accès complet au disque | Lire le mode de concentration actif. Cette permission couvre tous tes fichiers, mais Notchlet ne lit que deux fichiers de réglages de macOS | Réglages Système > Confidentialité et sécurité > Accès complet au disque |
 
 L'Automatisation est demandée dès le premier morceau détecté. Sans elle, l'île affiche l'icône de l'app au lieu de la pochette, sans barre de progression, et les boutons restent sans effet.
@@ -152,6 +156,8 @@ Le projet compile sans compte Apple, avec une signature ad hoc, mais macOS peut 
 | `Tests/NotchletTests` | Tests unitaires |
 
 Une activité brève (HUD, alerte) remplace l'activité de fond quelques secondes, puis celle-ci revient.
+
+Les textes sont écrits en français dans le code ; leurs traductions anglaises sont dans `scripts/translations_en.py`, qui génère `Localizable.xcstrings` et `InfoPlist.xcstrings`. Après avoir ajouté un texte, ajoute sa traduction et relance `python3 scripts/translations_en.py` : le test `LocalizationTests` échoue tant qu'un texte du catalogue n'est pas traduit.
 
 ## Construire le paquet
 

@@ -87,6 +87,14 @@ private struct ShelfItem: View {
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
         .onTapGesture(count: 2) { shelf.open(url) }
+        .contextMenu {
+            Button("Ouvrir") { shelf.open(url) }
+            Button("Afficher dans le Finder") { shelf.reveal(url) }
+            // `ShareLink` affiche les services de partage du système : AirDrop, Messages, Mail…
+            ShareLink(item: url)
+            Divider()
+            Button("Retirer de l'étagère") { shelf.remove(url) }
+        }
         .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
     }
 }

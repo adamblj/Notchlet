@@ -7,9 +7,9 @@ enum HUDBarStyle: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .white: return "Blanc"
-        case .accent: return "Couleur d'accent"
-        case .glow: return "Lumineux"
+        case .white: return String(localized: "Blanc")
+        case .accent: return String(localized: "Couleur d'accent")
+        case .glow: return String(localized: "Lumineux")
         }
     }
 }
@@ -21,9 +21,9 @@ enum HUDAnimationSpeed: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .instant: return "Instantanée"
-        case .fast: return "Rapide"
-        case .smooth: return "Douce"
+        case .instant: return String(localized: "Instantanée")
+        case .fast: return String(localized: "Rapide")
+        case .smooth: return String(localized: "Douce")
         }
     }
 

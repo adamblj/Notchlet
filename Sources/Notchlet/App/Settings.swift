@@ -30,6 +30,11 @@ enum SettingsKey {
 
     // Mises à jour
     static let updateCheckEnabled = "updateCheckEnabled"
+
+    // Fichiers
+    /// Ajoute chaque nouvelle capture d'écran à l'étagère (accès au dossier des captures).
+    static let shelfScreenshots = "shelfScreenshots"
+    static let downloadsEnabled = "downloadsEnabled"
     /// Dernière version signalée dans l'île, pour ne pas la signaler à chaque lancement.
     static let updateNotifiedVersion = "updateNotifiedVersion"
     /// Apparence de l'île ouverte : style, couleur choisie ("#RRGGBB"), ou couleur de la pochette.
@@ -116,6 +121,8 @@ enum SettingsKey {
         timerEnabled: true,
         timerSoundEnabled: true,
         updateCheckEnabled: true,
+        shelfScreenshots: false,
+        downloadsEnabled: true,
         islandStyle: IslandStyle.black.rawValue,
         islandColor: IslandColor.defaultHex,
         islandColorFollowsArtwork: false,
@@ -168,9 +175,9 @@ enum IdleActivity: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .none: return "Rien"
-        case .music: return "Musique"
-        case .calendar: return "Calendrier"
+        case .none: return String(localized: "Rien")
+        case .music: return String(localized: "Musique")
+        case .calendar: return String(localized: "Calendrier")
         }
     }
 

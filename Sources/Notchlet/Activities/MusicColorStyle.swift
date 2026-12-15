@@ -8,10 +8,10 @@ enum MusicColorStyle: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .artwork: return "Pochette"
-        case .colored: return "Coloré"
-        case .gradient: return "Dégradé"
-        case .monochrome: return "Monochrome"
+        case .artwork: return String(localized: "Pochette")
+        case .colored: return String(localized: "Coloré")
+        case .gradient: return String(localized: "Dégradé")
+        case .monochrome: return String(localized: "Monochrome")
         }
     }
 
@@ -29,9 +29,9 @@ enum MusicSideButton: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .shuffle: return "Aléatoire"
-        case .repeatTrack: return "Répétition"
-        case .favorite: return "Favoris"
+        case .shuffle: return String(localized: "Aléatoire")
+        case .repeatTrack: return String(localized: "Répétition")
+        case .favorite: return String(localized: "Favoris")
         }
     }
 

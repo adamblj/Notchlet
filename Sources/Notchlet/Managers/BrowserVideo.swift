@@ -22,6 +22,13 @@ enum BrowserVideo {
 
     static func isBrowser(_ bundleID: String) -> Bool { browsers[bundleID] != nil }
 
+    /// Vrai si le navigateur émet du son : Chrome et ses dérivés jouent le son dans un
+    /// « helper » au même début d'identifiant, Safari dans le processus GPU de WebKit.
+    static func isPlayingSound(_ bundleID: String, playing: Set<String>) -> Bool {
+        if bundleID == "com.apple.Safari" { return playing.contains("com.apple.WebKit.GPU") }
+        return playing.contains { $0.hasPrefix(bundleID) }
+    }
+
     /// Onglet qui contient la vidéo : le navigateur, et la référence AppleScript de l'onglet.
     struct Target: Equatable {
         var bundleID: String

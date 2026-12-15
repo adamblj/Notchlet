@@ -21,14 +21,14 @@ struct WeatherReport: Equatable {
 
     var label: String {
         switch code {
-        case 0: return "Ciel dégagé"
-        case 1, 2: return "Partiellement nuageux"
-        case 45, 48: return "Brouillard"
-        case 51...57: return "Bruine"
-        case 61...67, 80...82: return "Pluie"
-        case 71...77, 85, 86: return "Neige"
-        case 95...99: return "Orage"
-        default: return "Couvert"
+        case 0: return String(localized: "Ciel dégagé")
+        case 1, 2: return String(localized: "Partiellement nuageux")
+        case 45, 48: return String(localized: "Brouillard")
+        case 51...57: return String(localized: "Bruine")
+        case 61...67, 80...82: return String(localized: "Pluie")
+        case 71...77, 85, 86: return String(localized: "Neige")
+        case 95...99: return String(localized: "Orage")
+        default: return String(localized: "Couvert")
         }
     }
 
@@ -155,7 +155,7 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor in self.errorMessage = "Position indisponible pour le moment." }
+        Task { @MainActor in self.errorMessage = String(localized: "Position indisponible pour le moment.") }
     }
 
     private func fetch(latitude: Double, longitude: Double) async {
@@ -165,7 +165,7 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
               let new = WeatherReport.parse(data)
         else {
             // On garde la dernière météo connue plutôt que de vider l'affichage.
-            errorMessage = "Météo indisponible pour le moment."
+            errorMessage = String(localized: "Météo indisponible pour le moment.")
             return
         }
         guard isRunning else { return }

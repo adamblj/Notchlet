@@ -86,7 +86,7 @@ struct TimerOpenView: View {
                 ControlButton(symbol: timer.isPaused ? "play.fill" : "pause.fill", size: 22) {
                     timer.isPaused ? timer.resume() : timer.pause()
                 }
-                .accessibilityLabel(timer.isPaused ? "Reprendre" : "Mettre en pause")
+                .accessibilityLabel(timer.isPaused ? Text("Reprendre") : Text("Mettre en pause"))
                 Button { timer.add(60) } label: {
                     Text("+1 min")
                         .font(.system(size: 13, weight: .semibold))

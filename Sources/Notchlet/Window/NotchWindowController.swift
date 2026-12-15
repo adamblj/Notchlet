@@ -29,6 +29,8 @@ final class NotchWindowController: NSObject {
     private var lastDragChange = 0
     /// Redimensionnement à la souris en cours (⌥ + glisser).
     private var resize: NotchResize?
+    /// Un menu est ouvert : l'île reste ouverte même si la souris en sort.
+    private var isMenuOpen = false
 
     override init() {
         screen = NotchGeometry.targetScreen()
@@ -61,7 +63,8 @@ final class NotchWindowController: NSObject {
             weather: viewModel.weather,
             shelf: viewModel.shelf,
             calls: viewModel.calls,
-            timer: viewModel.timer
+            timer: viewModel.timer,
+            downloads: viewModel.downloads
         ))
         host.sizingOptions = []
         panel.contentView = host
@@ -89,6 +92,12 @@ final class NotchWindowController: NSObject {
         viewModel.startFocus()
         viewModel.startTimer()
         viewModel.startUpdates()
+        viewModel.startFiles()
+        // Un menu ouvert depuis l'île (Partager…) sort de sa zone : l'île l'attend avant de se fermer.
+        NotificationCenter.default.addObserver(self, selector: #selector(menuBegan),
+                                               name: NSMenu.didBeginTrackingNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(menuEnded),
+                                               name: NSMenu.didEndTrackingNotification, object: nil)
         viewModel.calls.start()
         // L'île reste ouverte tant que l'appel sonne : les boutons doivent rester accessibles.
         viewModel.calls.onIncoming = { [weak self] in
@@ -161,9 +170,12 @@ final class NotchWindowController: NSObject {
             }
 
         case .open:
-            if !isInZone && Date() >= peekEnd { setState(.closed) }
+            if !isInZone && Date() >= peekEnd && !isMenuOpen { setState(.closed) }
         }
     }
+
+    @objc private func menuBegan() { isMenuOpen = true }
+    @objc private func menuEnded() { isMenuOpen = false }
 
     /// Fermée, l'île ignore la souris et ne recevrait pas un fichier glissé : on repère le
     /// glissement ici, puis on l'ouvre sur l'étagère. On lit seulement le type du contenu.

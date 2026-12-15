@@ -8,3 +8,8 @@ xcuserdata/
 graphify-out/
 
 Config/Signing.local.xcconfig
+
+# Version Windows
+windows/**/bin/
+windows/**/obj/
+.superpowers/

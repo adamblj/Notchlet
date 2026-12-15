@@ -26,6 +26,7 @@ public partial class IslandWindow : Window
     bool isAnimating;
     TimeSpan lastFrame;
     DateTime peekEnd = DateTime.MinValue;
+    DateTime nextFullscreenCheck = DateTime.MinValue;
 
     internal IslandWindow(IslandModel model, Func<AppSettings> settings)
     {
@@ -150,9 +151,32 @@ public partial class IslandWindow : Window
         OpenLayer.Opacity = Math.Clamp((openness - 0.5) * 2, 0, 1);
     }
 
+    /// Cache l'île pendant une vidéo, un jeu ou une présentation en plein écran.
+    void CheckFullscreen()
+    {
+        var now = DateTime.Now;
+        if (now < nextFullscreenCheck) return;
+        nextFullscreenCheck = now.AddSeconds(1);
+
+        if (NativeMethods.SHQueryUserNotificationState(out var state) != 0) return;
+        var hide = FullscreenPolicy.ShouldHideIsland((UserNotificationState)state);
+        if (hide && Visibility == Visibility.Visible)
+        {
+            Visibility = Visibility.Hidden;
+            peekEnd = DateTime.MinValue;
+            model.State = IslandState.Closed;
+        }
+        else if (!hide && Visibility != Visibility.Visible)
+        {
+            Visibility = Visibility.Visible;
+        }
+    }
+
     void CheckMouse()
     {
-        if (!IsLoaded || !NativeMethods.GetCursorPos(out var p)) return;
+        if (!IsLoaded) return;
+        CheckFullscreen();
+        if (Visibility != Visibility.Visible || !NativeMethods.GetCursorPos(out var p)) return;
         var source = PresentationSource.FromVisual(this);
         if (source?.CompositionTarget is null) return;
         var cursor = source.CompositionTarget.TransformFromDevice.Transform(new Point(p.X, p.Y));

@@ -15,6 +15,7 @@ sealed record TrackInfo(string Title, string Artist, BitmapImage? Artwork, strin
 sealed class MediaService
 {
     readonly Dispatcher dispatcher;
+    readonly LatestRequest latestRefresh = new();
     GlobalSystemMediaTransportControlsSessionManager? manager;
     GlobalSystemMediaTransportControlsSession? session;
     string? trackKey;
@@ -75,6 +76,7 @@ sealed class MediaService
     async Task RefreshTrackAsync()
     {
         var current = session;
+        var ticket = latestRefresh.Begin();
         TrackInfo? track = null;
         try
         {
@@ -93,8 +95,8 @@ sealed class MediaService
             // L'app vient de se fermer : on considère qu'il n'y a plus de morceau.
             track = null;
         }
-        // Une autre session a pris la place pendant le chargement : ce résultat est périmé.
-        if (!ReferenceEquals(current, session)) return;
+        // Un chargement plus récent a été lancé (nouveau morceau, autre session) : celui-ci est périmé.
+        if (!latestRefresh.IsCurrent(ticket)) return;
 
         var key = track is null ? null : $"{track.SourceAppId}\n{track.Title}\n{track.Artist}";
         var isNewTrack = key is not null && key != trackKey;

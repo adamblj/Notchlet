@@ -10,14 +10,15 @@ public partial class SettingsWindow : Window
     static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
     readonly SettingsStore store;
-    readonly bool isLoading;
+    // Vrai dès avant InitializeComponent : les curseurs y lèvent ValueChanged en recevant
+    // leurs bornes, et il ne faut pas enregistrer ces valeurs à moitié chargées.
+    readonly bool isLoading = true;
 
     internal SettingsWindow(SettingsStore store, AppSettings settings)
     {
         InitializeComponent();
         this.store = store;
 
-        isLoading = true;
         HoverDelay.Value = settings.HoverDelaySeconds;
         LaunchAtLogin.IsChecked = settings.LaunchAtLogin;
         QuickPeek.IsChecked = settings.QuickPeekEnabled;
@@ -32,8 +33,7 @@ public partial class SettingsWindow : Window
 
     void OnChanged(object sender, RoutedEventArgs e)
     {
-        // Les curseurs lèvent ValueChanged pendant InitializeComponent, avant que tout existe.
-        if (isLoading || AlertDuration is null) return;
+        if (isLoading) return;
         RefreshLabels();
 
         var settings = new AppSettings

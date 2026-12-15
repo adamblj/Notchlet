@@ -62,11 +62,13 @@ cd windows
 dotnet test tests/Notchlet.Core.Tests
 dotnet publish src/Notchlet.Windows -c Release -r win-x64 --self-contained `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
+  -p:DebugType=none -o publish
 ```
 
-Le résultat, `publish\Notchlet.exe` (environ 75 Mo), contient tout ce qu'il faut : pas
-besoin d'installer .NET pour le lancer. Pour développer, `dotnet run --project src/Notchlet.Windows`.
+Le résultat, `publish\Notchlet.exe` (environ 180 Mo), contient tout ce qu'il faut : pas
+besoin d'installer .NET pour le lancer. Il n'est volontairement pas compressé : compressé,
+il ne ferait que 75 Mo, mais .NET devrait décompresser toutes ses bibliothèques en mémoire
+au lancement, soit 70 à 100 Mo de RAM en plus. Pour développer, `dotnet run --project src/Notchlet.Windows`.
 
 Le projet compile aussi depuis Linux ou macOS (`EnableWindowsTargeting`), mais l'app ne
 tourne que sous Windows.

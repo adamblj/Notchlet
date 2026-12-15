@@ -177,7 +177,7 @@
         </Grid>
         </StackPanel>
 
-        <!-- Liste des sorties, trois pastilles au plus (hauteur fixée par le code) ; défile à la molette au-delà.
+        <!-- Liste des sorties, six pastilles au plus, l'île grandit avec (hauteur fixée par le code) ; défile à la molette au-delà.
              Un clic entre deux pastilles ne doit pas ouvrir l'app qui joue. -->
         <ScrollViewer x:Name="OutputsPanel" Visibility="Collapsed" Opacity="0" Focusable="False" VerticalAlignment="Top"
                       VerticalScrollBarVisibility="Hidden" Background="Transparent"

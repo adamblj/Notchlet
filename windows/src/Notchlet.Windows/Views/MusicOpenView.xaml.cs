@@ -196,9 +196,9 @@ public partial class MusicOpenView : UserControl
     /// l'île, qui grandit ou rapetisse d'autant avec son ressort.
     public event Action<double>? ContentHeightChanged;
 
-    // Une pastille de 40 et son espace de 6 ; au-delà de trois, la liste défile.
+    // Une pastille de 40 et son espace de 6 ; l'île grandit jusqu'à six (fenêtre de 420), la liste défile au-delà.
     const double RowHeight = 46;
-    const int VisibleRows = 3;
+    const int VisibleRows = 6;
     // + 2 : marge du haut de la liste (place pour une pastille qui grossit).
     double ListHeight => Math.Min(OutputList.Items.Count, VisibleRows) * RowHeight + 2;
 

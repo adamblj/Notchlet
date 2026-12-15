@@ -1,6 +1,7 @@
 <UserControl x:Class="Notchlet.Windows.Views.MusicOpenView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Notchlet.Windows.Views">
     <!-- Lecteur façon Dynamic Island de l'iPhone, comme sur Mac. -->
     <UserControl.Resources>
         <!-- Icônes pleines aux coins adoucis, comme les symboles de l'iPhone. -->
@@ -26,7 +27,8 @@
         </Style>
         <!-- Une sortie audio, façon choix de sortie de l'iPhone : pastille de verre (reflet clair en
              haut, bord lumineux qui s'éteint vers le bas), icône dans un rond, nom et carte son ; la
-             sortie active a un rond blanc et une coche. Données : un OutputChoice. -->
+             sortie active a un rond blanc et une coche. La lumière, le léger grossissement et
+             l'appui sont gérés par GlassSheen. Données : un OutputChoice. -->
         <Style x:Key="OutputRow" TargetType="Button">
             <Setter Property="OverridesDefaultStyle" Value="True" />
             <Setter Property="Focusable" Value="False" />
@@ -35,15 +37,12 @@
             <Setter Property="Height" Value="40" />
             <Setter Property="Margin" Value="0,0,0,6" />
             <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <ScaleTransform />
-                </Setter.Value>
-            </Setter>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
+                        <Grid>
+                        <!-- Support opaque de l'ombre (même forme que la pastille) ; le texte reste net. -->
+                        <Border x:Name="ShadowCaster" CornerRadius="20" Background="Black" />
                         <Border x:Name="Glass" CornerRadius="20" BorderThickness="1" Padding="7,0,16,0">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -78,17 +77,10 @@
                                            Text="&#xE73E;" VerticalAlignment="Center" Visibility="Collapsed" />
                             </Grid>
                         </Border>
+                        <!-- Lumière qui suit la souris, bord éclairé et ombre : voir GlassSheen. -->
+                        <local:GlassSheen CornerRadius="20" />
+                        </Grid>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Glass" Property="Background">
-                                    <Setter.Value>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Offset="0" Color="#38FFFFFF" />
-                                            <GradientStop Offset="1" Color="#1AFFFFFF" />
-                                        </LinearGradientBrush>
-                                    </Setter.Value>
-                                </Setter>
-                            </Trigger>
                             <DataTrigger Binding="{Binding Detail}" Value="{x:Null}">
                                 <Setter TargetName="Detail" Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
@@ -109,35 +101,6 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-            <!-- La pastille s'enfonce un peu à l'appui et revient avec un petit rebond. -->
-            <Style.Triggers>
-                <Trigger Property="IsPressed" Value="True">
-                    <Trigger.EnterActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="0.96" Duration="0:0:0.1" />
-                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="0.96" Duration="0:0:0.1" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </Trigger.EnterActions>
-                    <Trigger.ExitActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1" Duration="0:0:0.3">
-                                    <DoubleAnimation.EasingFunction>
-                                        <BackEase EasingMode="EaseOut" Amplitude="0.4" />
-                                    </DoubleAnimation.EasingFunction>
-                                </DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1" Duration="0:0:0.3">
-                                    <DoubleAnimation.EasingFunction>
-                                        <BackEase EasingMode="EaseOut" Amplitude="0.4" />
-                                    </DoubleAnimation.EasingFunction>
-                                </DoubleAnimation>
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </Trigger.ExitActions>
-                </Trigger>
-            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 

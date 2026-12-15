@@ -45,6 +45,9 @@ public class SiteIconTests
     [InlineData("Lo-fi radio — Mozilla Firefox", "Lo-fi radio", true)]
     [InlineData("Autre page - Google Chrome", "Lo-fi radio", false)]
     [InlineData("Lo-fi radio", "", false)]
+    // YouTube met le nombre de notifications devant, et Windows peut garder des espaces en trop.
+    [InlineData("(765) Quoi de neuf scooby doo intro française - YouTube - Google Chrome", "Quoi de neuf scooby doo   intro française", true)]
+    [InlineData("(3) Lo-fi radio", "Lo-fi radio", true)]
     public void WindowTitleMatches_WhenItStartsWithTheMediaTitle(string window, string media, bool expected) =>
         Assert.Equal(expected, SiteIcon.WindowTitleMatches(window, media));
 

@@ -58,6 +58,12 @@ public partial class App : Application
         media.Changed += UpdateContent;
         media.TrackChanged += OnTrackChanged;
         model.Changed += UpdateActiveViews;
+        // Comme sur iPhone : un clic sur le lecteur ouvre l'app (ou l'onglet) qui joue.
+        island.Clicked += () =>
+        {
+            if (ReferenceEquals(island.OpenContent, musicView) && media.Track is { } track)
+                _ = SourceWindow.ShowAsync(track.SourceAppId, track.Title);
+        };
         UpdateContent();
         _ = media.StartAsync();
 

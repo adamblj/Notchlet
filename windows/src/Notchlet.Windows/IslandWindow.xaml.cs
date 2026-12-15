@@ -52,6 +52,8 @@ public partial class IslandWindow : Window
 
         model.Changed += OnModelChanged;
         mouseTimer.Tick += (_, _) => CheckMouse();
+        // Les boutons et la barre de progression gardent leurs clics pour eux (Handled).
+        MouseLeftButtonUp += (_, _) => { if (model.State == IslandState.Open) Clicked?.Invoke(); };
         SourceInitialized += (_, _) => MakeToolWindow();
         Loaded += (_, _) =>
         {
@@ -62,6 +64,9 @@ public partial class IslandWindow : Window
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         Closed += (_, _) => SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
     }
+
+    /// Clic sur l'île ouverte, ailleurs que sur un bouton ou la barre de progression.
+    public event Action? Clicked;
 
     /// Contenu de l'île ouverte (lecteur ou heure), choisi par l'app.
     public object? OpenContent

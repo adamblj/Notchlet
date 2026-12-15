@@ -52,7 +52,8 @@
             <TextBlock x:Name="ElapsedText" Style="{StaticResource TimeText}" />
             <!-- Toute la hauteur réagit (20, le minimum d'Apple sur ordinateur) : 4 pixels seraient
                  difficiles à viser. La barre s'épaissit au survol et pendant le glissement, comme sur iPhone. -->
-            <Grid x:Name="ProgressBar" Grid.Column="1" Height="20" Margin="8,0" Background="Transparent"
+            <!-- Sans arrondi au pixel : le remplissage avance d'une fraction de pixel à chaque image. -->
+            <Grid x:Name="ProgressBar" Grid.Column="1" Height="20" Margin="8,0" Background="Transparent" UseLayoutRounding="False"
                   MouseLeftButtonDown="OnProgressDown" MouseMove="OnProgressMove" MouseLeftButtonUp="OnProgressUp"
                   LostMouseCapture="OnProgressReleased" MouseEnter="OnProgressHover" MouseLeave="OnProgressHover">
                 <Border x:Name="ProgressTrack" Height="4" CornerRadius="2" Background="#33FFFFFF" />

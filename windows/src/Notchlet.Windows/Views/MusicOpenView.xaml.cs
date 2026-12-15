@@ -17,7 +17,6 @@ public partial class MusicOpenView : UserControl
     // Coins à 14 : proches de ceux de l'île (34 moins la marge de 18), sans perdre l'allure d'une pochette.
     readonly ArtworkView artwork = new(56, 14);
     readonly EqualizerBars equalizer = new();
-    readonly DispatcherTimer progressTimer = new() { Interval = TimeSpan.FromSeconds(0.5) };
 
     bool isActive;
     BitmapImage? accentSource;
@@ -32,7 +31,6 @@ public partial class MusicOpenView : UserControl
         ArtworkHost.Content = artwork;
         EqualizerHost.Content = equalizer;
         media.Changed += Refresh;
-        progressTimer.Tick += (_, _) => RefreshProgress();
         ProgressBar.SizeChanged += (_, _) => RefreshProgress();
         // Les bouts restent ronds pendant que l'épaisseur s'anime.
         ProgressTrack.SizeChanged += (_, e) => ProgressTrack.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
@@ -45,12 +43,16 @@ public partial class MusicOpenView : UserControl
     {
         set
         {
+            // La barre est recalculée à chaque image de l'écran : elle avance en continu, pas par à-coups.
+            if (value && !isActive) CompositionTarget.Rendering += OnFrame;
+            else if (!value && isActive) CompositionTarget.Rendering -= OnFrame;
             isActive = value;
-            if (value) { RefreshProgress(); progressTimer.Start(); }
-            else progressTimer.Stop();
+            if (value) RefreshProgress();
             equalizer.Set(media.IsPlaying, value);
         }
     }
+
+    void OnFrame(object? sender, EventArgs e) => RefreshProgress();
 
     void Refresh()
     {
@@ -162,6 +164,8 @@ public partial class MusicOpenView : UserControl
 
     void OnProgressUp(object sender, MouseButtonEventArgs e)
     {
+        // Un clic sur la barre ne doit pas ouvrir l'app qui joue.
+        e.Handled = true;
         if (!ProgressBar.IsMouseCaptured) return;
         if (draggedFraction is { } fraction && media.Progress is { } progress)
             _ = media.SeekAsync(progress.Duration * fraction);

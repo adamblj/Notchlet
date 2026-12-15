@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Notchlet.Core;
 
 /// Quand un site ne fournit pas d'image à Windows, Chrome (et les navigateurs qui en dérivent)
@@ -33,6 +35,9 @@ public static class SiteIcon
     /// de l'onglet qui joue quand ce titre commence par celui du média.
     public static bool WindowTitleMatches(string windowTitle, string mediaTitle)
     {
+        // « (765) titre » : YouTube met le nombre de notifications devant ; les espaces multiples comptent pour un.
+        windowTitle = Regex.Replace(Regex.Replace(windowTitle, @"\s+", " "), @"^\(\d+\) ", "");
+        mediaTitle = Regex.Replace(mediaTitle, @"\s+", " ").Trim();
         if (mediaTitle.Length == 0 || !windowTitle.StartsWith(mediaTitle, StringComparison.Ordinal)) return false;
         var rest = windowTitle[mediaTitle.Length..];
         return rest.Length == 0 || TitleSeparators.Any(rest.StartsWith);

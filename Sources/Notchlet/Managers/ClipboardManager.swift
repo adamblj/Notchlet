@@ -51,16 +51,22 @@ final class ClipboardManager: NSObject, ObservableObject {
         lastChange = board.changeCount
         let types = Set((board.types ?? []).map(\.rawValue))
         guard types.isDisjoint(with: Self.ignoredTypes), let text = board.string(forType: .string) else { return }
+        record(text)
+    }
+
+    /// Un texte copié ailleurs passe en tête de liste.
+    func record(_ text: String) {
         items = Self.adding(text, to: items)
     }
 
-    /// Recopie un texte : il repasse en tête de liste.
+    /// Recopie un texte. Il garde sa place dans la liste : la main qui vient de cliquer
+    /// le retrouve au même endroit.
     func copy(_ text: String) {
         let board = NSPasteboard.general
         board.clearContents()
         board.setString(text, forType: .string)
+        // Ce changement vient de nous : le suivi ne doit pas le remonter en tête.
         lastChange = board.changeCount
-        items = Self.adding(text, to: items)
     }
 
     func remove(_ text: String) {

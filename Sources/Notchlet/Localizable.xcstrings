@@ -1249,6 +1249,22 @@
         }
       }
     },
+    "Copié": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié"
+          }
+        }
+      }
+    },
     "Couleur": {
       "localizations": {
         "en": {
@@ -2877,6 +2893,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Raccourci clavier"
+          }
+        }
+      }
+    },
+    "Raccourcis des pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page shortcuts"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourcis des pages"
+          }
+        }
+      }
+    },
+    "Raccourcis des pages : ⌃⌥E ouvre l'étagère, ⌃⌥V le presse-papiers (s'il fait partie des boutons de l'île) et ⌃⌥T le minuteur. Le même raccourci referme l'île. Aucune permission n'est demandée.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page shortcuts: ⌃⌥E opens the shelf, ⌃⌥V the clipboard (if it's one of the island's buttons) and ⌃⌥T the timer. The same shortcut closes the island. No permission is needed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourcis des pages : ⌃⌥E ouvre l'étagère, ⌃⌥V le presse-papiers (s'il fait partie des boutons de l'île) et ⌃⌥T le minuteur. Le même raccourci referme l'île. Aucune permission n'est demandée."
           }
         }
       }

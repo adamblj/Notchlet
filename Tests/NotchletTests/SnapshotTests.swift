@@ -82,6 +82,17 @@ final class SnapshotTests: XCTestCase {
         try assertSnapshot(vm, named: "open-clipboard")
     }
 
+    func testOpenClipboardWithItems() throws {
+        UserDefaults.standard.set("shelf,clipboard", forKey: SettingsKey.pageButtons)
+        let vm = makeViewModel()
+        vm.state = .open
+        vm.showsClipboard = true
+        for text in ["https://github.com/sami-krm/Notchlet", "Un texte\nsur deux lignes", "Bonjour"] {
+            vm.clipboard.record(text)
+        }
+        try assertSnapshot(vm, named: "open-clipboard-items")
+    }
+
     func testOpenWhatsNew() throws {
         let vm = makeViewModel()
         vm.state = .open

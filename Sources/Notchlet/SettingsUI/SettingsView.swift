@@ -183,6 +183,7 @@ private struct GeneralPage: View {
     @AppStorage(SettingsKey.expandOnHover) private var expandOnHover = true
     @AppStorage(SettingsKey.hoverDelay) private var hoverDelay = 0.2
     @AppStorage(SettingsKey.islandShortcut) private var islandShortcut = IslandShortcut.none.rawValue
+    @AppStorage(SettingsKey.pageShortcutsEnabled) private var pageShortcutsEnabled = false
     @AppStorage(SettingsKey.hapticFeedback) private var hapticFeedback = true
     @AppStorage(SettingsKey.naturalMovement) private var naturalMovement = false
     @AppStorage(SettingsKey.swipeToOpen) private var swipeToOpen = true
@@ -283,6 +284,8 @@ private struct GeneralPage: View {
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
             SettingsDivider()
+            SettingsToggleRow(title: "Raccourcis des pages", isOn: $pageShortcutsEnabled)
+            SettingsDivider()
             SettingsToggleRow(title: "Retour haptique", isOn: $hapticFeedback)
             SettingsDivider()
             SettingsToggleRow(title: "Masquer l'île en plein écran", isOn: $hideInFullscreen)
@@ -305,6 +308,10 @@ private struct GeneralPage: View {
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
         }
+        Text("Raccourcis des pages : ⌃⌥E ouvre l'étagère, ⌃⌥V le presse-papiers (s'il fait partie des boutons de l'île) et ⌃⌥T le minuteur. Le même raccourci referme l'île. Aucune permission n'est demandée.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
         SettingsSectionTitle(title: "Boutons de l'île ouverte")
         PageButtonsCard()

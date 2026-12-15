@@ -117,20 +117,56 @@ final class NotchWindowController: NSObject {
             self?.setState(.open)
         }
         viewModel.media.onTrackChanged = { [weak self] in self?.showQuickPeek() }
-        hotKey.onPress = { [weak self] in self?.toggleFromShortcut() }
+        hotKey.onPress = { [weak self] in self?.handleShortcut($0) }
     }
 
-    private func toggleFromShortcut() {
+    /// Le raccourci de l'île l'ouvre ou la ferme. Celui d'une page l'ouvre directement sur
+    /// cette page, ou referme l'île si elle l'affiche déjà.
+    private func handleShortcut(_ target: ShortcutTarget) {
         guard panel.isOnActiveSpace else { return }
-        if viewModel.state == .open {
+        let showsTarget: Bool
+        switch target {
+        case .island: showsTarget = true
+        case .shelf: showsTarget = viewModel.showsShelf
+        case .clipboard: showsTarget = viewModel.showsClipboard
+        case .timer: showsTarget = viewModel.showsTimer
+        }
+        if viewModel.state == .open && showsTarget {
             openedByShortcut = false
             peekEnd = .distantPast
             setState(.closed)
-        } else {
+            return
+        }
+        if viewModel.state == .closed {
             openedByShortcut = true
             peekEnd = .distantFuture
             setState(.open)
         }
+        guard target != .island else { return }
+        viewModel.closePages()
+        switch target {
+        case .island: break
+        case .shelf: viewModel.showsShelf = true
+        case .clipboard: viewModel.showsClipboard = true
+        case .timer: viewModel.showsTimer = true
+        }
+    }
+
+    /// Raccourcis à enregistrer d'après les réglages : une page absente de l'île n'en a pas.
+    private var hotKeys: [HotKey] {
+        let defaults = UserDefaults.standard
+        var keys: [HotKey] = []
+        let shortcut = IslandShortcut(rawValue: defaults.string(forKey: SettingsKey.islandShortcut) ?? "") ?? .none
+        if let (code, modifiers) = HotKeyManager.keys(for: shortcut) {
+            keys.append(HotKey(target: .island, keyCode: code, modifiers: modifiers))
+        }
+        guard defaults.bool(forKey: SettingsKey.pageShortcutsEnabled) else { return keys }
+        let buttons = PageButtonKind.chosen(in: defaults.string(forKey: SettingsKey.pageButtons) ?? PageButtonKind.defaultValue)
+        if defaults.bool(forKey: SettingsKey.shelfEnabled) { keys += [HotKeyManager.pageKey(for: .shelf)].compactMap { $0 } }
+        // Le presse-papiers n'est suivi que si son bouton est choisi.
+        if buttons.contains(.clipboard) { keys += [HotKeyManager.pageKey(for: .clipboard)].compactMap { $0 } }
+        keys += [HotKeyManager.pageKey(for: .timer)].compactMap { $0 }
+        return keys
     }
 
     var hud: HUDManager { viewModel.hud }
@@ -147,7 +183,7 @@ final class NotchWindowController: NSObject {
             behavior.insert(.fullScreenAuxiliary)
         }
         panel.collectionBehavior = behavior
-        hotKey.apply(IslandShortcut(rawValue: UserDefaults.standard.string(forKey: SettingsKey.islandShortcut) ?? "") ?? .none)
+        hotKey.apply(hotKeys)
         reposition()
     }
 

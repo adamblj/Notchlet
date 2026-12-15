@@ -26,8 +26,11 @@ final class ClipboardWhatsNewTests: XCTestCase {
     }
 
     func testShortcutsAreDistinctCarbonKeys() {
-        let keys = IslandShortcut.allCases.compactMap { HotKeyManager.keys(for: $0) }.map { "\($0.0)-\($0.1)" }
-        XCTAssertEqual(keys.count, IslandShortcut.allCases.count - 1)
-        XCTAssertEqual(Set(keys).count, keys.count)
+        let island = IslandShortcut.allCases.compactMap { HotKeyManager.keys(for: $0) }.map { "\($0.0)-\($0.1)" }
+        let pages = ShortcutTarget.allCases.compactMap { HotKeyManager.pageKey(for: $0) }.map { "\($0.keyCode)-\($0.modifiers)" }
+        XCTAssertEqual(island.count, IslandShortcut.allCases.count - 1)
+        XCTAssertEqual(pages.count, ShortcutTarget.allCases.count - 1)
+        // Aucun raccourci de page ne doit prendre celui de l'île.
+        XCTAssertEqual(Set(island + pages).count, island.count + pages.count)
     }
 }

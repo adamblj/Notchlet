@@ -84,6 +84,7 @@ enum SettingsKey {
     /// Écran de bienvenue déjà vu : il ne s'affiche qu'au premier lancement.
     static let welcomeShown = "welcomeShown"
     static let islandShortcut = "islandShortcut"
+    static let pageShortcutsEnabled = "pageShortcutsEnabled"
     /// Dernière version lancée : une version plus récente affiche ses nouveautés une fois.
     static let lastLaunchedVersion = "lastLaunchedVersion"
 
@@ -162,6 +163,7 @@ enum SettingsKey {
         bluetoothAlertDuration: 4.0,
         welcomeShown: false,
         islandShortcut: IslandShortcut.none.rawValue,
+        pageShortcutsEnabled: false,
         calendarEnabled: false,
         calendarReminderEnabled: true,
         calendarReminderLead: 10.0,

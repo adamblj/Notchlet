@@ -1,0 +1,66 @@
+using System.Globalization;
+using System.Windows;
+using Notchlet.Core;
+
+namespace Notchlet.Windows;
+
+/// Réglages : chaque changement est enregistré tout de suite.
+public partial class SettingsWindow : Window
+{
+    static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+
+    readonly SettingsStore store;
+    readonly bool isLoading;
+
+    internal SettingsWindow(SettingsStore store, AppSettings settings)
+    {
+        InitializeComponent();
+        this.store = store;
+
+        isLoading = true;
+        HoverDelay.Value = settings.HoverDelaySeconds;
+        LaunchAtLogin.IsChecked = settings.LaunchAtLogin;
+        QuickPeek.IsChecked = settings.QuickPeekEnabled;
+        QuickPeekSeconds.Value = settings.QuickPeekSeconds;
+        ChargeAlert.IsChecked = settings.ChargeAlertEnabled;
+        LowBatteryAlert.IsChecked = settings.LowBatteryAlertEnabled;
+        Threshold.Value = settings.LowBatteryThreshold;
+        AlertDuration.Value = settings.BatteryAlertSeconds;
+        isLoading = false;
+        RefreshLabels();
+    }
+
+    void OnChanged(object sender, RoutedEventArgs e)
+    {
+        // Les curseurs lèvent ValueChanged pendant InitializeComponent, avant que tout existe.
+        if (isLoading || AlertDuration is null) return;
+        RefreshLabels();
+
+        var settings = new AppSettings
+        {
+            HoverDelaySeconds = Math.Round(HoverDelay.Value, 1),
+            LaunchAtLogin = LaunchAtLogin.IsChecked == true,
+            QuickPeekEnabled = QuickPeek.IsChecked == true,
+            QuickPeekSeconds = QuickPeekSeconds.Value,
+            ChargeAlertEnabled = ChargeAlert.IsChecked == true,
+            LowBatteryAlertEnabled = LowBatteryAlert.IsChecked == true,
+            LowBatteryThreshold = (int)Threshold.Value,
+            BatteryAlertSeconds = AlertDuration.Value,
+        };
+        if (ReferenceEquals(sender, LaunchAtLogin)) StartupRegistration.SetEnabled(settings.LaunchAtLogin);
+        store.Save(settings);
+    }
+
+    void RefreshLabels()
+    {
+        if (AlertDuration is null) return;
+        HoverDelayValue.Text = Seconds(HoverDelay.Value);
+        QuickPeekValue.Text = Seconds(QuickPeekSeconds.Value);
+        ThresholdValue.Text = $"{Threshold.Value:0} %";
+        AlertDurationValue.Text = Seconds(AlertDuration.Value);
+        QuickPeekSeconds.IsEnabled = QuickPeek.IsChecked == true;
+        Threshold.IsEnabled = LowBatteryAlert.IsChecked == true;
+    }
+
+    static string Seconds(double value) => value.ToString("0.#", French) + " s";
+}

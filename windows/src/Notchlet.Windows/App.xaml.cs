@@ -21,6 +21,7 @@ public partial class App : Application
     MusicOpenView musicView = null!;
     BatteryService battery = null!;
     IdleOpenView idleView = null!;
+    SettingsWindow? settingsWindow;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -37,6 +38,8 @@ public partial class App : Application
         store = new SettingsStore(SettingsStore.DefaultPath);
         settings = store.Load();
         store.Saved += s => settings = s;
+        // L'app a pu être déplacée depuis l'activation : on remet le bon chemin.
+        if (settings.LaunchAtLogin) StartupRegistration.SetEnabled(true);
 
         queue = new ActivityQueue(new DispatcherScheduler());
         model = new IslandModel(queue);
@@ -87,6 +90,13 @@ public partial class App : Application
 
     void OpenSettings()
     {
+        if (settingsWindow is null)
+        {
+            settingsWindow = new SettingsWindow(store, settings);
+            settingsWindow.Closed += (_, _) => settingsWindow = null;
+            settingsWindow.Show();
+        }
+        settingsWindow.Activate();
     }
 
     void Quit()

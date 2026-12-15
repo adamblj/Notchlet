@@ -1,0 +1,66 @@
+<Window x:Class="Notchlet.Windows.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Réglages de Notchlet" Width="440" SizeToContent="Height"
+        ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Background="#1C1C1E" Foreground="White" FontFamily="{StaticResource TextFont}" FontSize="13"
+        Icon="pack://application:,,,/Assets/Notchlet.ico">
+    <Window.Resources>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#A0FFFFFF" />
+            <Setter Property="Margin" Value="0,18,0,8" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Margin" Value="0,4" />
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="IsSnapToTickEnabled" Value="True" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="SliderLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Width" Value="170" />
+        </Style>
+        <Style x:Key="SliderValue" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Width" Value="52" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="#A0FFFFFF" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="24,6,24,24">
+        <TextBlock Style="{StaticResource Section}" Text="GÉNÉRAL" />
+        <DockPanel Margin="0,4">
+            <TextBlock Style="{StaticResource SliderLabel}" Text="Délai avant l'ouverture" />
+            <TextBlock x:Name="HoverDelayValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+            <Slider x:Name="HoverDelay" Minimum="0" Maximum="1" TickFrequency="0.1" ValueChanged="OnChanged" />
+        </DockPanel>
+        <CheckBox x:Name="LaunchAtLogin" Content="Ouvrir Notchlet au démarrage de Windows" Click="OnChanged" />
+
+        <TextBlock Style="{StaticResource Section}" Text="LECTURE EN COURS" />
+        <CheckBox x:Name="QuickPeek" Content="Ouvrir l'île quand le morceau change" Click="OnChanged" />
+        <DockPanel Margin="0,4">
+            <TextBlock Style="{StaticResource SliderLabel}" Text="Durée de l'aperçu" />
+            <TextBlock x:Name="QuickPeekValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+            <Slider x:Name="QuickPeekSeconds" Minimum="1" Maximum="5" TickFrequency="0.5" ValueChanged="OnChanged" />
+        </DockPanel>
+
+        <TextBlock Style="{StaticResource Section}" Text="BATTERIE" />
+        <CheckBox x:Name="ChargeAlert" Content="Alerte au branchement du chargeur" Click="OnChanged" />
+        <CheckBox x:Name="LowBatteryAlert" Content="Alerte de batterie faible" Click="OnChanged" />
+        <DockPanel Margin="0,4">
+            <TextBlock Style="{StaticResource SliderLabel}" Text="Seuil de batterie faible" />
+            <TextBlock x:Name="ThresholdValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+            <Slider x:Name="Threshold" Minimum="5" Maximum="50" TickFrequency="5" ValueChanged="OnChanged" />
+        </DockPanel>
+        <DockPanel Margin="0,4">
+            <TextBlock Style="{StaticResource SliderLabel}" Text="Durée des alertes" />
+            <TextBlock x:Name="AlertDurationValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+            <Slider x:Name="AlertDuration" Minimum="1" Maximum="10" TickFrequency="0.5" ValueChanged="OnChanged" />
+        </DockPanel>
+    </StackPanel>
+</Window>

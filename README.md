@@ -38,6 +38,7 @@
 - [Lancer le projet](#lancer-le-projet)
 - [Organisation du code](#organisation-du-code)
 - [Construire le paquet](#construire-le-paquet)
+- [Version Windows](#version-windows)
 - [Licence](#licence)
 
 ## Installation
@@ -156,6 +157,11 @@ Une activité brève (HUD, alerte) remplace l'activité de fond quelques seconde
 ```
 
 Le script crée `build/Notchlet-x.y.z.zip` et vérifie l'identifiant, les architectures et la signature ad hoc.
+
+## Version Windows
+
+Le dossier [`windows/`](windows/) contient une réécriture en C# / WPF pour Windows 10 et 11 :
+musique, heure, batterie et alertes, ouverture au survol. Voir [windows/README.md](windows/README.md).
 
 ## Licence
 

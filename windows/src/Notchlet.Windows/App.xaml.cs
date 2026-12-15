@@ -53,11 +53,13 @@ public partial class App : Application
         battery.Start();
 
         media = new MediaService(Dispatcher);
+        AudioOutput.StartWatching(Dispatcher);
         music = new MusicActivity();
         musicView = new MusicOpenView(media);
         media.Changed += UpdateContent;
         media.TrackChanged += OnTrackChanged;
         model.Changed += UpdateActiveViews;
+        musicView.VolumeToggled += () => model.ShowsVolume = !model.ShowsVolume;
         // Comme sur iPhone : un clic sur le lecteur ouvre l'app (ou l'onglet) qui joue, et l'île se referme.
         island.Clicked += () =>
         {
@@ -75,6 +77,8 @@ public partial class App : Application
     void UpdateContent()
     {
         var hasTrack = media.Track is not null;
+        // La ligne de volume appartient au lecteur : sans morceau, l'île reprend sa taille normale.
+        if (!hasTrack) model.ShowsVolume = false;
         model.Background = hasTrack ? music : null;
         island.OpenContent = hasTrack ? musicView : idleView;
         // Dégradé vers la couleur la plus présente de la pochette ou du logo ; gris sinon.
@@ -87,6 +91,7 @@ public partial class App : Application
     {
         var isOpen = model.State == IslandState.Open;
         musicView.IsActive = isOpen && ReferenceEquals(island.OpenContent, musicView);
+        musicView.ShowsVolume = model.ShowsVolume;
         idleView.IsActive = isOpen && ReferenceEquals(island.OpenContent, idleView);
     }
 

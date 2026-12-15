@@ -1,17 +1,20 @@
 using System.Runtime.InteropServices;
+using System.Windows.Threading;
+using Notchlet.Core;
 
 namespace Notchlet.Windows.Media;
 
-/// Une sortie audio active : son identifiant Windows et le nom affiché (« Haut-parleurs… »).
-sealed record AudioDevice(string Id, string Name);
+/// Une sortie audio active : son identifiant Windows, le nom affiché (« Haut-parleurs… ») et s'il s'agit d'un casque.
+sealed record AudioDevice(string Id, string Name, bool IsHeadphones);
 
 /// Volume de la sortie par défaut et choix de la sortie, par Core Audio. Toute erreur
 /// (sortie débranchée, service audio arrêté) renvoie une valeur vide : l'île ne plante pas.
 static partial class AudioOutput
 {
-    const int Render = 0, Multimedia = 1, ClsctxAll = 0x17, DeviceStateActive = 1, StgmRead = 0, VtLpwstr = 31;
+    const int Render = 0, Multimedia = 1, ClsctxAll = 0x17, DeviceStateActive = 1, StgmRead = 0, VtLpwstr = 31, VtUi4 = 19;
     static readonly Guid EndpointVolumeId = new("5CDF2C82-841E-4546-9722-0CF74078229A");
     static readonly PropertyKey FriendlyName = new(new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), 14);
+    static readonly PropertyKey FormFactor = new(new Guid("1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E"), 0);
     // Le volume se relit à chaque image : on garde la sortie ouverte, mais on la rouvre chaque
     // seconde pour suivre une sortie changée ailleurs (réglages de Windows, casque branché).
     static readonly TimeSpan ReopenAfter = TimeSpan.FromSeconds(1);
@@ -19,8 +22,42 @@ static partial class AudioOutput
     static IAudioEndpointVolume? endpoint;
     static DateTime openedAt;
 
-    /// Levé après un changement de sortie par Notchlet.
+    // Gardés en vie tant que l'app tourne : Windows rappelle `watcher` à chaque changement de sortie.
+    static IMMDeviceEnumerator? watchedEnumerator;
+    static DeviceWatcher? watcher;
+
+    /// Levé sur le fil de l'interface quand une sortie est branchée, débranchée ou choisie
+    /// (dans Notchlet ou ailleurs dans Windows).
     public static event Action? DefaultChanged;
+
+    /// Abonne l'app aux changements de sortie de Windows ; sans effet si Windows refuse.
+    public static void StartWatching(Dispatcher dispatcher)
+    {
+        try
+        {
+            watchedEnumerator = Enumerator();
+            watcher = new DeviceWatcher(dispatcher);
+            if (watchedEnumerator.RegisterEndpointNotificationCallback(watcher) != 0) watcher = null;
+        }
+        catch (Exception)
+        {
+            watcher = null;
+        }
+    }
+
+    static void RaiseChanged()
+    {
+        endpoint = null;
+        DefaultChanged?.Invoke();
+    }
+
+    /// Fait du casque qui vient d'arriver la sortie de Windows. Rien pour un micro, un écran ou des
+    /// haut-parleurs (Devices() ne liste que les sorties actives), ni s'il l'est déjà.
+    static void SwitchToHeadphones(string deviceId)
+    {
+        if (Devices().FirstOrDefault(d => d.Id == deviceId) is { IsHeadphones: true } && DefaultDeviceId() != deviceId)
+            SetDefault(deviceId);
+    }
 
     /// Niveau de 0 à 1 (0 si le son est coupé), ou null si la sortie est inaccessible.
     public static float? GetVolume()
@@ -68,7 +105,9 @@ static partial class AudioOutput
             {
                 collection.Item(i, out var device);
                 device.GetId(out var id);
-                devices.Add(new AudioDevice(id, NameOf(device) ?? id));
+                var (name, formFactor) = Describe(device);
+                name ??= id;
+                devices.Add(new AudioDevice(id, name, AudioOutputIcon.IsHeadphones(name, formFactor)));
             }
         }
         catch (Exception)
@@ -104,9 +143,46 @@ static partial class AudioOutput
         {
             return false;
         }
-        endpoint = null;
-        DefaultChanged?.Invoke();
+        RaiseChanged();
         return true;
+    }
+
+    /// Rappelé par Windows sur un fil à lui : on regroupe les rappels (un par rôle, plusieurs par
+    /// branchement) en un seul rafraîchissement sur le fil de l'interface.
+    sealed class DeviceWatcher(Dispatcher dispatcher) : IMMNotificationClient
+    {
+        int pending;
+
+        void Notify()
+        {
+            if (Interlocked.Exchange(ref pending, 1) == 1) return;
+            dispatcher.BeginInvoke(() =>
+            {
+                pending = 0;
+                RaiseChanged();
+            });
+        }
+
+        // Une sortie qui arrive (casque branché, AirPods connectés) : si c'est un casque, le son y
+        // bascule, comme sur Mac et iPhone.
+        public void OnDeviceStateChanged(string deviceId, int newState)
+        {
+            if (newState == DeviceStateActive) Arrived(deviceId);
+            Notify();
+        }
+
+        public void OnDeviceAdded(string deviceId)
+        {
+            Arrived(deviceId);
+            Notify();
+        }
+
+        void Arrived(string deviceId) => dispatcher.BeginInvoke(() => SwitchToHeadphones(deviceId));
+
+        public void OnDeviceRemoved(string deviceId) => Notify();
+        public void OnDefaultDeviceChanged(int dataFlow, int role, string? deviceId) { if (dataFlow == Render) Notify(); }
+        // Change souvent (formats, volume…) sans changer de sortie : ignoré.
+        public void OnPropertyValueChanged(string deviceId, PropertyKey key) { }
     }
 
     internal static IMMDevice DefaultDevice()
@@ -129,14 +205,21 @@ static partial class AudioOutput
         return endpoint;
     }
 
-    static string? NameOf(IMMDevice device)
+    /// Nom affiché et type (casque, haut-parleurs…) de la sortie ; null pour ce qui est illisible.
+    static (string? Name, int? FormFactor) Describe(IMMDevice device)
     {
         device.OpenPropertyStore(StgmRead, out var store);
-        var key = FriendlyName;
+        var name = Read(store, FriendlyName, v => v.Type == VtLpwstr ? Marshal.PtrToStringUni(v.Pointer) : null);
+        var formFactor = Read(store, FormFactor, v => v.Type == VtUi4 ? (int?)v.Number : null);
+        return (name, formFactor);
+    }
+
+    static T Read<T>(IPropertyStore store, PropertyKey key, Func<PropVariant, T> convert)
+    {
         store.GetValue(ref key, out var value);
         try
         {
-            return value.Type == VtLpwstr ? Marshal.PtrToStringUni(value.Pointer) : null;
+            return convert(value);
         }
         finally
         {
@@ -150,12 +233,13 @@ static partial class AudioOutput
     [StructLayout(LayoutKind.Sequential)]
     internal readonly record struct PropertyKey(Guid FormatId, uint PropertyId);
 
-    // Seuls le type et le pointeur servent ; la taille couvre la structure complète en 64 bits.
+    // Seuls le type et la valeur (texte ou nombre) servent ; la taille couvre la structure complète en 64 bits.
     [StructLayout(LayoutKind.Explicit, Size = 24)]
     internal struct PropVariant
     {
         [FieldOffset(0)] public ushort Type;
         [FieldOffset(8)] public nint Pointer;
+        [FieldOffset(8)] public uint Number;
     }
 
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
@@ -171,6 +255,18 @@ static partial class AudioOutput
     {
         void EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices);
         void GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+        void GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
+        [PreserveSig] int RegisterEndpointNotificationCallback(IMMNotificationClient client);
+    }
+
+    [ComImport, Guid("7991EEC9-7E89-4D85-8390-6C703CEC60C0"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IMMNotificationClient
+    {
+        void OnDeviceStateChanged([MarshalAs(UnmanagedType.LPWStr)] string deviceId, int newState);
+        void OnDeviceAdded([MarshalAs(UnmanagedType.LPWStr)] string deviceId);
+        void OnDeviceRemoved([MarshalAs(UnmanagedType.LPWStr)] string deviceId);
+        void OnDefaultDeviceChanged(int dataFlow, int role, [MarshalAs(UnmanagedType.LPWStr)] string? deviceId);
+        void OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string deviceId, PropertyKey key);
     }
 
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

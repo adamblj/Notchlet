@@ -27,6 +27,15 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   s'ouvrant et rentre sans rebond ; si les effets d'animation sont désactivés dans Windows,
   tout se fait en simple fondu. Un clic ailleurs que sur les boutons et la barre met au
   premier plan l'app qui joue, ou l'onglet du navigateur qui joue.
+- **Volume** : à droite des commandes, un bouton (haut-parleur, ou casque si la sortie en est
+  un) déplie l'île vers le bas avec une ligne de volume : une barre qu'on clique ou fait
+  glisser, qui suit aussi les touches de volume du clavier. S'il y a plusieurs sorties audio,
+  un bouton à côté remplace le lecteur par la liste des sorties, en pastilles de verre (icône,
+  nom, carte son), la sortie active cochée ; en choisir une en fait la sortie de Windows.
+  L'icône (casque ou haut-parleur) vient du type de la sortie donné par Windows, sinon de son
+  nom, et change dès qu'une sortie est branchée ou débranchée. Comme sur Mac, un casque qui
+  arrive (jack, AirPods, Bluetooth) devient aussitôt la sortie. La ligne s'efface au second
+  clic ou quand l'île se ferme.
 - **Logo du site** : quand un site ne fournit pas d'image, Chrome envoie son propre logo à
   Windows. Notchlet le repère, lit l'adresse du site dans la barre d'adresse de la fenêtre qui
   joue, et affiche le logo du site à la place : en entier s'il est déjà un carré plein, sinon
@@ -88,10 +97,13 @@ windows/
 │   ├── Spring.cs             ressort de l'animation (mêmes réglages que SwiftUI)
 │   ├── BatteryAlertMonitor.cs  quand alerter (branchement, batterie faible)
 │   ├── PlaybackProgress.cs   position estimée entre deux relevés, temps restant
+│   ├── AudioOutputIcon.cs    casque ou haut-parleur d'après le type ou le nom de la sortie
+│   ├── AudioOutputLabel.cs   nom de la sortie en titre et carte son
 │   └── AppSettings.cs        réglages et leur fichier JSON
 ├── src/Notchlet.Windows/     app WPF
 │   ├── IslandWindow.xaml     fenêtre transparente, forme, animation, survol
 │   ├── Media/MediaService.cs  médias Windows (GlobalSystemMediaTransportControls)
+│   ├── Media/AudioOutput.cs  volume et choix de la sortie audio (Core Audio)
 │   ├── Power/BatteryService.cs  batterie (Windows.System.Power)
 │   ├── Activities/           ce que l'île affiche fermée (musique, alertes)
 │   ├── Views/                île ouverte (lecteur, heure), pochette, égaliseur, pile

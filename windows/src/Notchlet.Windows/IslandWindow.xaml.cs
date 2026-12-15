@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -74,8 +75,15 @@ public partial class IslandWindow : Window
     public object? OpenContent
     {
         get => OpenLayer.Content;
-        set => OpenLayer.Content = value;
+        set
+        {
+            OpenLayer.Content = value;
+            // Un autre contenu reprend la hauteur exacte de l'île : l'heure reste bien centrée.
+            if (model.State == IslandState.Open) OpenLayer.Height = OpenLayerHeight;
+        }
     }
+
+    double OpenLayerHeight => model.Shape.Height - 2 * OpenLayer.Margin.Top;
 
     // Gris neutre d'Apple (systemGray) quand il n'y a pas de couleur à montrer.
     static readonly Color NeutralAccent = Color.FromRgb(0x8E, 0x8E, 0x93);
@@ -161,6 +169,10 @@ public partial class IslandWindow : Window
         height.Target = shape.Height;
         radius.Target = shape.Radius;
         var isOpen = model.State == IslandState.Open;
+        // Le contenu ouvert suit la hauteur de l'île (ligne de volume dépliée ou non), même marge en bas qu'en haut.
+        // Il grandit tout de suite mais ne rapetisse pas : la ligne repliée s'efface pendant que l'île rentre,
+        // la découpe à la forme de l'île cache le reste.
+        if (isOpen && (!wasOpen || OpenLayerHeight > OpenLayer.Height)) OpenLayer.Height = OpenLayerHeight;
         OpenLayer.IsHitTestVisible = isOpen;
         SetClickThrough(!isOpen);
         if (isOpen != wasOpen) AnimateOpenContent(isOpen);
@@ -301,7 +313,10 @@ public partial class IslandWindow : Window
         var isOpen = model.State == IslandState.Open;
         var area = model.HoverArea;
         // Le bas de la zone est inclus : avec une bande de 6 de haut, chaque unité compte.
-        var inside = cursor.X >= Left + (Width - area.Width) / 2 && cursor.X <= Left + (Width + area.Width) / 2
+        // Un menu ouvert ou un glissement en cours tient la souris : l'île reste ouverte même si elle en sort.
+        // Seulement île ouverte : un glissement dans la fenêtre des réglages ne doit pas l'ouvrir.
+        var inside = isOpen && Mouse.Captured is not null
+                     || cursor.X >= Left + (Width - area.Width) / 2 && cursor.X <= Left + (Width + area.Width) / 2
                      && cursor.Y >= Top && cursor.Y <= Top + area.Height;
         var now = DateTime.Now;
 

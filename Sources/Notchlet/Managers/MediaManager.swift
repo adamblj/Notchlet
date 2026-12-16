@@ -160,7 +160,13 @@ final class MediaManager: NSObject, ObservableObject {
     func previous() {
         guard videoTarget == nil else { return skipVideo(by: -10) }
         lastSkip = (backward: true, at: Date())
-        send("previous track")
+        // Après quelques secondes de lecture, « précédent » revient au début du même morceau :
+        // aucune notification ne part alors, il faut relire la position nous-mêmes.
+        guard let appName = runningPlayerName else { return }
+        Task {
+            _ = await Self.runAppleScript("tell application \"\(appName)\" to previous track")
+            refreshProgress()
+        }
     }
 
     private var lastSkip: (backward: Bool, at: Date)?
@@ -293,6 +299,13 @@ final class MediaManager: NSObject, ObservableObject {
 
     // MARK: - Position
 
+    /// Commandes d'avance en attente. Chaque `osascript` tourne dans son propre processus :
+    /// sans file, une commande plus ancienne pouvait finir après la dernière et l'emporter.
+    private var seekChain: Task<Void, Never>?
+    private var pendingSeeks = 0
+    /// Heure de la dernière avance demandée. Une lecture de position commencée avant est périmée.
+    private var lastSeekRequest = Date.distantPast
+
     /// Avance ou recule dans le morceau. La barre bouge tout de suite, puis on relit
     /// la position réelle une fois la commande exécutée.
     func seek(to position: TimeInterval) {
@@ -303,11 +316,17 @@ final class MediaManager: NSObject, ObservableObject {
         }
         guard let appName = runningPlayerName, let target = progress?.seeking(to: position, at: Date()) else { return }
         progress = target
+        pendingSeeks += 1
+        lastSeekRequest = Date()
         // `Double` s'écrit toujours avec un point, la seule forme qu'accepte le code AppleScript.
         let script = "tell application \"\(appName)\" to set player position to \(target.position)"
-        Task {
+        let previous = seekChain
+        seekChain = Task {
+            await previous?.value
             _ = await Self.runAppleScript(script)
-            refreshProgress()
+            pendingSeeks -= 1
+            // On ne relit la position qu'après la dernière commande, quand le lecteur y est.
+            if pendingSeeks == 0 { refreshProgress() }
         }
     }
 
@@ -319,9 +338,11 @@ final class MediaManager: NSObject, ObservableObject {
         let script = """
         tell application "\(appName)" to return (player position as text) & "|" & (duration of current track as text)
         """
+        let startedAt = Date()
         Task {
             guard let output = await Self.runAppleScript(script),
                   track == requested,
+                  pendingSeeks == 0, startedAt >= lastSeekRequest,
                   let values = Self.parseProgress(output, isSpotify: isSpotify)
             else { return }
             progress = PlaybackProgress(position: values.position, duration: values.duration, updatedAt: Date())

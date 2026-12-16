@@ -82,6 +82,9 @@ struct TrackProgressBar: View {
     /// Position sous le doigt pendant un glissement. La commande ne part qu'au relâchement,
     /// pour ne pas envoyer une commande au lecteur à chaque mouvement.
     @State private var draggedPosition: TimeInterval?
+    /// Vrai pendant le geste. macOS peut annuler un glissement (trackpad, clic appuyé) sans
+    /// appeler `onEnded` : ce drapeau revient alors à faux, et on envoie quand même la position.
+    @GestureState private var isDragging = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -101,6 +104,7 @@ struct TrackProgressBar: View {
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 0)
+                            .updating($isDragging) { _, state, _ in state = true }
                             .onChanged { draggedPosition = seekPosition(at: $0.location.x, width: proxy.size.width) }
                             .onEnded {
                                 onSeek(seekPosition(at: $0.location.x, width: proxy.size.width))
@@ -112,6 +116,12 @@ struct TrackProgressBar: View {
                 // Le temps restant, comme dans la plupart des lecteurs.
                 time(progress.duration - position, prefix: "-")
             }
+        }
+        .onChange(of: isDragging) { dragging in
+            // Geste annulé : `onEnded` n'a pas vidé la position glissée.
+            guard !dragging, let position = draggedPosition else { return }
+            onSeek(position)
+            draggedPosition = nil
         }
     }
 

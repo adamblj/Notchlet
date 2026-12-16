@@ -1,3 +1,5 @@
+// Pour le type AudioDeviceID gardé dans un @State : rien n'est appelé dans Core Audio ici.
+import CoreAudio
 import SwiftUI
 
 /// Île ouverte quand un morceau est en cours : pochette, titre, progression et commandes.

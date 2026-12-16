@@ -23,8 +23,8 @@
         <!-- Toute la largeur de la fenêtre : le contenu ouvert ne bouge pas pendant le ressort,
              seule la découpe (Clip, à la forme de l'île) suit l'animation. -->
         <Grid x:Name="ContentHost" VerticalAlignment="Top">
-            <!-- Fond de l'île ouverte. Musique : la couleur de la pochette en haut, fondue dans le noir
-                 avant le milieu de la miniature. Sans musique : noir en haut, gris léger en bas.
+            <!-- Fond de l'île ouverte, selon le style de couleur : dégradé de la couleur de la pochette (en
+                 haut, fondue dans le noir), ou rien de plus que le noir. Sans musique : noir en haut, gris léger en bas.
                  Il remplit toute la découpe, même quand le rebond la fait dépasser la taille de l'île
                  ouverte ; le dégradé est en pixels depuis le haut (fin fixée par le code), pour ne pas
                  glisser pendant l'animation. Couleurs fixées par le code. -->

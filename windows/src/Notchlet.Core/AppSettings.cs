@@ -9,6 +9,8 @@ public sealed record AppSettings
     public double HoverDelaySeconds { get; init; } = 0.2;
 
     /// Ouvre l'île quelques secondes quand le morceau change.
+    public MusicColorStyle MusicColorStyle { get; init; } = MusicColorStyle.Gradient;
+
     public bool QuickPeekEnabled { get; init; } = true;
     public double QuickPeekSeconds { get; init; } = 2;
 

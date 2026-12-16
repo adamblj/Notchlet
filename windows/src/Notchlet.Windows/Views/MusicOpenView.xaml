@@ -147,23 +147,23 @@
         <Grid Margin="0,12,0,0">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
             <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Click="OnPrevious" AutomationProperties.Name="Précédent">
-                <Path Style="{StaticResource ControlIcon}" Width="27" Height="17"
+                <Path Style="{StaticResource ControlIcon}" StrokeThickness="3" Width="27" Height="17"
                       Data="M 0,8 L 12,0 L 12,16 Z M 12,8 L 24,0 L 24,16 Z" />
             </Button>
             <Button x:Name="PlayPauseButton" Style="{StaticResource IconButton}" Click="OnPlayPause" AutomationProperties.Name="Lecture" Margin="36,0" Width="34" Height="34">
                 <Grid>
-                    <Path x:Name="PlayIcon" Style="{StaticResource SwapIcon}" Width="21" Height="24"
+                    <Path x:Name="PlayIcon" Style="{StaticResource SwapIcon}" StrokeThickness="3" Width="21" Height="24"
                           Data="M 0,0 L 18,11 L 0,22 Z">
                         <Path.RenderTransform><ScaleTransform /></Path.RenderTransform>
                     </Path>
-                    <Path x:Name="PauseIcon" Style="{StaticResource SwapIcon}" Width="19" Height="24" Opacity="0"
+                    <Path x:Name="PauseIcon" Style="{StaticResource SwapIcon}" StrokeThickness="3" Width="19" Height="24" Opacity="0"
                           Data="M 0,0 H 5 V 22 H 0 Z M 11,0 H 16 V 22 H 11 Z">
                         <Path.RenderTransform><ScaleTransform ScaleX="0.5" ScaleY="0.5" /></Path.RenderTransform>
                     </Path>
                 </Grid>
             </Button>
             <Button x:Name="NextButton" Style="{StaticResource IconButton}" Click="OnNext" AutomationProperties.Name="Suivant">
-                <Path Style="{StaticResource ControlIcon}" Width="27" Height="17"
+                <Path Style="{StaticResource ControlIcon}" StrokeThickness="3" Width="27" Height="17"
                       Data="M 0,0 L 12,8 L 0,16 Z M 12,0 L 24,8 L 12,16 Z" />
             </Button>
         </StackPanel>

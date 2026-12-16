@@ -21,6 +21,9 @@ public partial class SettingsWindow : Window
 
         HoverDelay.Value = settings.HoverDelaySeconds;
         LaunchAtLogin.IsChecked = settings.LaunchAtLogin;
+        StyleColored.IsChecked = settings.MusicColorStyle == MusicColorStyle.Colored;
+        StyleGradient.IsChecked = settings.MusicColorStyle == MusicColorStyle.Gradient;
+        StyleMonochrome.IsChecked = settings.MusicColorStyle == MusicColorStyle.Monochrome;
         QuickPeek.IsChecked = settings.QuickPeekEnabled;
         QuickPeekSeconds.Value = settings.QuickPeekSeconds;
         ChargeAlert.IsChecked = settings.ChargeAlertEnabled;
@@ -40,6 +43,10 @@ public partial class SettingsWindow : Window
         {
             HoverDelaySeconds = Math.Round(HoverDelay.Value, 1),
             LaunchAtLogin = LaunchAtLogin.IsChecked == true,
+            MusicColorStyle = StyleColored.IsChecked == true ? MusicColorStyle.Colored
+                : StyleGradient.IsChecked == true ? MusicColorStyle.Gradient
+                : StyleMonochrome.IsChecked == true ? MusicColorStyle.Monochrome
+                : MusicColorStyle.Gradient,
             QuickPeekEnabled = QuickPeek.IsChecked == true,
             QuickPeekSeconds = QuickPeekSeconds.Value,
             ChargeAlertEnabled = ChargeAlert.IsChecked == true,

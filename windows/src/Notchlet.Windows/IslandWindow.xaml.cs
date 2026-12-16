@@ -87,39 +87,44 @@ public partial class IslandWindow : Window
 
     // Gris neutre d'Apple (systemGray) quand il n'y a pas de couleur à montrer.
     static readonly Color NeutralAccent = Color.FromRgb(0x8E, 0x8E, 0x93);
-    Color? backdropAccent;
-
+    // Plusieurs étapes sur une courbe adoucie aux deux bouts : on ne voit pas où le dégradé s'arrête.
+    const int BackdropSteps = 8;
+    // Teinte à 25 % au plus : une couleur légère, pas un aplat.
+    const byte TintAlpha = 0x40;
     // Avec la musique, la couleur est fondue dans le noir aux trois quarts de la miniature :
     // 12 (contenu) + 8 (marge du lecteur) + 56 × 3/4 (miniature) = 62 depuis le haut de l'île.
     const double MusicTintEnd = 62 / IslandModel.OpenHeight;
-    // Plusieurs étapes sur une courbe adoucie aux deux bouts : on ne voit pas où le dégradé s'arrête.
-    const int BackdropSteps = 8;
-    bool backdropShown;
+    (MusicColorStyle? Style, Color? Accent)? shownBackdrop;
 
-    /// Couleur de la musique en cours : le dégradé part d'elle en haut et se fond dans le noir
-    /// sur la miniature. Null (heure, batterie, calendrier…) : noir en haut, gris en bas.
-    /// La couleur ne monte qu'à 25 % sur le noir : une teinte légère, pas un aplat ; ailleurs,
-    /// le dégradé est transparent et laisse voir le noir de l'île.
-    public Color? BackdropAccent
+    /// Fond de l'île ouverte. `style` null : pas de musique (heure, batterie, calendrier…), noir en
+    /// haut et gris léger en bas. Sinon :
+    /// Dégradé → la couleur de la pochette en haut, fondue dans le noir sur la miniature ; Coloré et
+    /// Monochrome → le noir de l'île, rien de plus.
+    public void SetBackdrop(MusicColorStyle? style, Color? accent)
     {
-        set
+        var key = (Style: style, Accent: accent);
+        if (shownBackdrop == key) return;
+        shownBackdrop = key;
+
+        // Sans musique, le gris monte vers le bas ; avec la couleur du morceau, elle descend du haut.
+        var fromTop = style == MusicColorStyle.Gradient;
+        var tint = style switch
         {
-            if (backdropShown && value == backdropAccent) return;
-            backdropShown = true;
-            backdropAccent = value;
-            var c = value ?? NeutralAccent;
-            // Changement de morceau : les couleurs glissent vers les nouvelles au lieu de sauter.
-            var duration = TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? 0.6 : 0);
-            for (var i = 0; i < BackdropSteps; i++)
-            {
-                var t = i / (double)(BackdropSteps - 1);
-                var eased = t * t * (3 - 2 * t);
-                var (offset, strength) = value is null ? (t, eased) : (t * MusicTintEnd, 1 - eased);
-                var stop = BackdropBrush.GradientStops[i];
-                stop.BeginAnimation(GradientStop.ColorProperty,
-                    new ColorAnimation(Color.FromArgb((byte)Math.Round(0x40 * strength), c.R, c.G, c.B), duration));
-                stop.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(offset, duration));
-            }
+            null => (Color: NeutralAccent, Alpha: TintAlpha),
+            MusicColorStyle.Gradient => (Color: accent ?? NeutralAccent, Alpha: TintAlpha),
+            _ => (Color: accent ?? NeutralAccent, Alpha: (byte)0),
+        };
+        // Changement de morceau ou de style : les couleurs glissent vers les nouvelles au lieu de sauter.
+        var duration = TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? 0.6 : 0);
+        for (var i = 0; i < BackdropSteps; i++)
+        {
+            var t = i / (double)(BackdropSteps - 1);
+            var eased = t * t * (3 - 2 * t);
+            var (offset, strength) = fromTop ? (t * MusicTintEnd, 1 - eased) : (t, eased);
+            var stop = BackdropBrush.GradientStops[i];
+            stop.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(
+                Color.FromArgb((byte)Math.Round(tint.Alpha * strength), tint.Color.R, tint.Color.G, tint.Color.B), duration));
+            stop.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(offset, duration));
         }
     }
 
@@ -275,7 +280,6 @@ public partial class IslandWindow : Window
         ClosedLayer.Opacity = h <= IslandModel.ClosedHeight ? pillness : Math.Clamp(1 - openness * 3, 0, 1);
         // Le fond coloré n'existe que dans l'île ouverte : il apparaît à mesure qu'elle s'ouvre.
         Backdrop.Opacity = openness;
-
     }
 
     /// Fermée, l'île n'a rien de cliquable : tous les clics traversent la fenêtre, halo gris compris.

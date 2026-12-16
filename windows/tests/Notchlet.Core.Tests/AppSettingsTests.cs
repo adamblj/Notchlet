@@ -66,6 +66,19 @@ public sealed class AppSettingsTests : IDisposable
     }
 
     [Fact]
+    public void MusicColorStyle_DefaultsToGradient() =>
+        Assert.Equal(MusicColorStyle.Gradient, new AppSettings().MusicColorStyle);
+
+    [Fact]
+    public void MusicColorStyle_IsSavedAsReadableName()
+    {
+        var store = new SettingsStore(FilePath);
+        store.Save(new AppSettings { MusicColorStyle = MusicColorStyle.Colored });
+        Assert.Contains("\"Colored\"", File.ReadAllText(FilePath));
+        Assert.Equal(MusicColorStyle.Colored, store.Load().MusicColorStyle);
+    }
+
+    [Fact]
     public void Save_RaisesSaved()
     {
         var store = new SettingsStore(FilePath);

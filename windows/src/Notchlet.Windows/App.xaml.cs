@@ -37,7 +37,11 @@ public partial class App : Application
 
         store = new SettingsStore(SettingsStore.DefaultPath);
         settings = store.Load();
-        store.Saved += s => settings = s;
+        store.Saved += s =>
+        {
+            settings = s;
+            if (island is not null) UpdateBackdrop();
+        };
         // L'app a pu être déplacée depuis l'activation : on remet le bon chemin.
         if (settings.LaunchAtLogin) StartupRegistration.SetEnabled(true);
 
@@ -82,9 +86,22 @@ public partial class App : Application
         if (!hasTrack) model.ShowsVolume = false;
         model.Background = hasTrack ? music : null;
         island.OpenContent = hasTrack ? musicView : idleView;
-        // Dégradé vers la couleur la plus présente de la pochette ou du logo ; gris sinon.
-        island.BackdropAccent = media.Track?.Accent is { } c ? System.Windows.Media.Color.FromRgb(c.R, c.G, c.B) : null;
+        UpdateBackdrop();
         UpdateActiveViews();
+    }
+
+    /// Fond de l'île selon le style de couleur : pochette floutée, dégradé de sa couleur la plus
+    /// présente, ou noir. Sans musique : gris léger en bas.
+    void UpdateBackdrop()
+    {
+        musicView.ColorStyle = settings.MusicColorStyle;
+        if (media.Track is not { } track)
+        {
+            island.SetBackdrop(null, null);
+            return;
+        }
+        var accent = track.Accent is { } c ? System.Windows.Media.Color.FromRgb(c.R, c.G, c.B) : (System.Windows.Media.Color?)null;
+        island.SetBackdrop(settings.MusicColorStyle, accent);
     }
 
     /// Seule la vue affichée se rafraîchit, et seulement quand l'île est ouverte.

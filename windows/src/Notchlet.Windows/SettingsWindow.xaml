@@ -20,6 +20,33 @@
             <Setter Property="IsSnapToTickEnabled" Value="True" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <!-- Une vignette de style : un aperçu en haut, le nom dessous ; bord bleu quand elle est choisie. -->
+        <Style x:Key="StyleTile" TargetType="RadioButton">
+            <Setter Property="Margin" Value="3,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Frame" CornerRadius="10" BorderThickness="1.5" BorderBrush="#26FFFFFF"
+                                Background="#2C2C2E" Padding="4,10,4,8">
+                            <StackPanel>
+                                <ContentPresenter HorizontalAlignment="Center" />
+                                <TextBlock Text="{TemplateBinding Tag}" Margin="0,8,0,0" FontSize="11"
+                                           HorizontalAlignment="Center" Foreground="White" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="#3A3A3C" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#0A84FF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="SliderLabel" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Width" Value="170" />
@@ -48,6 +75,26 @@
             <TextBlock x:Name="QuickPeekValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
             <Slider x:Name="QuickPeekSeconds" Minimum="1" Maximum="5" TickFrequency="0.5" ValueChanged="OnChanged" />
         </DockPanel>
+
+        <TextBlock Style="{StaticResource Section}" Text="STYLE DE COULEUR" />
+        <UniformGrid Columns="3" Margin="-3,0">
+            <RadioButton x:Name="StyleColored" Style="{StaticResource StyleTile}" Tag="Coloré" Click="OnChanged">
+                <Border Width="56" Height="26" CornerRadius="6" Background="#0A84FF" />
+            </RadioButton>
+            <RadioButton x:Name="StyleGradient" Style="{StaticResource StyleTile}" Tag="Dégradé" Click="OnChanged">
+                <Border Width="56" Height="26" CornerRadius="6">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                            <GradientStop Color="Black" Offset="0" />
+                            <GradientStop Color="#0A84FF" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+            </RadioButton>
+            <RadioButton x:Name="StyleMonochrome" Style="{StaticResource StyleTile}" Tag="Monochrome" Click="OnChanged">
+                <Border Width="56" Height="26" CornerRadius="6" Background="#B3B3B3" />
+            </RadioButton>
+        </UniformGrid>
 
         <TextBlock Style="{StaticResource Section}" Text="BATTERIE" />
         <CheckBox x:Name="ChargeAlert" Content="Alerte au branchement du chargeur" Click="OnChanged" />

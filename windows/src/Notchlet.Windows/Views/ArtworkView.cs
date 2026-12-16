@@ -20,6 +20,7 @@ sealed class ArtworkView : Grid
     readonly ScaleTransform scale = new(1, 1);
     readonly TextBlock placeholder;
     bool isPaused;
+    bool isMonochrome;
 
     public ArtworkView(double size, double cornerRadius)
     {
@@ -70,18 +71,28 @@ sealed class ArtworkView : Grid
         }
     }
 
+    /// Style « Monochrome » : la pochette reste en noir et blanc, en pause comme en lecture.
+    public void SetMonochrome(bool monochrome)
+    {
+        if (monochrome == isMonochrome) return;
+        isMonochrome = monochrome;
+        gray.BeginAnimation(OpacityProperty, new DoubleAnimation(GrayTarget,
+            TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? 0.3 : 0)));
+    }
+
+    double GrayTarget => isMonochrome ? 1 : isPaused ? PausedGrayness : 0;
+
     /// Passe en gris et rapetisse en pause ; reprend couleurs et taille à la lecture.
     public void SetPaused(bool paused)
     {
         if (paused == isPaused) return;
         isPaused = paused;
-        var animate = SystemParameters.ClientAreaAnimation;
-        // À la reprise, la pochette regrandit avec un petit rebond, comme dans Musique sur iPhone.
+        var animate = SystemParameters.ClientAreaAnimation;        // À la reprise, la pochette regrandit avec un petit rebond, comme dans Musique sur iPhone.
         IEasingFunction ease = !paused && animate
             ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.4 }
             : new CubicEase { EasingMode = EasingMode.EaseOut };
         DoubleAnimation To(double value, double seconds) => new(value, TimeSpan.FromSeconds(seconds)) { EasingFunction = ease };
-        gray.BeginAnimation(OpacityProperty, To(paused ? PausedGrayness : 0, 0.3));
+        gray.BeginAnimation(OpacityProperty, To(GrayTarget, 0.3));
         // Animations réduites dans Windows : la pochette se ternit sans changer de taille.
         var size = paused && animate ? PausedScale : 1;
         scale.BeginAnimation(ScaleTransform.ScaleXProperty, To(size, paused ? 0.3 : 0.45));

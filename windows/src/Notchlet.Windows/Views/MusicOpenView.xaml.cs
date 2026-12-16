@@ -21,6 +21,7 @@ public partial class MusicOpenView : UserControl
     readonly EqualizerBars equalizer = new();
 
     bool isActive;
+    MusicColorStyle style = MusicColorStyle.Gradient;
     (byte R, byte G, byte B)? shownAccent;
     double? draggedFraction;
     readonly SmoothProgress smoothProgress = new();
@@ -105,21 +106,33 @@ public partial class MusicOpenView : UserControl
         element.BeginAnimation(OpacityProperty, fade);
     }
 
+    /// Style de couleur choisi dans les réglages : égaliseur blanc et pochette en noir et blanc en Monochrome.
+    public MusicColorStyle ColorStyle
+    {
+        set
+        {
+            if (value == style) return;
+            style = value;
+            artwork.SetMonochrome(value == MusicColorStyle.Monochrome);
+            RefreshAccent(media.Track?.Accent);
+        }
+    }
+
     /// Icône de la sortie en cours, bouton de sortie s'il y a le choix, liste à jour, et niveau.
     void RefreshOutput()
     {
         var devices = AudioOutput.Devices();
         var current = AudioOutput.DefaultDeviceId();
         VolumeGlyph.Text = OutputGlyph.Text = GlyphOf(devices.FirstOrDefault(d => d.Id == current)?.IsHeadphones ?? false);
-        OutputButton.Visibility = devices.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        OutputButton.Visibility = devices.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         // Mêmes sorties qu'affichées (on vient d'en choisir une) : seule la coche bouge, les pastilles
         // restent en place avec leur lumière. Sinon la liste est refaite, sauf pendant qu'elle s'efface.
         if (OutputList.ItemsSource is List<OutputChoice> shown && shown.Select(c => c.Id).SequenceEqual(devices.Select(d => d.Id)))
             foreach (var choice in shown) choice.IsCurrent = choice.Id == current;
         else if (showsOutputs || !OutputsPanel.IsVisible)
             OutputList.ItemsSource = devices.Select(d => OutputChoice.Of(d, d.Id == current)).ToList();
-        // Une sortie débranchée et plus qu'une seule : plus rien à choisir.
-        if (devices.Count <= 1) ShowOutputs(false);
+        // Plus aucune sortie : plus rien à montrer. Avec une seule, la liste reste ouvrable.
+        if (devices.Count == 0) ShowOutputs(false);
         // Une sortie de plus ou de moins pendant que la liste est là : le cadre et l'île suivent.
         else if (showsOutputs && OutputsPanel.Height != ListHeight)
         {
@@ -375,10 +388,12 @@ public partial class MusicOpenView : UserControl
         }
     }
 
-    /// L'égaliseur prend la couleur de la pochette ; la barre reste blanche : la couleur ne veut
-    /// dire qu'une chose, « ce morceau ».
+    /// L'égaliseur et la barre de progression prennent la couleur de la pochette, comme chez Sami ;
+    /// la barre du volume reste blanche : elle règle la sortie, pas le morceau.
     void RefreshAccent((byte R, byte G, byte B)? accent)
     {
+        // Monochrome : tout reste blanc.
+        if (style == MusicColorStyle.Monochrome) accent = null;
         if (accent == shownAccent) return;
         shownAccent = accent;
         Brush brush = Brushes.White;
@@ -388,6 +403,7 @@ public partial class MusicOpenView : UserControl
             brush.Freeze();
         }
         equalizer.Color = brush;
+        ProgressFill.Background = brush;
     }
 
     void RefreshProgress()

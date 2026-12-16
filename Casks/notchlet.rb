@@ -3,8 +3,8 @@
 #   brew install --cask notchlet
 # `scripts/build-release.sh` met à jour la version et l'empreinte à chaque paquet.
 cask "notchlet" do
-  version "1.6.3"
-  sha256 "43c8e6a10e205a341f78bd8d227ee55f62922e9827815b937fe3b216c2d23108"
+  version "1.6.4"
+  sha256 "cda95f468f31b00a86d98f4a98123596ed576122a0103d9eb3f38eb754b94e71"
 
   url "https://github.com/sami-krm/Notchlet/releases/download/v#{version}/Notchlet-#{version}.zip"
   name "Notchlet"

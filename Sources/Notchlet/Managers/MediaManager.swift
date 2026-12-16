@@ -232,7 +232,8 @@ final class MediaManager: NSObject, ObservableObject {
     /// son raccourci ⌥⇧B (ajouter aux Titres likés, ou retirer s'il y est déjà), puis on rend la
     /// main. Simuler une frappe et lire ses fenêtres demandent la permission Accessibilité.
     private func likeInSpotify() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
+        // Valeur de `kAXTrustedCheckOptionPrompt`, que Swift 6 refuse de lire : c'est une variable C.
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         guard AXIsProcessTrustedWithOptions(options),
               let spotify = NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").first
         else { return }

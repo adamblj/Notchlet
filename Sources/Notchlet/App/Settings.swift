@@ -124,7 +124,8 @@ enum SettingsKey {
     static let callIndicatorEnabled = "callIndicatorEnabled"
 
     /// Valeurs utilisées tant que l'utilisateur n'a rien changé.
-    static let defaults: [String: Any] = [
+    // `[String: Any]` n'est pas `Sendable` pour Swift, mais ce dictionnaire n'est jamais modifié.
+    nonisolated(unsafe) static let defaults: [String: Any] = [
         expandOnHover: true,
         hoverDelay: 0.2,
         hapticFeedback: true,

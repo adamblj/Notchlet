@@ -1,5 +1,7 @@
 import AppKit
 import ApplicationServices
+// CGEvent n'est pas encore annoté pour Swift 6 ; il ne quitte jamais le thread principal ici.
+@preconcurrency import CoreGraphics
 
 /// Touche média du clavier, décodée depuis un événement système.
 struct MediaKey: Equatable {
@@ -52,7 +54,8 @@ final class HUDManager: NSObject, ObservableObject {
 
     /// Fait apparaître la demande de macOS, qui renvoie vers Réglages Système.
     func requestPermission() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
+        // Valeur de `kAXTrustedCheckOptionPrompt`, que Swift 6 refuse de lire : c'est une variable C.
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         isTrusted = AXIsProcessTrustedWithOptions(options)
     }
 

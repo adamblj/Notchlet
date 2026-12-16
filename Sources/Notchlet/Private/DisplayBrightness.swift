@@ -9,7 +9,8 @@ enum DisplayBrightness {
     private typealias GetFunction = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
     private typealias SetFunction = @convention(c) (CGDirectDisplayID, Float) -> Int32
 
-    private static let library = dlopen(
+    // Fixé une fois au premier accès, jamais modifié ensuite.
+    nonisolated(unsafe) private static let library = dlopen(
         "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY
     )
     private static let getFunction: GetFunction? = dlsym(library, "DisplayServicesGetBrightness")

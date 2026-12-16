@@ -129,7 +129,7 @@ Ouvre-les depuis l'icône de la barre des menus, avec **Réglages…**.
 | Permission | Pourquoi | Où la gérer |
 |---|---|---|
 | Automatisation | Lire la pochette et la position, et contrôler Spotify, Musique ou la vidéo du navigateur | Réglages Système > Confidentialité et sécurité > Automatisation |
-| Accessibilité | Intercepter les touches de volume et de luminosité pour le HUD, lire les bannières d'appel entrant, liker un titre dans Spotify | Réglages Système > Confidentialité et sécurité > Accessibilité |
+| Accessibilité | Intercepter les touches de volume et de luminosité pour le HUD, lire les bannières d'appel entrant, liker un titre dans Spotify | Réglages Système > Confidentialité et sécurité > Accessibilité (sous macOS 27 : « Ignorer les protections du système et des apps », option « Ignorer les protections système ») |
 | Bluetooth | Détecter la connexion des appareils | Réglages Système > Confidentialité et sécurité > Bluetooth |
 | Calendriers | Lire les prochains événements (aucune modification, rien n'est enregistré ni envoyé) | Réglages Système > Confidentialité et sécurité > Calendriers |
 | Localisation | Connaître la météo locale | Réglages Système > Confidentialité et sécurité > Service de localisation |
@@ -147,7 +147,7 @@ Toutes ces fonctions sont désactivées par défaut, et leur interrupteur ne par
 
 ## Lancer le projet
 
-Il faut macOS 13 ou plus récent pour lancer l'app, et Xcode 16 ou plus récent pour la compiler.
+Il faut macOS 13 ou plus récent pour lancer l'app, et Xcode 16 ou plus récent pour la compiler (le projet est en Swift 6).
 
 1. Ouvre `Notchlet.xcodeproj` dans Xcode.
 2. Choisis le schéma `Notchlet` > `My Mac`, puis ⌘R.

@@ -44,8 +44,11 @@ final class DownloadManager: NSObject, ObservableObject {
         }
         let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         // Les deux blocs sont appelés hors du fil principal : on y revient avant de toucher à l'état.
-        // `unowned` : le gestionnaire vit aussi longtemps que l'app, il ne disparaît jamais avant.
-        subscriber = Progress.addSubscriber(forFileURL: folder) { [unowned self] progress in
+        // `@Sendable` les détache du thread principal : sans lui, Swift 6 les croirait sur ce
+        // thread et arrêterait l'app à leur premier appel.
+        // Le bloc garde le gestionnaire en vie ; il vit de toute façon aussi longtemps que l'app,
+        // et `removeSubscriber` libère le bloc. (Swift 6 refuse `unowned self` entre deux threads.)
+        subscriber = Progress.addSubscriber(forFileURL: folder) { @Sendable [self] progress in
             Task { @MainActor in self.published(progress) }
             return {
                 Task { @MainActor in self.unpublished(progress) }

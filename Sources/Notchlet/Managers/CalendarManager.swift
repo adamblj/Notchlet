@@ -87,7 +87,7 @@ final class CalendarManager: NSObject, ObservableObject {
 
     func start() {
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(refresh), name: .EKEventStoreChanged, object: store)
+        center.addObserver(self, selector: #selector(storeChanged), name: .EKEventStoreChanged, object: store)
         center.addObserver(self, selector: #selector(refresh), name: UserDefaults.didChangeNotification, object: nil)
         // Un minuteur prend du retard pendant la veille : on recalcule tout au réveil.
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -153,6 +153,12 @@ final class CalendarManager: NSObject, ObservableObject {
 
     func nextTimedEvent(after now: Date = Date()) -> CalendarEvent? {
         events.first { !$0.isAllDay && $0.end > now }
+    }
+
+    /// EventKit ne garantit pas le thread de cette notification : en Swift 6, appeler `refresh`
+    /// directement depuis un autre thread arrêterait l'app. On revient d'abord sur le principal.
+    @objc nonisolated private func storeChanged() {
+        Task { @MainActor in self.refresh() }
     }
 
     @objc private func refresh() {

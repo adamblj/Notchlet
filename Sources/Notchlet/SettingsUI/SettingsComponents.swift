@@ -88,11 +88,12 @@ extension Binding where Value == Bool {
     /// l'accès est accordé, et l'activer lance la demande. Sinon, un choix gardé d'une ancienne
     /// installation afficherait « activé » alors que rien ne marche.
     static func requiringAccess(_ enabled: Binding<Bool>, granted: Bool,
-                                request: @escaping () -> Void = {}) -> Binding<Bool> {
+                                request: @escaping @MainActor () -> Void = {}) -> Binding<Bool> {
         Binding(get: { enabled.wrappedValue && granted },
                 set: { isOn in
                     enabled.wrappedValue = isOn
-                    if isOn && !granted { request() }
+                    // SwiftUI modifie un interrupteur depuis le thread principal.
+                    if isOn && !granted { MainActor.assumeIsolated { request() } }
                 })
     }
 }

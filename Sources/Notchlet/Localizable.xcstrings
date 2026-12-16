@@ -833,6 +833,22 @@
         }
       }
     },
+    "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps, avec « Ignorer les protections système ».": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Notchlet in System Settings > Privacy & Security > Bypass System and App Protections, choosing “Bypass system protections”."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps, avec « Ignorer les protections système »."
+          }
+        }
+      }
+    },
     "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Service de localisation.": {
       "localizations": {
         "en": {

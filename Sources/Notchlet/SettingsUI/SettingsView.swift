@@ -444,6 +444,13 @@ private struct PermissionRow: View {
     let message: LocalizedStringKey
     let action: () -> Void
 
+    /// macOS 27 a renommé la page Accessibilité.
+    static var accessibilityMessage: LocalizedStringKey {
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+            ? "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps, avec « Ignorer les protections système »."
+            : "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Accessibilité."
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(message).foregroundStyle(.secondary)
@@ -494,7 +501,7 @@ private struct BrightnessPage: View {
             if isEnabled && !hud.isTrusted {
                 SettingsDivider()
                 PermissionRow(
-                    message: "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Accessibilité.",
+                    message: PermissionRow.accessibilityMessage,
                     action: hud.openPermissionSettings
                 )
             }
@@ -526,7 +533,7 @@ private struct VolumePage: View {
             if isEnabled && !hud.isTrusted {
                 SettingsDivider()
                 PermissionRow(
-                    message: "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Accessibilité.",
+                    message: PermissionRow.accessibilityMessage,
                     action: hud.openPermissionSettings
                 )
             }
@@ -690,6 +697,7 @@ private struct PageButtonsCard: View {
 }
 
 /// `base` : taille par défaut, en points visibles. Le réglage enregistré reste un écart à cette taille.
+@MainActor
 private func sizeCard(_ mode: NotchResize.Mode, base: CGSize,
                       width: Binding<Double>, height: Binding<Double>) -> some View {
     SettingsCard {
@@ -864,7 +872,7 @@ private struct CallsPage: View {
             if incoming && !hud.isTrusted {
                 SettingsDivider()
                 PermissionRow(
-                    message: "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Accessibilité.",
+                    message: PermissionRow.accessibilityMessage,
                     action: hud.openPermissionSettings
                 )
             }

@@ -3,10 +3,10 @@ import XCTest
 
 @MainActor
 final class FileTests: XCTestCase {
-    private var folder: URL!
+    /// Un dossier par test : XCTest crée une nouvelle instance de la classe pour chacun.
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 
     override func setUpWithError() throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 

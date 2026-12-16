@@ -39,6 +39,7 @@ APP = {
     "Afficher les paroles synchronisées": "Show synced lyrics",
     "La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées. Si elles arrivent après le chant, augmente l'avance ; si elles arrivent trop tôt, diminue-la.": "The line being sung replaces the artist when the island is open. Lyrics come from LRCLIB (lrclib.net), a free database: Notchlet sends it the title and artist of each track, nothing else. No permission needed. Some tracks have no synced lyrics. If they come after the singing, increase the lead; if they come too early, decrease it.",
     "Avance des paroles": "Lyrics lead",
+    "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps, avec « Ignorer les protections système ».": "Allow Notchlet in System Settings > Privacy & Security > Bypass System and App Protections, choosing “Bypass system protections”.",
     "Animer le fond pendant la lecture": "Animate the background while playing",
     "Risque de pluie aujourd'hui": "Chance of rain today",
     "Minimum et maximum aujourd'hui": "Today's low and high",

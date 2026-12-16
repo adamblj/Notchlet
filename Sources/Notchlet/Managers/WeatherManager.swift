@@ -98,6 +98,9 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
 
     private let locationManager = CLLocationManager()
     private var timer: Timer?
+    private var retryTimer: Timer?
+    /// Nouvelles demandes de position faites depuis le dernier succès.
+    private var retryCount = 0
     private var isRunning = false
 
     func start() {
@@ -131,6 +134,8 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
         guard enabled != isRunning else { return }
         isRunning = enabled
         timer?.invalidate()
+        retryTimer?.invalidate()
+        retryCount = 0
         guard enabled else {
             report = nil
             errorMessage = nil
@@ -174,12 +179,32 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let coordinate = locations.last?.coordinate else { return }
         let latitude = coordinate.latitude, longitude = coordinate.longitude
-        Task { @MainActor in await self.fetch(latitude: latitude, longitude: longitude) }
+        Task { @MainActor in
+            self.retryCount = 0
+            await self.fetch(latitude: latitude, longitude: longitude)
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor in self.errorMessage = String(localized: "Position indisponible pour le moment.") }
+        let denied = (error as? CLError)?.code == .denied
+        Task { @MainActor in
+            self.errorMessage = String(localized: "Position indisponible pour le moment.")
+            if !denied { self.scheduleRetry() }
+        }
     }
+
+    /// Un échec est souvent passager (réveil de veille, réseaux Wi-Fi mal connus) : on redemande
+    /// la position une minute plus tard, trois fois au plus, puis on attend la lecture suivante.
+    private func scheduleRetry() {
+        guard isRunning, retryCount < Self.maxRetries else { return }
+        retryCount += 1
+        retryTimer?.invalidate()
+        let timer = Timer(timeInterval: 60, target: self, selector: #selector(update), userInfo: nil, repeats: false)
+        RunLoop.main.add(timer, forMode: .common)
+        retryTimer = timer
+    }
+
+    static let maxRetries = 3
 
     private func fetch(latitude: Double, longitude: Double) async {
         guard let url = WeatherAPI.url(latitude: latitude, longitude: longitude) else { return }

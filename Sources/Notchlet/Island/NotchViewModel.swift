@@ -35,6 +35,7 @@ final class NotchViewModel: NSObject, ObservableObject {
     let focus = FocusManager()
     let audioLevel = AudioLevelManager()
     let weather = WeatherManager()
+    let lyrics = LyricsManager()
     let shelf = ShelfManager()
     let calendar = CalendarManager()
     let chime = ChimeManager()

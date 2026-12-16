@@ -5,6 +5,7 @@ struct MusicOpenView: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var media: MediaManager
     @AppStorage(SettingsKey.musicColorStyle) private var style = MusicColorStyle.artwork
+    @AppStorage(SettingsKey.lyricsEnabled) private var lyricsEnabled = false
 
     private var accent: Color { style.accent(from: media.accentColor) }
 
@@ -29,10 +30,13 @@ struct MusicOpenView: View {
                     Text(media.track?.title ?? "")
                         .font(.system(size: 14, weight: .semibold))
                         .lineLimit(1)
-                    Text(media.track?.artist ?? "")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
+                    // Les paroles prennent la place de l'artiste : une ligne de plus pousserait
+                    // le titre sous l'encoche.
+                    if lyricsEnabled, !media.isVideo {
+                        LyricsLine(lyrics: vm.lyrics, media: media, color: accent)
+                    } else {
+                        ArtistText(artist: media.track?.artist ?? "")
+                    }
                 }
                 .padding(.bottom, 4)
                 Spacer(minLength: 8)
@@ -99,6 +103,60 @@ private struct MusicSideControl: View {
                 }
             }
         }
+    }
+}
+
+private struct ArtistText: View {
+    let artist: String
+
+    var body: some View {
+        Text(artist)
+            .font(.system(size: 12))
+            .foregroundStyle(.white.opacity(0.6))
+            .lineLimit(1)
+    }
+}
+
+/// Ligne de paroles chantée en ce moment, à la place de l'artiste. L'artiste revient avant la
+/// première ligne, pendant les silences et quand LRCLIB n'a pas de paroles synchronisées.
+private struct LyricsLine: View {
+    @ObservedObject var lyrics: LyricsManager
+    @ObservedObject var media: MediaManager
+    let color: Color
+
+    var body: some View {
+        // Deux fois par seconde : assez pour suivre le chant, sans travail inutile.
+        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+            let position = media.progress?.position(at: context.date, isPlaying: media.isPlaying) ?? 0
+            LyricText(line: LyricsManager.line(at: position, in: lyrics.lines),
+                      artist: media.track?.artist ?? "", color: color)
+        }
+        .task(id: media.track) {
+            await lyrics.load(for: media.track, duration: media.progress?.duration)
+        }
+    }
+}
+
+private struct LyricText: View {
+    let line: String?
+    let artist: String
+    let color: Color
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            if let line {
+                Text(verbatim: line)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(color)
+                    .lineLimit(1)
+                    .id(line)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            } else {
+                ArtistText(artist: artist)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: line)
     }
 }
 

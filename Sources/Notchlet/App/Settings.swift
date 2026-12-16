@@ -56,6 +56,10 @@ enum SettingsKey {
     static let quickPeekDuration = "quickPeekDuration"
     /// Vidéos des navigateurs. Désactivé par défaut : l'activer déclenche la demande d'Automatisation.
     static let browserVideoEnabled = "browserVideoEnabled"
+    /// Paroles synchronisées (LRCLIB). Désactivé par défaut : le titre et l'artiste quittent le Mac.
+    static let lyricsEnabled = "lyricsEnabled"
+    /// Avec le style « Pochette », la pochette floutée bouge lentement derrière le lecteur.
+    static let musicAnimatedBackground = "musicAnimatedBackground"
 
     // Batterie
     static let chargeAlertEnabled = "chargeAlertEnabled"
@@ -150,6 +154,8 @@ enum SettingsKey {
         quickPeekEnabled: true,
         quickPeekDuration: 2.0,
         browserVideoEnabled: false,
+        lyricsEnabled: false,
+        musicAnimatedBackground: true,
         chargeAlertEnabled: true,
         lowBatteryAlertEnabled: true,
         lowBatteryThreshold: 20,

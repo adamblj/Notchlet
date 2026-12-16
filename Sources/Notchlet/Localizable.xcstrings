@@ -385,6 +385,22 @@
         }
       }
     },
+    "Afficher les paroles synchronisées": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show synced lyrics"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les paroles synchronisées"
+          }
+        }
+      }
+    },
     "Afficher les téléchargements en cours": {
       "localizations": {
         "en": {
@@ -541,6 +557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ambre"
+          }
+        }
+      }
+    },
+    "Animer le fond pendant la lecture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animate the background while playing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animer le fond pendant la lecture"
           }
         }
       }
@@ -2113,6 +2145,22 @@
         }
       }
     },
+    "La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The line being sung replaces the artist when the island is open. Lyrics come from LRCLIB (lrclib.net), a free database: Notchlet sends it the title and artist of each track, nothing else. No permission needed. Some tracks have no synced lyrics."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées."
+          }
+        }
+      }
+    },
     "La luminosité repose sur une API privée d'Apple. Si elle cesse de fonctionner, macOS reprend la main sur ces touches.": {
       "localizations": {
         "en": {
@@ -2909,6 +2957,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Par défaut : %.0f × %.0f pt"
+          }
+        }
+      }
+    },
+    "Paroles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paroles"
           }
         }
       }

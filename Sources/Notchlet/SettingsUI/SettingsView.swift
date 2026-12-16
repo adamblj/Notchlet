@@ -549,8 +549,19 @@ private struct NowPlayingPage: View {
     @AppStorage(SettingsKey.quickPeekDuration) private var peekDuration = 2.0
     @AppStorage(SettingsKey.liveWaveformEnabled) private var liveWaveform = false
     @AppStorage(SettingsKey.browserVideoEnabled) private var browserVideo = false
+    @AppStorage(SettingsKey.lyricsEnabled) private var lyrics = false
+    @AppStorage(SettingsKey.musicAnimatedBackground) private var animatedBackground = true
 
     var body: some View {
+        SettingsSectionTitle(title: "Paroles")
+        SettingsCard {
+            SettingsToggleRow(title: "Afficher les paroles synchronisées", isOn: $lyrics)
+        }
+        Text("La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
         SettingsSectionTitle(title: "Vidéos du navigateur")
         SettingsCard {
             SettingsToggleRow(title: "Afficher les vidéos YouTube, Twitch…", isOn: $browserVideo)
@@ -584,6 +595,10 @@ private struct NowPlayingPage: View {
                         .frame(width: 56, height: 26)
                 case .monochrome: BarPreview(colors: [Color(white: 0.7), Color(white: 0.7)])
                 }
+            }
+            if style == .artwork {
+                SettingsDivider()
+                SettingsToggleRow(title: "Animer le fond pendant la lecture", isOn: $animatedBackground)
             }
         }
 

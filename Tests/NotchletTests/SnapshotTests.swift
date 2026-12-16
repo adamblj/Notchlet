@@ -38,8 +38,10 @@ final class SnapshotTests: XCTestCase {
     private func makeViewModel(playing: Bool = true) -> NotchViewModel {
         let vm = NotchViewModel(geometry: NotchGeometry(notchSize: CGSize(width: 200, height: 32), hasNotch: true))
         if playing {
+            // Lecteur installé nulle part : sans pochette, l'île montre l'icône du lecteur s'il est
+            // installé (Spotify sur un Mac, pas sur celui de GitHub) ; ici, toujours `music.note`.
             vm.media.applyState(["Player State": "Playing", "Name": "Un titre assez long pour être rogné",
-                                 "Artist": "Artiste", "Album": "Album"], bundleID: "com.spotify.client")
+                                 "Artist": "Artiste", "Album": "Album"], bundleID: "app.notchlet.tests.lecteur")
         }
         return vm
     }

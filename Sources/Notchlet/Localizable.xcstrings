@@ -721,6 +721,22 @@
         }
       }
     },
+    "Aucun événement à venir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No upcoming events"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun événement à venir"
+          }
+        }
+      }
+    },
     "Automatique": {
       "localizations": {
         "en": {
@@ -1741,6 +1757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer l'étagère"
+          }
+        }
+      }
+    },
+    "Fermer le calendrier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the calendar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer le calendrier"
           }
         }
       }

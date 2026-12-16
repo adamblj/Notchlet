@@ -243,7 +243,7 @@ struct NotchView: View {
         let action: () -> Void
     }
 
-    /// Boutons pour changer de page, dans l'ordre d'affichage.
+    /// Boutons pour changer de page : les deux choisis dans les réglages, sur toutes les pages.
     private var pageButtons: [PageButton] {
         PageButtonKind.chosen(in: pageButtonsValue).compactMap(pageButton(for:))
     }
@@ -260,9 +260,13 @@ struct NotchView: View {
     private func pageButton(for kind: PageButtonKind) -> PageButton? {
         switch kind {
         case .calendar:
-            guard media.track != nil, !calendar.events.isEmpty else { return nil }
-            return PageButton(id: "calendar", symbol: vm.showsCalendar ? "music.note" : "calendar",
-                              label: vm.showsCalendar ? "Afficher la musique" : "Afficher le calendrier") {
+            // Toujours affiché, même sans musique ni événement : la page dit alors qu'il n'y a rien.
+            // Avec de la musique, le bouton ramène au lecteur ; sinon, il s'allume comme les autres.
+            let backToMusic = vm.showsCalendar && media.track != nil
+            return PageButton(id: "calendar", symbol: backToMusic ? "music.note" : "calendar",
+                              label: backToMusic ? "Afficher la musique"
+                                  : vm.showsCalendar ? "Fermer le calendrier" : "Afficher le calendrier",
+                              isActive: vm.showsCalendar && !backToMusic) {
                 let wasShown = vm.showsCalendar
                 vm.closePages()
                 vm.showsCalendar = !wasShown
@@ -373,14 +377,22 @@ struct ControlButton: View {
     let symbol: String
     var size: CGFloat = 14
     var isActive = false
+    /// Symbole d'appareil : dessiné en relief, comme à la connexion Bluetooth.
+    var isDevice = false
     let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(isActive ? NotchletStyle.accent : Color.white)
+            Group {
+                if isDevice {
+                    DeviceIcon(name: symbol)
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: size, weight: .semibold))
+                        .foregroundStyle(isActive ? NotchletStyle.accent : Color.white)
+                }
+            }
                 .frame(width: 44, height: 40)
                 .background(
                     RoundedRectangle(cornerRadius: 12)

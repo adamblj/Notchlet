@@ -58,7 +58,7 @@ struct MusicOpenView: View {
                 Spacer()
                 ControlButton(symbol: media.isVideo ? "goforward.10" : "forward.fill", size: 18) { media.next() }
                 Spacer()
-                ControlButton(symbol: AudioOutputSymbol.current, size: 15, isActive: vm.showsVolumeControl) {
+                ControlButton(symbol: AudioOutputSymbol.current, size: 15, isActive: vm.showsVolumeControl, isDevice: true) {
                     vm.showsVolumeControl.toggle()
                 }
             }

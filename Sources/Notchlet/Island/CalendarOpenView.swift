@@ -11,6 +11,17 @@ struct CalendarOpenView: View {
 
     var body: some View {
         VStack(spacing: 6) {
+            if events.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "calendar")
+                        .font(.system(size: 26))
+                    Text("Aucun événement à venir")
+                        .font(.system(size: 13, weight: .medium))
+                }
+                .foregroundStyle(.white.opacity(0.5))
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+            }
             ForEach(events.prefix(3)) { event in
                 HStack(spacing: 9) {
                     // Toute la ligne ouvre Calendrier, sauf le bouton « Rejoindre », qui garde son rôle.

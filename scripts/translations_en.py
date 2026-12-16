@@ -34,6 +34,8 @@ APP = {
     "Afficher la météo dans l'île": "Show the weather in the island",
     "Afficher la sortie audio": "Show the audio output",
     "Afficher le calendrier": "Show the calendar",
+    "Fermer le calendrier": "Close the calendar",
+    "Aucun événement à venir": "No upcoming events",
     "Afficher le minuteur": "Show the timer",
     "Afficher le pourcentage": "Show the percentage",
     "Afficher les appels entrants": "Show incoming calls",

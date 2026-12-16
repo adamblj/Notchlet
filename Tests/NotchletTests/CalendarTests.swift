@@ -72,10 +72,11 @@ final class CalendarTests: XCTestCase {
         XCTAssertFalse(event(startsIn: 90).countdown(from: now).contains("min"))
     }
 
-    func testIslandShowsCalendarPageOnlyWithEvents() {
+    func testCalendarButtonOpensThePageEvenWithoutEvents() {
         let vm = NotchViewModel(geometry: NotchGeometry(notchSize: CGSize(width: 180, height: 34), hasNotch: true))
+        XCTAssertFalse(vm.showsCalendarPage, "ni événement ni clic : pas de page calendrier")
         vm.showsCalendar = true
-        XCTAssertFalse(vm.showsCalendarPage, "aucun événement : la liste serait vide")
+        XCTAssertTrue(vm.showsCalendarPage, "le bouton ouvre la page, qui dit alors qu'il n'y a rien")
     }
 
     func testChimeTargetsTheNextFullHour() throws {

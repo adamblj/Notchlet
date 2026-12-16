@@ -223,7 +223,7 @@ final class NotchViewModel: NSObject, ObservableObject {
 
     /// Sans musique, les événements s'affichent d'office ; avec musique, à la demande.
     var showsCalendarPage: Bool {
-        !calendar.events.isEmpty && (media.track == nil || showsCalendar)
+        showsCalendar || (media.track == nil && !calendar.events.isEmpty)
     }
 
     func startCalendar() {

@@ -1,5 +1,6 @@
 import AppKit
 import CoreLocation
+import os
 
 /// Météo actuelle, avec les codes WMO utilisés par Open-Meteo.
 struct WeatherReport: Equatable {
@@ -137,6 +138,7 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
         retryTimer?.invalidate()
         retryCount = 0
         guard enabled else {
+            locationManager.stopUpdatingLocation()
             report = nil
             errorMessage = nil
             return
@@ -157,7 +159,10 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
         case .denied, .restricted:
             break
         default:
-            locationManager.requestLocation()
+            // `requestLocation()` abandonne au bout de quelques secondes, souvent trop peu pour un Mac,
+            // qui se repère aux réseaux Wi-Fi. Ici, CoreLocation cherche jusqu'à trouver, et on
+            // arrête dès la première position reçue.
+            locationManager.startUpdatingLocation()
         }
     }
 
@@ -178,6 +183,7 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let coordinate = locations.last?.coordinate else { return }
+        manager.stopUpdatingLocation()
         let latitude = coordinate.latitude, longitude = coordinate.longitude
         Task { @MainActor in
             self.retryCount = 0
@@ -186,7 +192,14 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        let denied = (error as? CLError)?.code == .denied
+        let code = (error as? CLError)?.code
+        // Visible dans Console (sous-système com.samikrim.Notchlet) : dit pourquoi la position manque.
+        Logger(subsystem: "com.samikrim.Notchlet", category: "weather")
+            .error("Échec de localisation, code CLError \((error as NSError).code, privacy: .public)")
+        // Position pas encore trouvée : CoreLocation continue de chercher, ce n'est pas un échec.
+        guard code != .locationUnknown else { return }
+        manager.stopUpdatingLocation()
+        let denied = code == .denied
         Task { @MainActor in
             self.errorMessage = String(localized: "Position indisponible pour le moment.")
             if !denied { self.scheduleRetry() }

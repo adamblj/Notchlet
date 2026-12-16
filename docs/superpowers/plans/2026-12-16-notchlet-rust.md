@@ -67,8 +67,9 @@ module. Ordre (des feuilles vers le haut) :
 6. `AppSettings` + `SettingsStore` (écriture dans `.tmp` puis remplacement, fichier
    illisible = valeurs par défaut)
 
-`IScheduler` devient un trait ; les doublures de `TestDoubles.cs` deviennent une horloge
-manuelle dans les tests.
+`IScheduler` et les événements `Changed` disparaissent : la file d'activités garde une
+échéance (`deadline()`) que l'app confie à un seul minuteur, et chaque setter renvoie `true`
+quand il a changé quelque chose. Les tests passent des `Instant` au lieu de `FakeScheduler`.
 
 Vérification : tous les tests C# existent en Rust et passent (`cargo test -p notchlet-core`).
 

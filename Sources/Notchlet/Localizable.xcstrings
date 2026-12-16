@@ -865,6 +865,22 @@
         }
       }
     },
+    "Avance des paroles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics lead"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avance des paroles"
+          }
+        }
+      }
+    },
     "Balayer pour changer de morceau": {
       "localizations": {
         "en": {
@@ -2145,18 +2161,18 @@
         }
       }
     },
-    "La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées.": {
+    "La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées. Si elles arrivent après le chant, augmente l'avance ; si elles arrivent trop tôt, diminue-la.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The line being sung replaces the artist when the island is open. Lyrics come from LRCLIB (lrclib.net), a free database: Notchlet sends it the title and artist of each track, nothing else. No permission needed. Some tracks have no synced lyrics."
+            "value": "The line being sung replaces the artist when the island is open. Lyrics come from LRCLIB (lrclib.net), a free database: Notchlet sends it the title and artist of each track, nothing else. No permission needed. Some tracks have no synced lyrics. If they come after the singing, increase the lead; if they come too early, decrease it."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées."
+            "value": "La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées. Si elles arrivent après le chant, augmente l'avance ; si elles arrivent trop tôt, diminue-la."
           }
         }
       }

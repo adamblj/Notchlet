@@ -550,14 +550,20 @@ private struct NowPlayingPage: View {
     @AppStorage(SettingsKey.liveWaveformEnabled) private var liveWaveform = false
     @AppStorage(SettingsKey.browserVideoEnabled) private var browserVideo = false
     @AppStorage(SettingsKey.lyricsEnabled) private var lyrics = false
+    @AppStorage(SettingsKey.lyricsOffset) private var lyricsOffset = 0.0
     @AppStorage(SettingsKey.musicAnimatedBackground) private var animatedBackground = true
 
     var body: some View {
         SettingsSectionTitle(title: "Paroles")
         SettingsCard {
             SettingsToggleRow(title: "Afficher les paroles synchronisées", isOn: $lyrics)
+            if lyrics {
+                SettingsDivider()
+                SettingsSliderRow(title: "Avance des paroles", value: $lyricsOffset, range: -2...2, step: 0.1,
+                                  format: { String(format: "%+.1f s", $0) })
+            }
         }
-        Text("La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées.")
+        Text("La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées. Si elles arrivent après le chant, augmente l'avance ; si elles arrivent trop tôt, diminue-la.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

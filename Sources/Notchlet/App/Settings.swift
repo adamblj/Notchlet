@@ -58,6 +58,8 @@ enum SettingsKey {
     static let browserVideoEnabled = "browserVideoEnabled"
     /// Paroles synchronisées (LRCLIB). Désactivé par défaut : le titre et l'artiste quittent le Mac.
     static let lyricsEnabled = "lyricsEnabled"
+    /// Avance des paroles en secondes : positive si elles arrivent en retard sur le chant.
+    static let lyricsOffset = "lyricsOffset"
     /// Avec le style « Pochette », la pochette floutée bouge lentement derrière le lecteur.
     static let musicAnimatedBackground = "musicAnimatedBackground"
 
@@ -155,6 +157,7 @@ enum SettingsKey {
         quickPeekDuration: 2.0,
         browserVideoEnabled: false,
         lyricsEnabled: false,
+        lyricsOffset: 0.0,
         musicAnimatedBackground: true,
         chargeAlertEnabled: true,
         lowBatteryAlertEnabled: true,

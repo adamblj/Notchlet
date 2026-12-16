@@ -125,11 +125,12 @@ private struct LyricsLine: View {
     @ObservedObject var lyrics: LyricsManager
     @ObservedObject var media: MediaManager
     let color: Color
+    @AppStorage(SettingsKey.lyricsOffset) private var offset = 0.0
 
     var body: some View {
         // Deux fois par seconde : assez pour suivre le chant, sans travail inutile.
         TimelineView(.periodic(from: .now, by: 0.5)) { context in
-            let position = media.progress?.position(at: context.date, isPlaying: media.isPlaying) ?? 0
+            let position = (media.progress?.position(at: context.date, isPlaying: media.isPlaying) ?? 0) + offset
             LyricText(line: LyricsManager.line(at: position, in: lyrics.lines),
                       artist: media.track?.artist ?? "", color: color)
         }

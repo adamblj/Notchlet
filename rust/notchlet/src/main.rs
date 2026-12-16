@@ -1,8 +1,47 @@
 // Pas de console derrière l'île en version publiée.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod island_window;
+mod startup;
+mod win32;
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use notchlet_core::settings::SettingsStore;
+use slint::ComponentHandle;
+use slint::winit_030::winit::platform::windows::WindowAttributesExtWindows;
+
 slint::include_modules!();
 
-fn main() -> Result<(), slint::PlatformError> {
-    IslandWindow::new()?.run()
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Une seule île à la fois, même si on relance l'app.
+    let Some(_instance) = win32::single_instance() else { return Ok(()) };
+
+    // Absente de la barre des tâches, et ne prend pas le focus en apparaissant.
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .with_winit_window_attributes_hook(|attributes| attributes.with_skip_taskbar(true).with_active(false))
+        .select()?;
+
+    let store = SettingsStore::new(SettingsStore::default_path().unwrap_or_else(|| "settings.json".into()));
+    let settings = Rc::new(RefCell::new(store.load()));
+    // L'app a pu être déplacée depuis l'activation : on remet le bon chemin.
+    if settings.borrow().launch_at_login {
+        let _ = startup::set_enabled(true);
+    }
+
+    let window = IslandWindow::new()?;
+    let _island = island_window::Island::start(&window, settings);
+
+    let tray = Tray::new()?;
+    tray.on_quit(|| {
+        let _ = slint::quit_event_loop();
+    });
+
+    window.show()?;
+    tray.show()?;
+    // L'icône de notification garde la boucle en vie quand l'île est cachée (plein écran).
+    slint::run_event_loop_until_quit()?;
+    Ok(())
 }

@@ -1,7 +1,174 @@
+// Mêmes mesures que notchlet-core::island (CLOSED_HEIGHT, OPEN_HEIGHT, FLOATING_GAP).
+global Metrics {
+    out property <length> gap: 5px;
+    out property <length> closed-height: 32px;
+    out property <length> open-height: 174px;
+    out property <length> open-layer-width: 309px;
+    // Marge du contenu ouvert, en haut comme en bas.
+    out property <length> open-margin: 12px;
+}
+
+/// Île ouverte sans musique : l'heure et la date.
+component IdleOpenView inherits Rectangle {
+    in property <string> time-text;
+    in property <string> date-text;
+
+    VerticalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        padding-bottom: 6px;
+        alignment: end;
+
+        // Version « Display » de la police, dessinée pour les grandes tailles.
+        Text {
+            text: root.time-text;
+            font-size: 44px;
+            font-weight: 300;
+            font-family: "Segoe UI Variable Display";
+            color: white;
+        }
+
+        Text {
+            text: root.date-text;
+            font-size: 13px;
+            color: #a0a0a0;
+        }
+    }
+}
+
+/// Fenêtre transparente, toujours au premier plan, qui dessine l'île en haut de l'écran.
+/// La forme suit les ressorts calculés en Rust ; le contenu ouvert reste en place et seule la
+/// découpe à la forme de l'île bouge.
 export component IslandWindow inherits Window {
     title: "Notchlet";
     no-frame: true;
+    always-on-top: true;
     background: transparent;
-    width: 200px;
-    height: 36px;
+    default-font-family: "Segoe UI Variable Text";
+    width: 420px;
+    height: 420px;
+
+    in property <length> island-width: 100px;
+    in property <length> island-height: 6px;
+    in property <length> island-radius: 3px;
+    in property <bool> open;
+    // Windows réduit les animations : un simple fondu, sans zoom.
+    in property <bool> reduce-motion;
+    // Hauteur du contenu ouvert, qui suit l'île en grandissant mais pas en rapetissant.
+    in property <length> open-layer-height: Metrics.open-height - 2 * Metrics.open-margin;
+    // Fond de l'île ouverte. Musique : la couleur de la pochette en haut, fondue dans le noir
+    // aux trois quarts de la miniature (62 px du haut). Sans musique : noir en haut, gris léger
+    // en bas. La couleur ne monte qu'à 25 % sur le noir : une teinte légère, pas un aplat. Huit
+    // étapes sur une courbe adoucie aux deux bouts : on ne voit pas où le dégradé s'arrête.
+    in property <bool> backdrop-music;
+    // Gris neutre d'Apple (systemGray) quand il n'y a pas de couleur à montrer.
+    in property <color> backdrop-color: #8e8e93;
+    in property <string> time-text;
+    in property <string> date-text;
+    // Plein écran : l'île s'efface en fondu avant que Rust ne cache la fenêtre.
+    in property <bool> faded;
+
+    // 0 fermée, 1 ouverte, d'après la hauteur animée.
+    property <float> openness: clamp((island-height - Metrics.closed-height) / (Metrics.open-height - Metrics.closed-height), 0, 1);
+
+    island := Rectangle {
+        x: (root.width - root.island-width) / 2;
+        y: Metrics.gap;
+        width: max(root.island-width, 1px);
+        height: max(root.island-height, 1px);
+        // Pendant le ressort, le rayon peut dépasser la moitié de la hauteur : on le borne.
+        border-radius: clamp(root.island-radius, 0, min(self.width, self.height) / 2);
+        // Noir un peu transparent, on devine ce qu'il y a derrière ; halo gris flou autour.
+        background: #000000ee;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: #b8b8b8;
+        clip: true;
+        opacity: root.faded ? 0 : 1;
+        animate opacity { duration: 250ms; easing: ease-in-out; }
+
+        // Toute la largeur de la fenêtre : le contenu ne bouge pas pendant le ressort.
+        Rectangle {
+            x: -island.x;
+            // Sans y explicite, Slint centre l'enfant : 420 px centrés dans l'île le remontent.
+            y: 0;
+            width: root.width;
+            height: root.height;
+
+            // Dégradé en pixels depuis le haut, sur la hauteur de l'île ouverte : il ne glisse pas
+            // pendant le ressort. En dessous (ligne de volume, rebond), sa dernière couleur.
+            Rectangle {
+                height: Metrics.open-height;
+                y: 0;
+                opacity: root.openness;
+                background: root.backdrop-music
+                    ? @linear-gradient(180deg,
+                        root.backdrop-color.with-alpha(0.251) 0%,
+                        root.backdrop-color.with-alpha(0.238) 5.09%,
+                        root.backdrop-color.with-alpha(0.204) 10.18%,
+                        root.backdrop-color.with-alpha(0.160) 15.27%,
+                        root.backdrop-color.with-alpha(0.091) 20.36%,
+                        root.backdrop-color.with-alpha(0.047) 25.45%,
+                        root.backdrop-color.with-alpha(0.013) 30.54%,
+                        root.backdrop-color.with-alpha(0) 35.63%)
+                    : @linear-gradient(180deg,
+                        root.backdrop-color.with-alpha(0) 0%,
+                        root.backdrop-color.with-alpha(0.013) 14.29%,
+                        root.backdrop-color.with-alpha(0.047) 28.57%,
+                        root.backdrop-color.with-alpha(0.091) 42.86%,
+                        root.backdrop-color.with-alpha(0.160) 57.14%,
+                        root.backdrop-color.with-alpha(0.204) 71.43%,
+                        root.backdrop-color.with-alpha(0.238) 85.71%,
+                        root.backdrop-color.with-alpha(0.251) 100%);
+            }
+
+            Rectangle {
+                y: Metrics.open-height;
+                height: root.height;
+                opacity: root.openness;
+                background: root.backdrop-music ? transparent : root.backdrop-color.with-alpha(0.251);
+            }
+
+            // Comme sur iPhone : le contenu ouvert apparaît transparent et resserré vers le haut,
+            // puis se précise ; il repart de la même façon, plus vite.
+            open-layer := IdleOpenView {
+                x: (parent.width - Metrics.open-layer-width) / 2;
+                y: Metrics.open-margin;
+                width: Metrics.open-layer-width;
+                height: root.open-layer-height;
+                time-text: root.time-text;
+                date-text: root.date-text;
+                transform-origin: { x: self.width / 2, y: 0 };
+                opacity: 0;
+                transform-scale: root.reduce-motion ? 1 : 0.85;
+
+                states [
+                    shown when root.open: {
+                        opacity: 1;
+                        transform-scale: 1;
+                        in {
+                            animate opacity, transform-scale { duration: 300ms; delay: 80ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
+                        }
+                        out {
+                            animate opacity, transform-scale { duration: 150ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}
+
+/// Icône dans la zone de notification. Le menu gagnera « Réglages… » avec la fenêtre de réglages.
+export component Tray inherits SystemTrayIcon {
+    icon: @image-url("../../../Sources/Notchlet/Assets.xcassets/AppIcon.appiconset/icon_64.png");
+    tooltip: "Notchlet";
+
+    callback quit();
+
+    Menu {
+        MenuItem {
+            title: "Quitter Notchlet";
+            activated => { root.quit(); }
+        }
+    }
 }

@@ -104,31 +104,37 @@ struct MusicBackground: View {
         LinearGradient(colors: [.black, .black.opacity(0.45)], startPoint: .top, endPoint: .bottom)
     }
 
+    // Le noir fixe la taille : la pochette en mode « remplir » déborde, et dans une `ZStack` elle
+    // agrandirait aussi les dégradés, dont le haut noir finirait au-dessus de l'île, invisible.
     var body: some View {
-        ZStack {
-            Color.black
-            if media.track != nil {
-                switch style {
-                case .artwork:
-                    if let artwork = media.artwork {
-                        if animated {
-                            AnimatedArtwork(artwork: artwork, isPlaying: media.isPlaying && !reduceMotion)
-                        } else {
-                            Image(nsImage: artwork)
-                                .resizable()
-                                .scaledToFill()
-                                .blur(radius: 30)
+        Color.black
+            .overlay {
+                if media.track != nil {
+                    switch style {
+                    case .artwork:
+                        if let artwork = media.artwork {
+                            if animated {
+                                AnimatedArtwork(artwork: artwork, isPlaying: media.isPlaying && !reduceMotion)
+                            } else {
+                                Image(nsImage: artwork)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .blur(radius: 30)
+                            }
                         }
-                        fadeFromBlack
+                    case .gradient:
+                        style.accent(from: media.accentColor).opacity(0.7)
+                    case .colored, .monochrome:
+                        EmptyView()
                     }
-                case .gradient:
-                    style.accent(from: media.accentColor).opacity(0.7)
-                    fadeFromBlack
-                case .colored, .monochrome:
-                    EmptyView()
                 }
             }
-        }
+            .overlay {
+                if media.track != nil, style == .gradient || (style == .artwork && media.artwork != nil) {
+                    fadeFromBlack
+                }
+            }
+            .clipped()
     }
 }
 

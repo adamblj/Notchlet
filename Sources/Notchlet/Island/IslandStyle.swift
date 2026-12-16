@@ -68,7 +68,14 @@ struct IslandBackground: View {
     var body: some View {
         switch style {
         case .black, .neon, .rainbow:
+            // Le haut reste noir : sinon la pochette floutée teinte les coins évasés de l'île, et
+            // leurs pixels de bord ressortent en couleur au ras de l'écran.
             MusicBackground(media: media)
+                .overlay {
+                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: blackTop / 2),
+                                           .init(color: .clear, location: blackTop)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
         case .solid:
             LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: blackTop),
                                    .init(color: color, location: 1)],

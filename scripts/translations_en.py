@@ -78,6 +78,7 @@ APP = {
     "Balayer pour changer de morceau": "Swipe to change track",
     "Balayer pour ouvrir ou fermer": "Swipe to open or close",
     "Batterie": "Battery",
+    "%lld %%": "%lld%%",
     "Batterie %lld %%": "Battery %lld%%",
     "Batterie : %lld %%": "Battery: %lld%%",
     "Batterie %lld %%, en charge": "Battery %lld%%, charging",

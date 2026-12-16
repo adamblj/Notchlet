@@ -263,13 +263,18 @@ struct NotchView: View {
             // Toujours affiché, même sans musique ni événement : la page dit alors qu'il n'y a rien.
             // Avec de la musique, le bouton ramène au lecteur ; sinon, il s'allume comme les autres.
             let backToMusic = vm.showsCalendar && media.track != nil
+            let isShown = openPageID == "calendar"
             return PageButton(id: "calendar", symbol: backToMusic ? "music.note" : "calendar",
                               label: backToMusic ? "Afficher la musique"
-                                  : vm.showsCalendar ? "Fermer le calendrier" : "Afficher le calendrier",
-                              isActive: vm.showsCalendar && !backToMusic) {
-                let wasShown = vm.showsCalendar
+                                  : isShown ? "Fermer le calendrier" : "Afficher le calendrier",
+                              isActive: isShown && !backToMusic) {
                 vm.closePages()
-                vm.showsCalendar = !wasShown
+                // Sans musique, le calendrier peut être la page d'accueil : le fermer montre l'horloge.
+                if isShown && media.track == nil {
+                    vm.hidesCalendar = true
+                } else {
+                    vm.showsCalendar = !isShown
+                }
             }
         case .timer:
             return PageButton(id: "timer", symbol: "timer",
@@ -386,7 +391,7 @@ struct ControlButton: View {
         Button(action: action) {
             Group {
                 if isDevice {
-                    DeviceIcon(name: symbol)
+                    DeviceIcon(name: symbol, tint: isActive ? NotchletStyle.accent : nil)
                 } else {
                     Image(systemName: symbol)
                         .font(.system(size: size, weight: .semibold))
@@ -433,6 +438,8 @@ struct BatteryIcon: View {
     var isCharging = false
     var showsPercentage = true
     var height: CGFloat = 13
+    /// Pile en relief, comme les icônes d'appareils : boîtier métallique, niveau bombé, ombre portée.
+    var relief = false
 
     static let green = Color(red: 0.20, green: 0.84, blue: 0.40)
     static let red = Color(red: 1.0, green: 0.27, blue: 0.23)
@@ -449,8 +456,18 @@ struct BatteryIcon: View {
         let shape = RoundedRectangle(cornerRadius: height * 0.34, style: .continuous)
         HStack(spacing: height * 0.1) {
             ZStack(alignment: .leading) {
-                shape.fill(Color.white.opacity(0.35))
-                Rectangle().fill(fill).frame(width: width * fraction)
+                if relief {
+                    shape.fill(LinearGradient(colors: [Color(white: 0.55), Color(white: 0.25)], startPoint: .top, endPoint: .bottom))
+                    // Clair en haut, plus foncé en bas : le niveau paraît arrondi.
+                    Rectangle()
+                        .fill(LinearGradient(colors: [fill.opacity(0.75), fill, fill.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: width * fraction)
+                    // Reflet sur le haut du boîtier.
+                    LinearGradient(colors: [.white.opacity(0.45), .clear], startPoint: .top, endPoint: .center)
+                } else {
+                    shape.fill(Color.white.opacity(0.35))
+                    Rectangle().fill(fill).frame(width: width * fraction)
+                }
                 if showsPercentage {
                     // Le chiffre est découpé dans la pile, comme sur iPhone : il laisse voir le fond
                     // noir de l'île, d'une seule couleur quel que soit le niveau.
@@ -466,6 +483,7 @@ struct BatteryIcon: View {
                 .fill(Color.white.opacity(0.32))
                 .frame(width: height * 0.13, height: height * 0.36)
         }
+        .shadow(color: .black.opacity(relief ? 0.7 : 0), radius: 1.5, x: 0, y: 1.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isCharging ? Text("Batterie \(level) %, en charge") : Text("Batterie \(level) %"))
     }

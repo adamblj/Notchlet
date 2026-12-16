@@ -34,3 +34,8 @@ ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 
 echo "Paquet prêt : $ZIP ($(du -h "$ZIP" | cut -f1), $archs)"
 shasum -a 256 "$ZIP"
+
+# Le cask Homebrew pointe vers ce zip : à committer seulement une fois la release publiée.
+sha=$(shasum -a 256 "$ZIP" | cut -d ' ' -f 1)
+sed -i '' -e "s/^  version \".*\"/  version \"$version\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" Casks/notchlet.rb
+echo "Casks/notchlet.rb mis à jour pour la $version"

@@ -101,6 +101,8 @@ struct DeviceIcon: View {
     let name: String
     /// Position du reflet, de 0 (avant l'icône) à 1 (après).
     var shine: CGFloat = 0
+    /// Couleur du métal, par exemple l'accent quand le bouton est actif. `nil` : argent.
+    var tint: Color?
 
     /// Métal brossé : clair en haut, plus sombre en bas, comme éclairé par-dessus.
     private static let metal = LinearGradient(colors: [Color(white: 0.85), Color(white: 0.5)], startPoint: .top, endPoint: .bottom)
@@ -136,7 +138,7 @@ struct DeviceIcon: View {
             Image(systemName: name)
                 .symbolRenderingMode(.hierarchical)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Self.metal)
+                .foregroundStyle(tint.map { LinearGradient(colors: [$0, $0.opacity(0.7)], startPoint: .top, endPoint: .bottom) } ?? Self.metal)
         }
     }
 }

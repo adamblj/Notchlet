@@ -13,6 +13,8 @@ final class NotchViewModel: NSObject, ObservableObject {
     @Published var showsVolumeControl = false
     /// Avec de la musique, affiche les événements à la place du lecteur.
     @Published var showsCalendar = false
+    /// Sans musique, cache le calendrier affiché d'office, pour montrer l'horloge.
+    @Published var hidesCalendar = false
     @Published var showsShelf = false
     @Published var showsTimer = false
     @Published var showsClipboard = false
@@ -22,6 +24,7 @@ final class NotchViewModel: NSObject, ObservableObject {
     /// Revient à la page principale (musique ou repos).
     func closePages() {
         showsCalendar = false
+        hidesCalendar = false
         showsShelf = false
         showsTimer = false
         showsClipboard = false
@@ -223,7 +226,7 @@ final class NotchViewModel: NSObject, ObservableObject {
 
     /// Sans musique, les événements s'affichent d'office ; avec musique, à la demande.
     var showsCalendarPage: Bool {
-        showsCalendar || (media.track == nil && !calendar.events.isEmpty)
+        showsCalendar || (media.track == nil && !calendar.events.isEmpty && !hidesCalendar)
     }
 
     func startCalendar() {

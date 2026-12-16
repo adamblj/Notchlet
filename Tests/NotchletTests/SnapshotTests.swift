@@ -63,6 +63,12 @@ final class SnapshotTests: XCTestCase {
         try assertSnapshot(vm, named: "closed-download-done")
     }
 
+    func testClosedBatteryCharging() throws {
+        let vm = makeViewModel()
+        vm.enqueue(BatteryAlertActivity(alert: .charging(level: 64)))
+        try assertSnapshot(vm, named: "closed-battery-charging")
+    }
+
     func testOpenMusic() throws {
         let vm = makeViewModel()
         vm.state = .open

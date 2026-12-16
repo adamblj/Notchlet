@@ -57,6 +57,18 @@ Autre méthode, dans le Terminal : cette commande retire le marqueur « téléch
 xattr -dr com.apple.quarantine /Applications/Notchlet.app
 ```
 
+**Avec Homebrew**, depuis ce dépôt (aucune permission supplémentaire) :
+
+```bash
+brew tap sami-krm/notchlet https://github.com/sami-krm/Notchlet
+```
+
+```bash
+brew install --cask notchlet
+```
+
+Le premier lancement demande la même autorisation que ci-dessus. Les mises à jour se font ensuite depuis l'app, dans Réglages > À propos.
+
 L'app a son icône dans le Dock (un clic ouvre les réglages) et une pilule dans la barre des menus.
 
 Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis cette page, et lis le code si tu veux vérifier ce qu'elle fait.
@@ -68,7 +80,7 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - Une île noire posée sur l'encoche, ou une pilule simulée en haut de l'écran sur les Mac sans encoche.
 - **Survol** : après un délai réglable, l'île s'ouvre avec une animation « spring », avec un retour haptique sur les Mac équipés. Elle se referme quand la souris s'éloigne. Pour économiser la batterie, Notchlet ne lit la position de la souris que lorsqu'elle approche de l'encoche ou que l'île est ouverte.
 - **Live activity** : quand Spotify ou Musique joue, l'île s'élargit et affiche la pochette à gauche (elle glisse dans le sens du saut quand le morceau change) et un égaliseur animé à droite. Cet égaliseur est une animation : il ne suit pas réellement le son.
-- **Île ouverte avec musique** : pochette (un clic ouvre Spotify ou Musique), titre, artiste, barre de progression (clique ou fais-la glisser pour avancer ou reculer), temps restant, précédent / lecture-pause / suivant, un bouton au choix (aléatoire, répétition ou favoris ; avec Spotify, les favoris passent par son raccourci ⌥⇧B, qui demande l'Accessibilité et met Spotify au premier plan un instant) et un bouton de sortie audio qui affiche la ligne de volume. Au bout de cette ligne, un menu change la sortie (AirPods, haut-parleurs, écran…), comme le menu Son de macOS, sans permission.
+- **Île ouverte avec musique** : pochette (un clic ouvre Spotify ou Musique), titre, artiste, barre de progression (clique ou fais-la glisser pour avancer ou reculer), temps restant, précédent / lecture-pause / suivant, un bouton au choix (aléatoire, répétition ou favoris ; avec Spotify, les favoris passent par son raccourci ⌥⇧B, qui demande l'Accessibilité et met Spotify au premier plan un instant) et un bouton de sortie audio qui affiche la ligne de volume. Son icône (Mac, AirPods, enceinte…) est en relief, comme à la connexion Bluetooth, et prend la couleur d'accent quand la ligne de volume est ouverte. Au bout de cette ligne, un menu change la sortie (AirPods, haut-parleurs, écran…), comme le menu Son de macOS, sans permission.
 - **Minuteur** (bouton ⏲ de l'île ouverte, à choisir dans Général > Boutons de l'île ouverte ; rubrique Minuteur) : durées toutes prêtes (1 à 45 min) ou au choix, pause, reprise, +1 min, arrêt. Le temps restant s'affiche dans l'île fermée ; à la fin, une alerte et un son (désactivable). Aucune permission.
 - **Mode Duo** (Réglages > Général, activé par défaut) : quand deux activités tournent en même temps (musique, minuteur, appel), elles se partagent l'île fermée, par exemple la pochette à gauche et le minuteur à droite.
 - **Mises à jour** (Réglages > À propos) : au lancement, Notchlet consulte la liste publique des versions sur GitHub et signale une seule fois dans l'île une version plus récente. Rien ne s'installe sans ton clic. **« Installer et relancer »** télécharge le zip de la version, compare son empreinte SHA-256 à celle publiée par GitHub, vérifie l'identifiant, le numéro de version et la signature de l'app, puis remplace Notchlet et le relance (l'ancienne version revient si l'échange échoue). Comme l'app est signée en ad hoc, macOS peut redemander les permissions déjà accordées (Accessibilité notamment). Si l'app ne peut pas se remplacer (dossier protégé, copie lancée depuis le zip ou depuis Xcode), « Télécharger » ouvre la page de la version. La recherche au lancement se désactive. Au premier lancement d'une version plus récente, l'île s'ouvre une fois sur ses **nouveautés** (les titres de la page de la version sur GitHub), avec un lien pour tout lire.
@@ -77,10 +89,10 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - **Aperçu rapide** : l'île s'ouvre quelques secondes quand le morceau change.
 - **Styles de couleur** : pochette (fond flou), coloré (couleur de la pochette sur l'égaliseur et la progression), dégradé (fond coloré), monochrome (noir et blanc).
 - **Gestes au trackpad**, à deux doigts sur l'île : vers le bas pour ouvrir, vers le haut pour fermer, vers la gauche pour le morceau suivant, vers la droite pour le précédent.
-- **Alertes de batterie** : quelques secondes dans l'île au branchement du chargeur et quand la batterie passe sous le seuil, avec un son (ceux de macOS). L'alerte s'affiche à la place de la musique, qui revient ensuite. Île ouverte, elle s'affiche sous l'encoche.
+- **Alertes de batterie** : une pile en relief (boîtier métallique, niveau bombé, ombre), quelques secondes dans l'île au branchement du chargeur et quand la batterie passe sous le seuil, avec un son (ceux de macOS). L'alerte s'affiche à la place de la musique, qui revient ensuite. Île ouverte, elle s'affiche sous l'encoche.
 - **HUD volume et luminosité** (à activer dans leurs rubriques) : remplace les HUD de macOS par une jauge dans l'île, avec le nom de la sortie audio. Avec Maj, Option, Contrôle ou Commande, les touches restent gérées par macOS.
 - **Appareils Bluetooth** (à activer dans la rubrique Appareils) : à la connexion, l'île affiche l'icône de l'appareil en relief (AirPods, AirPods Pro, AirPods Max, casque, iPhone, iPad, Apple Watch, Mac…), avec un dégradé métallique, une ombre, un quart de tour en 3D et un reflet qui la traverse (sans pivot ni reflet si « Réduire les animations » est activé), puis son nom et sa batterie. Les iPhone, iPad, montres et Mac sont reconnus à leur nom. Pour des écouteurs, c'est le niveau le plus faible des deux.
-- **Calendrier** (à activer dans la rubrique Calendrier) : les trois prochains événements dans l'île ouverte (un clic sur un événement ouvre Calendrier), un rappel avant chaque événement, et un bouton « Rejoindre » pour Google Meet, Microsoft Teams, Zoom et Webex. Avec de la musique, un bouton à droite de l'encoche passe du lecteur aux événements. **Mini-agenda** : avec « Calendrier » comme activité au repos (Général), l'île fermée montre le compte à rebours du prochain événement, et dessous son titre et le nombre d'événements qui restent aujourd'hui.
+- **Calendrier** (à activer dans la rubrique Calendrier) : les trois prochains événements dans l'île ouverte (un clic sur un événement ouvre Calendrier), un rappel avant chaque événement, et un bouton « Rejoindre » pour Google Meet, Microsoft Teams, Zoom et Webex. Avec de la musique, un bouton à droite de l'encoche passe du lecteur aux événements. Sans musique, le calendrier remplace l'horloge, et le même bouton le ferme pour revenir à l'horloge. Sans événement, la page indique « Aucun événement à venir ». **Mini-agenda** : avec « Calendrier » comme activité au repos (Général), l'île fermée montre le compte à rebours du prochain événement, et dessous son titre et le nombre d'événements qui restent aujourd'hui.
 - **Carillon** (à activer dans la rubrique Calendrier) : un son de macOS à chaque heure pile.
 - **Météo** (à activer dans la rubrique Météo) : température et conditions locales dans l'île ouverte, quand aucune musique ne joue. Un clic sur la météo ouvre l'app Météo.
 - **Onde sonore** (à activer dans Lecture en cours, macOS 14.2 ou plus récent) : les barres suivent le niveau réel du son pendant la lecture.

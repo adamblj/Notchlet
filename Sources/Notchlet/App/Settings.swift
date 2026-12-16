@@ -43,6 +43,8 @@ enum SettingsKey {
     static let islandStyle = "islandStyle"
     static let islandColor = "islandColor"
     static let islandColorFollowsArtwork = "islandColorFollowsArtwork"
+    /// Couleur d'accent des boutons et des réglages ("#RRGGBB"), ambre par défaut.
+    static let accentColor = "accentColor"
     /// Identifiant de l'écran choisi ; 0 signifie « automatique ».
     static let displayID = "displayID"
     static let hideInFullscreen = "hideInFullscreen"
@@ -140,6 +142,7 @@ enum SettingsKey {
         islandStyle: IslandStyle.black.rawValue,
         islandColor: IslandColor.defaultHex,
         islandColorFollowsArtwork: false,
+        accentColor: NotchletStyle.defaultAccentHex,
         displayID: 0,
         hideInFullscreen: true,
         musicColorStyle: MusicColorStyle.artwork.rawValue,

@@ -10,6 +10,14 @@ import json
 import os
 
 APP = {
+    "Ambre": "Amber",
+    "Bleu": "Blue",
+    "Vert": "Green",
+    "Rose": "Pink",
+    "Violet": "Purple",
+    "Autre": "Other",
+    "Couleur personnalisée": "Custom color",
+    "Boutons de l'île ouverte, curseurs, interrupteurs et contours prennent cette couleur.": "Open island buttons, sliders, switches and outlines use this color.",
     "%@, %@": "%@, %@",
     "%@, ouvrir Calendrier": "%@, open Calendar",
     "%@, toute la journée": "%@, all day",

@@ -529,6 +529,22 @@
         }
       }
     },
+    "Ambre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amber"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambre"
+          }
+        }
+      }
+    },
     "Aperçu rapide": {
       "localizations": {
         "en": {
@@ -785,6 +801,22 @@
         }
       }
     },
+    "Autre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre"
+          }
+        }
+      }
+    },
     "Balayer pour changer de morceau": {
       "localizations": {
         "en": {
@@ -897,6 +929,22 @@
         }
       }
     },
+    "Bleu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleu"
+          }
+        }
+      }
+    },
     "Bluetooth : pour savoir quand un appareil se connecte, et son niveau de batterie.": {
       "localizations": {
         "en": {
@@ -941,6 +989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boutons de l'île ouverte"
+          }
+        }
+      }
+    },
+    "Boutons de l'île ouverte, curseurs, interrupteurs et contours prennent cette couleur.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open island buttons, sliders, switches and outlines use this color."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boutons de l'île ouverte, curseurs, interrupteurs et contours prennent cette couleur."
           }
         }
       }
@@ -1325,6 +1389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couleur d'accent"
+          }
+        }
+      }
+    },
+    "Couleur personnalisée": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom color"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleur personnalisée"
           }
         }
       }
@@ -3281,6 +3361,22 @@
         }
       }
     },
+    "Rose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pink"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rose"
+          }
+        }
+      }
+    },
     "Réactiver le micro": {
       "localizations": {
         "en": {
@@ -3889,6 +3985,22 @@
         }
       }
     },
+    "Vert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vert"
+          }
+        }
+      }
+    },
     "Vidéos du navigateur": {
       "localizations": {
         "en": {
@@ -3901,6 +4013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vidéos du navigateur"
+          }
+        }
+      }
+    },
+    "Violet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purple"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violet"
           }
         }
       }

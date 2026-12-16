@@ -42,6 +42,12 @@ struct BluetoothActivity: Activity {
             if lowercased.contains("max") { return "airpodsmax" }
             return lowercased.contains("pro") ? "airpodspro" : "airpods"
         }
+        // Appareils Apple proches, reconnus à leur nom par défaut (« iPhone de… », « MacBook Pro… »).
+        if lowercased.contains("iphone") { return "iphone" }
+        if lowercased.contains("ipad") { return "ipad" }
+        if lowercased.contains("watch") { return "applewatch" }
+        if lowercased.contains("macbook") { return "laptopcomputer" }
+        if ["imac", "mac mini", "mac studio", "mac pro"].contains(where: lowercased.contains) { return "desktopcomputer" }
         switch minorType {
         case "Headphones", "Headset": return "headphones"
         case "Speaker": return "hifispeaker.fill"
@@ -67,30 +73,70 @@ struct BluetoothLogo: Shape {
     }
 }
 
-/// Icône qui apparaît avec un petit rebond : un ressort animé, plutôt que des vidéos
-/// propres à chaque modèle.
+/// Icône en relief qui arrive avec un rebond : elle pivote d'un quart de tour vers l'avant, puis
+/// un reflet la traverse. Tout est dessiné ici, à partir des symboles SF : aucune image ni vidéo.
 private struct BouncingSymbol: View {
     let name: String
     @State private var isVisible = false
+    @State private var shine: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        icon
+        DeviceIcon(name: name, shine: shine)
+            // Avec « Réduire les animations », l'icône apparaît sans pivoter ni briller.
+            .rotation3DEffect(.degrees(isVisible || reduceMotion ? 0 : -75), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
             .scaleEffect(isVisible ? 1 : 0.3)
             .opacity(isVisible ? 1 : 0)
             .onAppear {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { isVisible = true }
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.55)) { isVisible = true }
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 0.7).delay(0.3)) { shine = 1 }
             }
+    }
+}
+
+/// Symbole d'appareil en relief, immobile : dégradé métallique, volume hiérarchique, ombre portée
+/// et reflet placé selon `shine`.
+struct DeviceIcon: View {
+    let name: String
+    /// Position du reflet, de 0 (avant l'icône) à 1 (après).
+    var shine: CGFloat = 0
+
+    /// Métal brossé : clair en haut, plus sombre en bas, comme éclairé par-dessus.
+    private static let metal = LinearGradient(colors: [Color(white: 0.85), Color(white: 0.5)], startPoint: .top, endPoint: .bottom)
+    private static let bluetoothBlue = LinearGradient(colors: [Color(red: 0.5, green: 0.78, blue: 1), Color(red: 0.04, green: 0.45, blue: 1)],
+                                                      startPoint: .top, endPoint: .bottom)
+
+    var body: some View {
+        icon
+            .overlay { reflection }
+            // Le reflet ne déborde pas de la forme de l'icône.
+            .mask { icon }
+            .shadow(color: .black.opacity(0.7), radius: 1.5, x: 0, y: 1.5)
+    }
+
+    /// Bande claire en biais, qui glisse de gauche à droite. Les icônes font moins de 30 points
+    /// de large : partie de -30, elle traverse toute l'icône pour finir à +30.
+    private var reflection: some View {
+        LinearGradient(colors: [.clear, .white, .clear], startPoint: .leading, endPoint: .trailing)
+            .frame(width: 10, height: 44)
+            .rotationEffect(.degrees(20))
+            .offset(x: -30 + 60 * shine)
+            .allowsHitTesting(false)
     }
 
     @ViewBuilder private var icon: some View {
         if name == BluetoothActivity.bluetoothLogo {
             BluetoothLogo()
-                .stroke(.white, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                .stroke(Self.bluetoothBlue, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                 .frame(width: 10, height: 16)
         } else {
+            // Hiérarchique : les parties secondaires (tiges, coussinets) sont un peu plus sombres,
+            // ce qui donne du volume au symbole.
             Image(systemName: name)
+                .symbolRenderingMode(.hierarchical)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Self.metal)
         }
     }
 }

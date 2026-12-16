@@ -180,6 +180,7 @@ private struct GeneralPage: View {
     @AppStorage(SettingsKey.islandStyle) private var islandStyle = IslandStyle.black
     @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
     @AppStorage(SettingsKey.islandColorFollowsArtwork) private var colorFollowsArtwork = false
+    @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
     @AppStorage(SettingsKey.expandOnHover) private var expandOnHover = true
     @AppStorage(SettingsKey.hoverDelay) private var hoverDelay = 0.2
     @AppStorage(SettingsKey.islandShortcut) private var islandShortcut = IslandShortcut.none.rawValue
@@ -258,6 +259,34 @@ private struct GeneralPage: View {
             }
         }
         Text("Le haut de l'île reste noir autour de l'encoche. « Verre » laisse deviner ce qu'il y a derrière l'île ; « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si « Réduire les animations » est activé dans Réglages Système > Accessibilité.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Couleur d'accent")
+        SettingsCard {
+            SettingsTilePicker(options: AccentPreset.allCases, selection: Binding(
+                get: { AccentPreset.matching(accentHex) },
+                // « Autre » garde la couleur actuelle : on la choisit avec le nuancier en dessous.
+                set: { if $0 != .custom { accentHex = $0.rawValue } }
+            ), label: \.label) { option in
+                Circle()
+                    .fill(IslandColor.color(hex: option == .custom ? accentHex : option.rawValue))
+                    .frame(width: 18, height: 18)
+            }
+            SettingsDivider()
+            HStack {
+                Text("Couleur personnalisée")
+                Spacer()
+                ColorPicker("Couleur personnalisée", selection: Binding(
+                    get: { IslandColor.color(hex: accentHex) },
+                    set: { accentHex = IslandColor.hex($0) }
+                ), supportsOpacity: false)
+                .labelsHidden()
+            }
+            .padding(14)
+        }
+        Text("Boutons de l'île ouverte, curseurs, interrupteurs et contours prennent cette couleur.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

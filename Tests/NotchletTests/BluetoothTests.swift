@@ -53,6 +53,10 @@ final class BluetoothTests: XCTestCase {
         XCTAssertEqual(BluetoothActivity.symbol(name: "Casque", minorType: "Headset"), "headphones")
         XCTAssertEqual(BluetoothActivity.symbol(name: "Enceinte", minorType: "Speaker"), "hifispeaker.fill")
         XCTAssertEqual(BluetoothActivity.symbol(name: "Inconnu", minorType: nil), BluetoothActivity.bluetoothLogo)
+        XCTAssertEqual(BluetoothActivity.symbol(name: "iPhone de Sami", minorType: nil), "iphone")
+        XCTAssertEqual(BluetoothActivity.symbol(name: "MacBook Pro", minorType: nil), "laptopcomputer")
+        XCTAssertEqual(BluetoothActivity.symbol(name: "Mac mini", minorType: nil), "desktopcomputer")
+        XCTAssertEqual(BluetoothActivity.symbol(name: "Apple Watch", minorType: nil), "applewatch")
     }
 
     func testEverySymbolExistsOnThisSystem() {

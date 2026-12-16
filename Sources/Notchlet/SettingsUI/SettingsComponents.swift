@@ -1,8 +1,37 @@
 import SwiftUI
 
-/// Couleur d'accent de l'app, propre à Notchlet.
+/// Couleur d'accent de l'app, ambre par défaut, au choix dans Réglages > Général.
 enum NotchletStyle {
-    static let accent = Color(red: 0.98, green: 0.65, blue: 0.20)
+    static let defaultAccentHex = AccentPreset.amber.rawValue
+
+    /// Lue à chaque affichage : une vue créée après un changement prend la nouvelle couleur.
+    /// Une vue déjà à l'écran ne se redessine que si elle observe `SettingsKey.accentColor`.
+    static var accent: Color {
+        IslandColor.color(hex: UserDefaults.standard.string(forKey: SettingsKey.accentColor) ?? defaultAccentHex)
+    }
+}
+
+/// Couleurs d'accent proposées en tuiles ; `custom` désigne une couleur prise au nuancier.
+enum AccentPreset: String, CaseIterable, Identifiable {
+    case amber = "#FAA633", blue = "#0A84FF", green = "#30D158", pink = "#FF375F", purple = "#BF5AF2", custom = ""
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .amber: return String(localized: "Ambre")
+        case .blue: return String(localized: "Bleu")
+        case .green: return String(localized: "Vert")
+        case .pink: return String(localized: "Rose")
+        case .purple: return String(localized: "Violet")
+        case .custom: return String(localized: "Autre")
+        }
+    }
+
+    /// Le préréglage d'une couleur enregistrée, ou `custom` si elle n'en est pas un.
+    static func matching(_ hex: String) -> AccentPreset {
+        allCases.first { $0 != .custom && $0.rawValue == hex } ?? .custom
+    }
 }
 
 /// Icône colorée d'une rubrique : un symbole blanc sur un carré arrondi.
@@ -71,6 +100,7 @@ extension Binding where Value == Bool {
 struct SettingsToggleRow: View {
     let title: Text
     @Binding var isOn: Bool
+    @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
 
     init(title: LocalizedStringKey, isOn: Binding<Bool>) {
         self.title = Text(title)
@@ -90,7 +120,7 @@ struct SettingsToggleRow: View {
             Toggle(isOn: $isOn) { title }
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .tint(NotchletStyle.accent)
+                .tint(IslandColor.color(hex: accentHex))
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 44)
@@ -104,6 +134,7 @@ struct SettingsSliderRow: View {
     let range: ClosedRange<Double>
     let step: Double
     let format: (Double) -> String
+    @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
 
     var body: some View {
         VStack(spacing: 8) {
@@ -117,7 +148,7 @@ struct SettingsSliderRow: View {
                     .background(Capsule().fill(Color.white.opacity(0.08)))
             }
             slider
-                .tint(NotchletStyle.accent)
+                .tint(IslandColor.color(hex: accentHex))
                 .labelsHidden()
         }
         .padding(.horizontal, 14)
@@ -143,6 +174,7 @@ struct SettingsTilePicker<Option: Identifiable & Hashable, Preview: View>: View 
     @Binding var selection: Option
     let label: (Option) -> String
     @ViewBuilder let preview: (Option) -> Preview
+    @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -158,7 +190,7 @@ struct SettingsTilePicker<Option: Identifiable & Hashable, Preview: View>: View 
                             .background(RoundedRectangle(cornerRadius: 9).fill(Color.black.opacity(0.55)))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 9)
-                                    .stroke(isSelected ? NotchletStyle.accent : Color.white.opacity(0.1),
+                                    .stroke(isSelected ? IslandColor.color(hex: accentHex) : Color.white.opacity(0.1),
                                             lineWidth: isSelected ? 2 : 1)
                             )
                         Text(label(option))

@@ -1,7 +1,11 @@
 // Pas de console derrière l'île en version publiée.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod audio_meter;
+mod automation;
 mod island_window;
+mod media;
+mod player;
 mod startup;
 mod win32;
 
@@ -32,7 +36,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let window = IslandWindow::new()?;
-    let _island = island_window::Island::start(&window, settings);
+    // COM sur le fil de l'interface : niveau du son pour l'égaliseur.
+    let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) };
+    let island = island_window::Island::start(&window, settings.clone());
+    player::Player::start(&window, island, settings);
+    automation::warm_up();
 
     let tray = Tray::new()?;
     tray.on_quit(|| {

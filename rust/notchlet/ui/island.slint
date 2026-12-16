@@ -36,6 +36,326 @@ component IdleOpenView inherits Rectangle {
     }
 }
 
+/// Lecteur de musique, rempli par Rust (src/player.rs).
+export global Player {
+    in property <string> title;
+    in property <string> artist;
+    in property <bool> has-artwork;
+    in property <image> artwork;
+    // Copie grise de la pochette, posée dessus en pause.
+    in property <image> artwork-gray;
+    // Logo de site : en petit au centre d'un carré clair, comme une icône d'app.
+    in property <bool> artwork-on-tile;
+    in property <bool> playing;
+    in property <bool> can-skip-next;
+    in property <bool> can-skip-previous;
+    // Couleur de la pochette ; blanc sans pochette.
+    in property <color> accent: white;
+    // Hauteur des quatre barres de l'égaliseur.
+    in property <length> bar0: 3px;
+    in property <length> bar1: 3px;
+    in property <length> bar2: 3px;
+    in property <length> bar3: 3px;
+    // Part écoulée affichée, de 0 à 1.
+    in property <float> progress;
+    in property <string> elapsed-text: "–:––";
+    in property <string> remaining-text: "––:––";
+
+    callback play-pause();
+    callback next();
+    callback previous();
+    // Pendant un clic ou un glissement sur la barre : la position visée, de 0 à 1.
+    callback scrub-to(float);
+    // Relâchement : la position part au lecteur.
+    callback scrub-end();
+    // Clic sur le lecteur ailleurs que sur une commande : ouvre l'app qui joue.
+    callback clicked();
+}
+
+/// Icône pleine aux pointes à peine arrondies, comme les symboles de l'iPhone : un trait fin aux
+/// angles ronds. La marge de 1 autour de la forme laisse la place au trait.
+component RoundedIcon inherits Path {
+    fill: white;
+    stroke: white;
+    stroke-width: 1.5px;
+    stroke-line-join: round;
+    viewbox-x: -1;
+    viewbox-y: -1;
+}
+
+/// Bouton sans cadre : une icône qui pâlit au survol et se réduit à l'appui ; grisée si indisponible.
+component IconButton inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <bool> reduce-motion;
+    callback clicked();
+
+    opacity: !root.enabled ? 0.3 : touch.has-hover ? 0.75 : 1;
+    animate opacity { duration: 150ms; }
+    // Le bouton s'enfonce vite et revient avec un petit rebond.
+    transform-scale: touch.pressed ? 0.88 : 1;
+    animate transform-scale {
+        duration: touch.pressed ? 100ms : 350ms;
+        easing: touch.pressed || root.reduce-motion ? ease-out : cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Pochette arrondie, ou un carré gris avec une note quand l'app n'en fournit pas. En pause, comme
+/// sur iPhone, elle se ternit un peu et rapetisse.
+component ArtworkView inherits Rectangle {
+    in property <bool> paused;
+    in property <bool> reduce-motion;
+
+    width: 56px;
+    height: 56px;
+    // Coins à 14 : proches de ceux de l'île, sans perdre l'allure d'une pochette.
+    border-radius: 14px;
+    clip: true;
+    background: !Player.has-artwork ? #2c2c2e : Player.artwork-on-tile ? #f2f2f7 : transparent;
+    transform-scale: root.paused && !root.reduce-motion ? 0.85 : 1;
+    // À la reprise, la pochette regrandit avec un petit rebond, comme dans Musique sur iPhone.
+    animate transform-scale {
+        duration: root.paused ? 300ms : 450ms;
+        easing: root.paused || root.reduce-motion ? ease-out : cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    if !Player.has-artwork: Text {
+        text: "\u{E8D6}";
+        font-family: "Segoe Fluent Icons";
+        font-size: 25px;
+        color: #999999;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    for layer in [Player.artwork, Player.artwork-gray]: Image {
+        x: Player.artwork-on-tile ? parent.width * 0.2 : 0;
+        y: Player.artwork-on-tile ? parent.height * 0.2 : 0;
+        width: Player.artwork-on-tile ? parent.width * 0.6 : parent.width;
+        height: Player.artwork-on-tile ? parent.height * 0.6 : parent.height;
+        source: layer;
+        image-fit: Player.artwork-on-tile ? contain : cover;
+        visible: Player.has-artwork;
+        // La copie grise ne recouvre qu'en partie : la pochette pâlit mais garde des couleurs.
+        opacity: layer == Player.artwork ? 1 : root.paused ? 0.7 : 0;
+        animate opacity { duration: 300ms; easing: ease-out; }
+    }
+}
+
+/// Quatre barres, comme sur Mac : l'onde du son réellement joué ; quatre points en pause.
+component Equalizer inherits Rectangle {
+    width: 18px;
+    height: 16px;
+
+    for bar[i] in [Player.bar0, Player.bar1, Player.bar2, Player.bar3]: Rectangle {
+        x: i * 5px;
+        y: (parent.height - bar) / 2;
+        width: 3px;
+        height: bar;
+        border-radius: 1.5px;
+        background: Player.accent;
+    }
+}
+
+/// Barre de progression : clic ou glissement ; toute la hauteur (20) réagit, la barre s'épaissit au
+/// survol et pendant le glissement, comme sur iPhone.
+component ProgressBar inherits Rectangle {
+    in property <bool> reduce-motion;
+    out property <bool> scrubbing: touch.pressed;
+
+    height: 20px;
+    property <length> thickness: touch.pressed ? 10px : touch.has-hover ? 6px : 4px;
+    animate thickness {
+        duration: 350ms;
+        easing: root.reduce-motion ? ease-out : cubic-bezier(0.34, 1.35, 0.64, 1);
+    }
+
+    Rectangle {
+        y: (parent.height - root.thickness) / 2;
+        height: root.thickness;
+        border-radius: root.thickness / 2;
+        background: #333333;
+    }
+    Rectangle {
+        x: 0;
+        y: (parent.height - root.thickness) / 2;
+        width: parent.width * Player.progress;
+        height: root.thickness;
+        border-radius: root.thickness / 2;
+        background: white;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                Player.scrub-to(clamp(self.mouse-x / self.width, 0, 1));
+            }
+            if event.button == PointerEventButton.left && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                Player.scrub-end();
+            }
+        }
+        moved => {
+            if self.pressed {
+                Player.scrub-to(clamp(self.mouse-x / self.width, 0, 1));
+            }
+        }
+    }
+}
+
+/// Île ouverte avec de la musique : pochette, titre, artiste, égaliseur, progression et commandes.
+component MusicOpenView inherits Rectangle {
+    in property <bool> reduce-motion;
+
+    // Clic à côté des commandes : ouvre l'app qui joue. Derrière tout le reste : les commandes et
+    // la barre gardent leurs clics pour elles.
+    TouchArea {
+        clicked => { Player.clicked(); }
+    }
+
+    VerticalLayout {
+        padding-top: 8px;
+        alignment: start;
+
+        HorizontalLayout {
+            height: 56px;
+            ArtworkView {
+                paused: !Player.playing;
+                reduce-motion: root.reduce-motion;
+            }
+            VerticalLayout {
+                padding-left: 12px;
+                padding-right: 8px;
+                padding-bottom: 4px;
+                alignment: end;
+                horizontal-stretch: 1;
+                Text {
+                    text: Player.title;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: white;
+                    overflow: elide;
+                }
+                Text {
+                    text: Player.artist;
+                    font-size: 12px;
+                    color: #999999;
+                    overflow: elide;
+                }
+            }
+            VerticalLayout {
+                padding-bottom: 8px;
+                alignment: end;
+                Equalizer { }
+            }
+        }
+
+        // Temps écoulé, barre-curseur, temps restant.
+        HorizontalLayout {
+            padding-top: 12px;
+            elapsed := Text {
+                min-width: 30px;
+                text: Player.elapsed-text;
+                font-size: 11px;
+                font-weight: 500;
+                // Pendant le glissement, les temps passent en blanc plein : on voit qu'on agit dessus.
+                color: bar.scrubbing ? white : #b3b3b3;
+                vertical-alignment: center;
+            }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                horizontal-stretch: 1;
+                bar := ProgressBar {
+                    reduce-motion: root.reduce-motion;
+                }
+            }
+            Text {
+                min-width: 30px;
+                text: Player.remaining-text;
+                font-size: 11px;
+                font-weight: 500;
+                color: elapsed.color;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+
+        // Commandes de lecture, centrées.
+        HorizontalLayout {
+            padding-top: 12px;
+            alignment: center;
+            // Écarts proches du lecteur de l'iPhone, un peu plus aérés.
+            spacing: 20px;
+
+            IconButton {
+                width: 30px;
+                height: 34px;
+                enabled: Player.can-skip-previous;
+                reduce-motion: root.reduce-motion;
+                clicked => { Player.previous(); }
+                RoundedIcon {
+                    width: 28px;
+                    height: 17px;
+                    viewbox-width: 28;
+                    viewbox-height: 17;
+                    commands: "M 0 7.5 L 13 0 L 13 15 Z M 13 7.5 L 26 0 L 26 15 Z";
+                }
+            }
+            IconButton {
+                width: 34px;
+                height: 34px;
+                reduce-motion: root.reduce-motion;
+                clicked => { Player.play-pause(); }
+                // Lecture et pause s'échangent en fondu, avec un léger zoom.
+                RoundedIcon {
+                    width: 22px;
+                    height: 26px;
+                    viewbox-width: 22;
+                    viewbox-height: 26;
+                    commands: "M 0 0 L 20 12 L 0 24 Z";
+                    opacity: Player.playing ? 0 : 1;
+                    transform-scale: !Player.playing || root.reduce-motion ? 1 : 0.5;
+                    animate opacity, transform-scale { duration: 200ms; easing: ease-out; }
+                }
+                // Pause : deux barres aux coins arrondis.
+                Rectangle {
+                    width: 18.5px;
+                    height: 24px;
+                    opacity: Player.playing ? 1 : 0;
+                    transform-scale: Player.playing || root.reduce-motion ? 1 : 0.5;
+                    animate opacity, transform-scale { duration: 200ms; easing: ease-out; }
+                    for x in [0px, 11px]: Rectangle {
+                        x: x;
+                        width: 7.5px;
+                        border-radius: 1.8px;
+                        background: white;
+                    }
+                }
+            }
+            IconButton {
+                width: 30px;
+                height: 34px;
+                enabled: Player.can-skip-next;
+                reduce-motion: root.reduce-motion;
+                clicked => { Player.next(); }
+                RoundedIcon {
+                    width: 28px;
+                    height: 17px;
+                    viewbox-width: 28;
+                    viewbox-height: 17;
+                    commands: "M 0 0 L 13 7.5 L 0 15 Z M 13 0 L 26 7.5 L 13 15 Z";
+                }
+            }
+        }
+    }
+}
+
 /// Fenêtre transparente, toujours au premier plan, qui dessine l'île en haut de l'écran.
 /// La forme suit les ressorts calculés en Rust ; le contenu ouvert reste en place et seule la
 /// découpe à la forme de l'île bouge.
@@ -64,9 +384,18 @@ export component IslandWindow inherits Window {
     // Gris neutre d'Apple (systemGray) quand il n'y a pas de couleur à montrer.
     in property <color> backdrop-color: #8e8e93;
     in property <string> time-text;
+    // Un morceau est en cours : le lecteur remplace l'heure dans l'île ouverte.
+    in property <bool> has-track;
     in property <string> date-text;
     // Plein écran : l'île s'efface en fondu avant que Rust ne cache la fenêtre.
     in property <bool> faded;
+    // Ouverture ou fermeture, prévenue après coup : le lecteur ne s'anime qu'île ouverte.
+    callback open-changed(bool);
+    changed open => { root.open-changed(self.open); }
+
+    // Changement de morceau : la couleur du fond glisse vers la nouvelle au lieu de sauter.
+    property <color> shown-backdrop: root.backdrop-color;
+    animate shown-backdrop { duration: root.reduce-motion ? 0ms : 600ms; }
 
     // 0 fermée, 1 ouverte, d'après la hauteur animée.
     property <float> openness: clamp((island-height - Metrics.closed-height) / (Metrics.open-height - Metrics.closed-height), 0, 1);
@@ -102,41 +431,39 @@ export component IslandWindow inherits Window {
                 opacity: root.openness;
                 background: root.backdrop-music
                     ? @linear-gradient(180deg,
-                        root.backdrop-color.with-alpha(0.251) 0%,
-                        root.backdrop-color.with-alpha(0.238) 5.09%,
-                        root.backdrop-color.with-alpha(0.204) 10.18%,
-                        root.backdrop-color.with-alpha(0.160) 15.27%,
-                        root.backdrop-color.with-alpha(0.091) 20.36%,
-                        root.backdrop-color.with-alpha(0.047) 25.45%,
-                        root.backdrop-color.with-alpha(0.013) 30.54%,
-                        root.backdrop-color.with-alpha(0) 35.63%)
+                        root.shown-backdrop.with-alpha(0.251) 0%,
+                        root.shown-backdrop.with-alpha(0.238) 5.09%,
+                        root.shown-backdrop.with-alpha(0.204) 10.18%,
+                        root.shown-backdrop.with-alpha(0.160) 15.27%,
+                        root.shown-backdrop.with-alpha(0.091) 20.36%,
+                        root.shown-backdrop.with-alpha(0.047) 25.45%,
+                        root.shown-backdrop.with-alpha(0.013) 30.54%,
+                        root.shown-backdrop.with-alpha(0) 35.63%)
                     : @linear-gradient(180deg,
-                        root.backdrop-color.with-alpha(0) 0%,
-                        root.backdrop-color.with-alpha(0.013) 14.29%,
-                        root.backdrop-color.with-alpha(0.047) 28.57%,
-                        root.backdrop-color.with-alpha(0.091) 42.86%,
-                        root.backdrop-color.with-alpha(0.160) 57.14%,
-                        root.backdrop-color.with-alpha(0.204) 71.43%,
-                        root.backdrop-color.with-alpha(0.238) 85.71%,
-                        root.backdrop-color.with-alpha(0.251) 100%);
+                        root.shown-backdrop.with-alpha(0) 0%,
+                        root.shown-backdrop.with-alpha(0.013) 14.29%,
+                        root.shown-backdrop.with-alpha(0.047) 28.57%,
+                        root.shown-backdrop.with-alpha(0.091) 42.86%,
+                        root.shown-backdrop.with-alpha(0.160) 57.14%,
+                        root.shown-backdrop.with-alpha(0.204) 71.43%,
+                        root.shown-backdrop.with-alpha(0.238) 85.71%,
+                        root.shown-backdrop.with-alpha(0.251) 100%);
             }
 
             Rectangle {
                 y: Metrics.open-height;
                 height: root.height;
                 opacity: root.openness;
-                background: root.backdrop-music ? transparent : root.backdrop-color.with-alpha(0.251);
+                background: root.backdrop-music ? transparent : root.shown-backdrop.with-alpha(0.251);
             }
 
             // Comme sur iPhone : le contenu ouvert apparaît transparent et resserré vers le haut,
             // puis se précise ; il repart de la même façon, plus vite.
-            open-layer := IdleOpenView {
+            open-layer := Rectangle {
                 x: (parent.width - Metrics.open-layer-width) / 2;
                 y: Metrics.open-margin;
                 width: Metrics.open-layer-width;
                 height: root.open-layer-height;
-                time-text: root.time-text;
-                date-text: root.date-text;
                 transform-origin: { x: self.width / 2, y: 0 };
                 opacity: 0;
                 transform-scale: root.reduce-motion ? 1 : 0.85;
@@ -153,6 +480,16 @@ export component IslandWindow inherits Window {
                         }
                     }
                 ]
+
+                IdleOpenView {
+                    visible: !root.has-track;
+                    time-text: root.time-text;
+                    date-text: root.date-text;
+                }
+                MusicOpenView {
+                    visible: root.has-track;
+                    reduce-motion: root.reduce-motion;
+                }
             }
         }
     }

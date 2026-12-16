@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use notchlet_core::activity::Activity;
 use notchlet_core::fullscreen::should_hide_island;
 use notchlet_core::hover_timer::HoverTimer;
 use notchlet_core::island::{IslandModel, IslandState, OPEN_HEIGHT};
@@ -34,6 +35,10 @@ pub struct Island {
     was_open: bool,
     open_layer_height: f64,
     hidden: bool,
+    // Aperçu rapide : l'île reste ouverte jusque-là, même sans survol.
+    peek_end: Option<Instant>,
+    // Un glissement sur la barre tient l'île ouverte, même si la souris en sort.
+    pub keep_open: bool,
     next_slow_check: Instant,
     /// Styles appliqués à la fenêtre : `None` tant qu'ils ne l'ont pas été (après chaque `show`).
     click_through: Option<bool>,
@@ -62,6 +67,8 @@ impl Island {
             was_open: false,
             open_layer_height: OPEN_HEIGHT - 2.0 * OPEN_MARGIN,
             hidden: false,
+            peek_end: None,
+            keep_open: false,
             next_slow_check: Instant::now(),
             click_through: None,
             animation: Timer::default(),
@@ -101,10 +108,13 @@ impl Island {
         let is_open = island.model.state() == IslandState::Open;
         // Le bas de la zone est inclus : avec une bande de 6 de haut, chaque unité compte.
         let left = (WINDOW_WIDTH - area.width) / 2.0;
-        let inside =
-            cursor.is_some_and(|(x, y)| (left..=left + area.width).contains(&x) && (0.0..=area.height).contains(&y));
+        let inside = is_open && island.keep_open
+            || cursor.is_some_and(|(x, y)| (left..=left + area.width).contains(&x) && (0.0..=area.height).contains(&y));
         if is_open {
-            if !inside {
+            if inside {
+                island.peek_end = None;
+            } else if island.peek_end.is_none_or(|end| now >= end) {
+                island.peek_end = None;
                 changed |= island.model.set_state(IslandState::Closed);
             }
         } else {
@@ -163,6 +173,41 @@ impl Island {
         ui.set_open(is_open);
         self.was_open = is_open;
         self.start_animation(this);
+    }
+
+    /// Ouvre l'île pendant `duration`, même sans survol (aperçu rapide).
+    pub fn peek(this: &Rc<RefCell<Island>>, duration: Duration) {
+        let mut island = this.borrow_mut();
+        if island.hidden {
+            return;
+        }
+        island.peek_end = Some(Instant::now() + duration);
+        if island.model.set_state(IslandState::Open) {
+            island.on_model_changed(this);
+        }
+    }
+
+    /// Ferme l'île tout de suite ; elle ne se rouvre qu'après que la souris en est sortie.
+    pub fn dismiss(this: &Rc<RefCell<Island>>) {
+        let mut island = this.borrow_mut();
+        island.peek_end = None;
+        island.keep_open = false;
+        island.hover.suspend_until_leave();
+        if island.model.set_state(IslandState::Closed) {
+            island.on_model_changed(this);
+        }
+    }
+
+    /// Activité de fond (la musique), ou aucune.
+    pub fn set_background(this: &Rc<RefCell<Island>>, activity: Option<Rc<dyn Activity>>) {
+        let mut island = this.borrow_mut();
+        if island.model.set_background(activity) {
+            island.on_model_changed(this);
+        }
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.model.state() == IslandState::Open
     }
 
     fn start_animation(&mut self, this: &Rc<RefCell<Island>>) {
@@ -226,6 +271,7 @@ impl Island {
         let hide = should_hide_island(state);
         if hide && !self.hidden {
             self.hidden = true;
+            self.peek_end = None;
             self.model.set_state(IslandState::Closed);
             ui.set_open(false);
             ui.set_faded(true);

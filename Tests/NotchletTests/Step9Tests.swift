@@ -42,6 +42,18 @@ final class Step9Tests: XCTestCase {
         XCTAssertNil(changes[0])
     }
 
+    func testCameraAlertsOnlyOnRealChanges() {
+        let manager = CameraManager()
+        var changes: [Bool] = []
+        manager.onChange = { changes.append($0) }
+        manager.apply(true)
+        XCTAssertTrue(changes.isEmpty, "le premier relevé décrit l'état au lancement")
+        manager.apply(true)
+        manager.apply(false)
+        manager.apply(true)
+        XCTAssertEqual(changes, [false, true])
+    }
+
     func testDeniedAccessIsReportedWithoutAlert() {
         let manager = FocusManager()
         var alerted = false

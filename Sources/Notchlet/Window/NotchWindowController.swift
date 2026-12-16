@@ -95,6 +95,7 @@ final class NotchWindowController: NSObject {
         viewModel.startCalendar()
         viewModel.startWeatherAndAudio()
         viewModel.startFocus()
+        viewModel.startCamera()
         viewModel.startTimer()
         viewModel.onWhatsNew = { [weak self] in
             guard let self, self.viewModel.state == .closed else { return }

@@ -17,10 +17,7 @@ struct BluetoothActivity: Activity {
                 BouncingSymbol(name: Self.symbol(name: deviceName, minorType: minorType))
                 Spacer()
                 if let level = battery.displayed {
-                    Text("\(level)%")
-                        .font(.system(size: 12, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(level <= 20 ? Color.red : Color.green)
+                    BatteryRing(level: level)
                 }
             }
         )
@@ -140,5 +137,31 @@ struct DeviceIcon: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(tint.map { LinearGradient(colors: [$0, $0.opacity(0.7)], startPoint: .top, endPoint: .bottom) } ?? Self.metal)
         }
+    }
+}
+
+/// Anneau de batterie : il se remplit jusqu'au niveau de l'appareil, en vert, ou en rouge à 20 % et moins.
+private struct BatteryRing: View {
+    let level: Int
+    @State private var fill: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let color = level <= 20 ? Color.red : Color.green
+        ZStack {
+            Circle().stroke(color.opacity(0.25), lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: fill)
+                .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: 18, height: 18)
+        .onAppear {
+            let target = CGFloat(min(max(level, 0), 100)) / 100
+            // L'anneau se remplit juste après l'arrivée de l'icône.
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6).delay(0.2)) { fill = target }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Batterie : \(level) %"))
     }
 }

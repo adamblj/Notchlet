@@ -977,6 +977,22 @@
         }
       }
     },
+    "Batterie : %lld %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery: %lld%%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie : %lld %%"
+          }
+        }
+      }
+    },
     "Bienvenue dans Notchlet": {
       "localizations": {
         "en": {
@@ -1165,6 +1181,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calendriers : pour afficher tes rendez-vous et le bouton « Rejoindre »."
+          }
+        }
+      }
+    },
+    "Caméra activée": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera on"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caméra activée"
+          }
+        }
+      }
+    },
+    "Caméra désactivée": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera off"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caméra désactivée"
           }
         }
       }
@@ -2157,6 +2205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jouer un son"
+          }
+        }
+      }
+    },
+    "L'île s'allume quand une app allume ou éteint la caméra. Notchlet demande seulement à macOS si une caméra tourne : il ne voit jamais l'image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The island lights up when an app turns the camera on or off. Notchlet only asks macOS whether a camera is running: it never sees the picture."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'île s'allume quand une app allume ou éteint la caméra. Notchlet demande seulement à macOS si une caméra tourne : il ne voit jamais l'image."
           }
         }
       }
@@ -3693,6 +3757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si tu refuses une demande, tu pourras l'accorder plus tard dans Réglages Système > Confidentialité et sécurité."
+          }
+        }
+      }
+    },
+    "Signaler la caméra": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Announce the camera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signaler la caméra"
           }
         }
       }

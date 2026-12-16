@@ -33,6 +33,7 @@ final class NotchViewModel: NSObject, ObservableObject {
 
     let calls = CallManager()
     let focus = FocusManager()
+    let camera = CameraManager()
     let audioLevel = AudioLevelManager()
     let weather = WeatherManager()
     let lyrics = LyricsManager()
@@ -211,6 +212,13 @@ final class NotchViewModel: NSObject, ObservableObject {
             self?.enqueue(FocusActivity(mode: mode))
         }
         focus.start()
+    }
+
+    func startCamera() {
+        camera.onChange = { [weak self] isOn in
+            self?.enqueue(CameraActivity(isOn: isOn))
+        }
+        camera.start()
     }
 
     func startWeatherAndAudio() {

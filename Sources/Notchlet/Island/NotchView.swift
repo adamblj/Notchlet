@@ -65,6 +65,16 @@ struct NotchView: View {
         )
     }
 
+    /// Le contenu fermé (musique, activité) revient en fondu une fois que l'île s'est presque
+    /// refermée, au lieu de se superposer au contenu ouvert qui part ; il s'efface vite à l'ouverture.
+    private var closedContentTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: 0.18).delay(0.12)),
+            removal: .opacity.animation(.easeIn(duration: 0.06))
+        )
+    }
+
     var body: some View {
         let size = vm.currentSize
         let shape = NotchShape(topRadius: vm.topRadius, bottomRadius: vm.bottomRadius)
@@ -77,7 +87,7 @@ struct NotchView: View {
                         .transition(openContentTransition)
                 } else {
                     closedContent
-                        .transition(.opacity)
+                        .transition(closedContentTransition)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .top)

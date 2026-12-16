@@ -122,6 +122,7 @@ enum SettingsKey {
     static let incomingCallsEnabled = "incomingCallsEnabled"
 
     static let callIndicatorEnabled = "callIndicatorEnabled"
+    static let cameraAlertsEnabled = "cameraAlertsEnabled"
 
     /// Valeurs utilisées tant que l'utilisateur n'a rien changé.
     // `[String: Any]` n'est pas `Sendable` pour Swift, mais ce dictionnaire n'est jamais modifié.
@@ -194,6 +195,7 @@ enum SettingsKey {
         focusEnabled: false,
         incomingCallsEnabled: false,
         callIndicatorEnabled: true,
+        cameraAlertsEnabled: true,
     ]
 }
 

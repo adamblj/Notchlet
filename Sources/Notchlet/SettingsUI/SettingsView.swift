@@ -856,12 +856,21 @@ private struct CallsPage: View {
     @ObservedObject var hud: HUDManager
     @AppStorage(SettingsKey.callIndicatorEnabled) private var indicator = true
     @AppStorage(SettingsKey.incomingCallsEnabled) private var incoming = false
+    @AppStorage(SettingsKey.cameraAlertsEnabled) private var camera = true
 
     var body: some View {
         SettingsCard {
             SettingsToggleRow(title: "Signaler un appel en cours", isOn: $indicator)
         }
         Text("L'île s'allume quand une app utilise le micro depuis quelques secondes, avec la durée et un bouton pour couper le micro. L'app ne sait pas s'il s'agit vraiment d'un appel : une dictée ou un enregistrement l'activent aussi. Le son du micro n'est jamais écouté.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsCard {
+            SettingsToggleRow(title: "Signaler la caméra", isOn: $camera)
+        }
+        Text("L'île s'allume quand une app allume ou éteint la caméra. Notchlet demande seulement à macOS si une caméra tourne : il ne voit jamais l'image.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

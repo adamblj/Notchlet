@@ -2385,6 +2385,22 @@
         }
       }
     },
+    "Minimum et maximum aujourd'hui": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's low and high"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum et maximum aujourd'hui"
+          }
+        }
+      }
+    },
     "Minuteur": {
       "localizations": {
         "en": {
@@ -3389,6 +3405,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rien"
+          }
+        }
+      }
+    },
+    "Risque de pluie aujourd'hui": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chance of rain today"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risque de pluie aujourd'hui"
           }
         }
       }

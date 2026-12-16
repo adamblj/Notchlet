@@ -269,12 +269,7 @@ struct NotchView: View {
                                   : isShown ? "Fermer le calendrier" : "Afficher le calendrier",
                               isActive: isShown && !backToMusic) {
                 vm.closePages()
-                // Sans musique, le calendrier peut être la page d'accueil : le fermer montre l'horloge.
-                if isShown && media.track == nil {
-                    vm.hidesCalendar = true
-                } else {
-                    vm.showsCalendar = !isShown
-                }
+                vm.showsCalendar = !isShown
             }
         case .timer:
             return PageButton(id: "timer", symbol: "timer",
@@ -328,11 +323,12 @@ struct NotchView: View {
         .help("Ouvrir Météo")
     }
 
-    /// Sans musique : l'heure, la date, la batterie et la météo, sous l'encoche.
+    /// Sans musique : l'heure, la date et le prochain événement à gauche ; la batterie et la météo
+    /// du jour à droite.
     private var idleOpenContent: some View {
         VStack(spacing: 6) {
             Spacer(minLength: vm.geometry.notchSize.height)
-            HStack(alignment: .center) {
+            HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     ClockView()
                     Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
@@ -342,8 +338,10 @@ struct NotchView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 10) {
                     BatteryView(battery: battery)
+                        .padding(.top, 12)
                     if let report = weather.report {
                         weatherButton(report)
+                        WeatherDetails(report: report)
                     } else {
                         Text("Lance Spotify ou Musique")
                             .font(.system(size: 11))
@@ -352,6 +350,10 @@ struct NotchView: View {
                     }
                 }
             }
+            // Sur toute la largeur : le titre a la place de s'afficher.
+            NextEventRow(calendar: calendar)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 18 + vm.openTopRadius)
@@ -360,6 +362,78 @@ struct NotchView: View {
 }
 
 // MARK: - Composants
+
+/// Accueil : le prochain événement de la journée, avec « Rejoindre » s'il a une visio.
+/// Rien quand aucun événement n'est prévu, ou sans permission Calendrier.
+private struct NextEventRow: View {
+    @ObservedObject var calendar: CalendarManager
+
+    var body: some View {
+        // Le temps restant se met à jour chaque minute, sans autre minuteur.
+        TimelineView(.everyMinute) { context in
+            if let event = calendar.nextTimedEvent(after: context.date) {
+                HStack(spacing: 8) {
+                    Button { calendar.openCalendarApp() } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.6))
+                            Capsule()
+                                .fill(Color(cgColor: event.color))
+                                .frame(width: 4, height: 16)
+                            Text(verbatim: event.title)
+                                .font(.system(size: 12, weight: .semibold))
+                                .lineLimit(1)
+                            // Dans l'heure : le temps restant ; plus tard : le jour et l'heure.
+                            Text(event.start.timeIntervalSince(context.date) < 3600
+                                 ? event.countdown(from: context.date)
+                                 : CalendarOpenView.timeLabel(for: event, now: context.date))
+                                .font(.system(size: 12))
+                                .monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.6))
+                                .fixedSize()
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Ouvrir Calendrier")
+                    if event.joinLink != nil {
+                        Button("Rejoindre") { calendar.join(event) }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(NotchletStyle.accent))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Accueil : minimum et maximum du jour, et risque de pluie quand il est notable.
+private struct WeatherDetails: View {
+    let report: WeatherReport
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let chance = report.rainChance, chance >= 20 {
+                Label("\(chance) %", systemImage: "drop.fill")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(Color(red: 0.45, green: 0.72, blue: 1))
+                    .help("Risque de pluie aujourd'hui")
+            }
+            if let range = report.rangeText {
+                Text(verbatim: range)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .help("Minimum et maximum aujourd'hui")
+            }
+        }
+        .font(.system(size: 11, weight: .medium))
+        .monospacedDigit()
+    }
+}
 
 struct WeatherBadge: View {
     let report: WeatherReport
@@ -432,23 +506,25 @@ struct BatteryView: View {
 }
 
 /// Batterie dessinée comme dans la barre d'état d'iOS 26 : un bloc arrondi qui se remplit, le
-/// pourcentage au centre et une petite borne à droite. Verte en charge, rouge sous 20 %.
+/// pourcentage au centre et une petite borne à droite. Couleur selon le niveau, voir `fill`.
 struct BatteryIcon: View {
     let level: Int
     var isCharging = false
     var showsPercentage = true
     var height: CGFloat = 13
-    /// Pile en relief, comme les icônes d'appareils : boîtier métallique, niveau bombé, ombre portée.
-    var relief = false
 
     static let green = Color(red: 0.20, green: 0.84, blue: 0.40)
     static let red = Color(red: 1.0, green: 0.27, blue: 0.23)
 
     private var fraction: CGFloat { CGFloat(min(max(level, 0), 100)) / 100 }
 
+    static let orange = Color(red: 1.0, green: 0.62, blue: 0.04)
+
+    /// Verte en charge, rouge à 20 % et moins, orange jusqu'à 30 %, blanche au-delà.
     private var fill: Color {
         if isCharging { return Self.green }
-        return level <= 20 ? Self.red : .white
+        if level <= 20 { return Self.red }
+        return level <= 30 ? Self.orange : .white
     }
 
     var body: some View {
@@ -456,18 +532,8 @@ struct BatteryIcon: View {
         let shape = RoundedRectangle(cornerRadius: height * 0.34, style: .continuous)
         HStack(spacing: height * 0.1) {
             ZStack(alignment: .leading) {
-                if relief {
-                    shape.fill(LinearGradient(colors: [Color(white: 0.55), Color(white: 0.25)], startPoint: .top, endPoint: .bottom))
-                    // Clair en haut, plus foncé en bas : le niveau paraît arrondi.
-                    Rectangle()
-                        .fill(LinearGradient(colors: [fill.opacity(0.75), fill, fill.opacity(0.7)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: width * fraction)
-                    // Reflet sur le haut du boîtier.
-                    LinearGradient(colors: [.white.opacity(0.45), .clear], startPoint: .top, endPoint: .center)
-                } else {
-                    shape.fill(Color.white.opacity(0.35))
-                    Rectangle().fill(fill).frame(width: width * fraction)
-                }
+                shape.fill(Color.white.opacity(0.35))
+                Rectangle().fill(fill).frame(width: width * fraction)
                 if showsPercentage {
                     // Le chiffre est découpé dans la pile, comme sur iPhone : il laisse voir le fond
                     // noir de l'île, d'une seule couleur quel que soit le niveau.
@@ -483,7 +549,6 @@ struct BatteryIcon: View {
                 .fill(Color.white.opacity(0.32))
                 .frame(width: height * 0.13, height: height * 0.36)
         }
-        .shadow(color: .black.opacity(relief ? 0.7 : 0), radius: 1.5, x: 0, y: 1.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isCharging ? Text("Batterie \(level) %, en charge") : Text("Batterie \(level) %"))
     }

@@ -35,6 +35,8 @@ APP = {
     "Afficher la sortie audio": "Show the audio output",
     "Afficher le calendrier": "Show the calendar",
     "Fermer le calendrier": "Close the calendar",
+    "Risque de pluie aujourd'hui": "Chance of rain today",
+    "Minimum et maximum aujourd'hui": "Today's low and high",
     "Aucun événement à venir": "No upcoming events",
     "Afficher le minuteur": "Show the timer",
     "Afficher le pourcentage": "Show the percentage",

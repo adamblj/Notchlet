@@ -79,14 +79,12 @@ final class CalendarTests: XCTestCase {
         XCTAssertTrue(vm.showsCalendarPage, "le bouton ouvre la page, qui dit alors qu'il n'y a rien")
     }
 
-    func testCalendarButtonHidesTheHomeCalendarWithoutMusic() {
+    func testHomeKeepsTheClockWithoutMusic() {
         let vm = NotchViewModel(geometry: NotchGeometry(notchSize: CGSize(width: 180, height: 34), hasNotch: true))
         vm.calendar.events = [event(startsIn: 10)]
-        XCTAssertTrue(vm.showsCalendarPage, "sans musique, les événements s'affichent d'office")
-        vm.hidesCalendar = true
-        XCTAssertFalse(vm.showsCalendarPage, "le bouton ferme le calendrier pour montrer l'horloge")
-        vm.closePages()
-        XCTAssertTrue(vm.showsCalendarPage, "à la réouverture de l'île, le calendrier revient")
+        XCTAssertFalse(vm.showsCalendarPage, "l'accueil montre l'horloge et le prochain événement")
+        vm.showsCalendar = true
+        XCTAssertTrue(vm.showsCalendarPage, "le bouton ouvre la liste des événements")
     }
 
     func testChimeTargetsTheNextFullHour() throws {

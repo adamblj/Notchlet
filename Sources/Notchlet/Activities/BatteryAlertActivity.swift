@@ -31,7 +31,7 @@ struct BatteryAlertActivity: Activity {
         AnyView(
             HStack {
                 // Le pourcentage s'affiche à droite, en couleur : la batterie reste sans chiffre.
-                BatteryIcon(level: level, isCharging: isCharging, showsPercentage: false, height: 13, relief: true)
+                BatteryIcon(level: level, isCharging: isCharging, showsPercentage: false, height: 13)
                 Spacer()
                 if showsPercentage {
                     Text("\(level)%")

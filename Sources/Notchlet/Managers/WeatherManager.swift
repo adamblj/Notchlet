@@ -5,6 +5,11 @@ import CoreLocation
 struct WeatherReport: Equatable {
     let temperature: Double
     let code: Int
+    /// Prévisions du jour : `nil` si Open-Meteo ne les donne pas.
+    var low: Double?
+    var high: Double?
+    /// Risque de pluie maximal de la journée, en pourcentage.
+    var rainChance: Int?
 
     var symbol: String {
         switch code {
@@ -34,6 +39,12 @@ struct WeatherReport: Equatable {
 
     var temperatureText: String { "\(Int(temperature.rounded()))°" }
 
+    /// « 4° / 12° », ou `nil` sans prévisions du jour.
+    var rangeText: String? {
+        guard let low, let high else { return nil }
+        return "\(Int(low.rounded()))° / \(Int(high.rounded()))°"
+    }
+
     /// Lit la réponse d'Open-Meteo. Une réponse invalide donne `nil`.
     static func parse(_ data: Data) -> WeatherReport? {
         struct Response: Decodable {
@@ -41,10 +52,20 @@ struct WeatherReport: Equatable {
                 let temperature_2m: Double
                 let weather_code: Int
             }
+            struct Daily: Decodable {
+                let temperature_2m_min: [Double?]?
+                let temperature_2m_max: [Double?]?
+                let precipitation_probability_max: [Int?]?
+            }
             let current: Current
+            let daily: Daily?
         }
-        guard let current = try? JSONDecoder().decode(Response.self, from: data).current else { return nil }
-        return WeatherReport(temperature: current.temperature_2m, code: current.weather_code)
+        guard let response = try? JSONDecoder().decode(Response.self, from: data) else { return nil }
+        let daily = response.daily
+        return WeatherReport(temperature: response.current.temperature_2m, code: response.current.weather_code,
+                             low: daily?.temperature_2m_min?.first ?? nil,
+                             high: daily?.temperature_2m_max?.first ?? nil,
+                             rainChance: daily?.precipitation_probability_max?.first ?? nil)
     }
 }
 
@@ -57,6 +78,8 @@ enum WeatherAPI {
             URLQueryItem(name: "latitude", value: String(format: "%.2f", latitude)),
             URLQueryItem(name: "longitude", value: String(format: "%.2f", longitude)),
             URLQueryItem(name: "current", value: "temperature_2m,weather_code"),
+            URLQueryItem(name: "daily", value: "temperature_2m_min,temperature_2m_max,precipitation_probability_max"),
+            URLQueryItem(name: "forecast_days", value: "1"),
             URLQueryItem(name: "timezone", value: "auto"),
         ]
         return components?.url

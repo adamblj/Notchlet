@@ -14,7 +14,7 @@
         <Grid x:Name="HaloHost">
             <Path x:Name="IslandPath" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <Path.Effect>
-                    <DropShadowEffect Color="#8A8A8A" ShadowDepth="0" BlurRadius="12" Opacity="0.9" />
+                    <DropShadowEffect Color="#B8B8B8" ShadowDepth="0" BlurRadius="12" Opacity="1" />
                 </Path.Effect>
             </Path>
         </Grid>

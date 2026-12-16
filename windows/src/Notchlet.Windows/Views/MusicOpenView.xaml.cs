@@ -215,6 +215,10 @@ public partial class MusicOpenView : UserControl
     // Clic à côté des commandes (ligne de volume, entre deux sorties) : il s'arrête là.
     void OnSwallowClick(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
+    /// Seul le haut du lecteur (pochette, titre, barre de progression) mène à la fenêtre qui joue :
+    /// sous la barre, les commandes et le fond autour ne font rien.
+    public bool IsAboveControls => PlayerArea.IsVisible && Mouse.GetPosition(ProgressBar).Y < ProgressBar.ActualHeight;
+
     void SetVolumeAt(MouseEventArgs e)
     {
         var fraction = Math.Clamp(e.GetPosition(VolumeBar).X / VolumeBar.ActualWidth, 0, 1);

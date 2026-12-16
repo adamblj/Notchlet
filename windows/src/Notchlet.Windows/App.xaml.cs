@@ -82,7 +82,7 @@ public partial class App : Application
         // Comme sur iPhone : un clic sur le lecteur ouvre l'app (ou l'onglet) qui joue, et l'île se referme.
         island.Clicked += () =>
         {
-            if (!ReferenceEquals(island.OpenContent, musicView) || media.Track is not { } track) return;
+            if (!ReferenceEquals(island.OpenContent, musicView) || !musicView.IsAboveControls || media.Track is not { } track) return;
             _ = SourceWindow.ShowAsync(track.SourceAppId, track.Title);
             island.Dismiss();
         };

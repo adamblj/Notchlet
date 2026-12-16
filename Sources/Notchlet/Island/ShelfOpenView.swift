@@ -11,8 +11,13 @@ struct ShelfOpenView: View {
     var body: some View {
         HStack(spacing: 8) {
             shelfArea
-            AirDropTile(shelf: shelf)
+            // AirDrop n'a rien à envoyer tant que l'étagère est vide : le bouton n'apparaît qu'ensuite.
+            if !shelf.files.isEmpty {
+                AirDropTile(shelf: shelf)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: shelf.files.isEmpty)
         .padding(.horizontal, horizontalPadding)
         .padding(.top, topPadding)
         .padding(.bottom, 16)
@@ -68,56 +73,59 @@ struct ShelfOpenView: View {
     }
 }
 
-/// Zone AirDrop à droite de l'étagère : y déposer des fichiers ou un lien ouvre directement
-/// le choix du destinataire. Un clic envoie tout ce qui est sur l'étagère.
+/// Bouton AirDrop à droite de l'étagère : un clic envoie tout ce qui est sur l'étagère.
+/// Au survol, il s'éclaire et la flèche devient une main, pour montrer qu'on peut cliquer.
 private struct AirDropTile: View {
     @ObservedObject var shelf: ShelfManager
-    @State private var isTargeted = false
+    @State private var isHovering = false
 
     var body: some View {
         Button { shelf.airDrop(shelf.files) } label: {
             VStack(spacing: 5) {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(isTargeted ? NotchletStyle.accent : .white.opacity(0.8))
-                    .scaleEffect(isTargeted ? 1.15 : 1)
+                    .foregroundStyle(isHovering ? NotchletStyle.accent : .white.opacity(0.8))
+                    .scaleEffect(isHovering ? 1.12 : 1)
                 Text("AirDrop")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(.white.opacity(isHovering ? 0.95 : 0.7))
             }
             .frame(width: 64)
             .frame(maxHeight: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isTargeted ? NotchletStyle.accent.opacity(0.18) : Color.white.opacity(0.04))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(isTargeted ? NotchletStyle.accent : Color.white.opacity(0.12),
-                                    lineWidth: isTargeted ? 2 : 1)
-                    )
-            )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isTargeted)
-        .help(shelf.files.isEmpty ? "Dépose des fichiers ici pour les envoyer par AirDrop"
-                                  : "Envoyer l'étagère par AirDrop")
-        .onDrop(of: [.fileURL, .url], isTargeted: $isTargeted) { providers in
-            Task { @MainActor in
-                var urls: [URL] = []
-                for provider in providers {
-                    if let url = await Self.loadURL(from: provider) { urls.append(url) }
-                }
-                shelf.airDrop(urls)
-            }
-            return !providers.isEmpty
+        .buttonStyle(AirDropTileStyle(isHovering: isHovering))
+        .onHover { hovering in
+            let wasHovering = isHovering
+            isHovering = hovering
+            // L'île ne devient jamais fenêtre active : on change le curseur nous-mêmes.
+            if isHovering && !wasHovering { NSCursor.pointingHand.push() }
+            if !isHovering && wasHovering { NSCursor.pop() }
         }
+        // Le bouton disparaît quand on retire le dernier fichier : on rend la flèche.
+        .onDisappear { if isHovering { NSCursor.pop() } }
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isHovering)
+        .help("Envoyer l'étagère par AirDrop")
     }
+}
 
-    private static func loadURL(from provider: NSItemProvider) async -> URL? {
-        await withCheckedContinuation { continuation in
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
-        }
+/// Fond de la tuile : clair au survol, plus sombre et légèrement enfoncé pendant le clic.
+private struct AirDropTileStyle: ButtonStyle {
+    let isHovering: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isHovering ? NotchletStyle.accent.opacity(configuration.isPressed ? 0.28 : 0.16)
+                                     : Color.white.opacity(0.04))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(isHovering ? NotchletStyle.accent : Color.white.opacity(0.12),
+                                    lineWidth: isHovering ? 1.5 : 1)
+                    )
+            )
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
     }
 }
 

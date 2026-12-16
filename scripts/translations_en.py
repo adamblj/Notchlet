@@ -226,7 +226,6 @@ APP = {
     "Épingler": "Pin",
     "Désépingler": "Unpin",
     "AirDrop": "AirDrop",
-    "Dépose des fichiers ici pour les envoyer par AirDrop": "Drop files here to send them with AirDrop",
     "Envoyer l'étagère par AirDrop": "Send the shelf with AirDrop",
     "%@ · +%lld aujourd'hui": "%@ · +%lld today",
     "Raccourci clavier": "Keyboard shortcut",

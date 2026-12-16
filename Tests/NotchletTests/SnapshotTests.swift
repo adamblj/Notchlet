@@ -70,7 +70,7 @@ final class SnapshotTests: XCTestCase {
     }
 
     /// `ImageRenderer` ne sait pas dessiner les zones de dépôt (`onDrop`) : il les remplace par
-    /// un cadre jaune barré. L'image vérifie quand même la place de l'étagère et d'AirDrop.
+    /// un cadre jaune barré. L'image vérifie quand même que l'étagère vide occupe toute la largeur, sans bouton AirDrop.
     func testOpenShelf() throws {
         let vm = makeViewModel()
         vm.state = .open

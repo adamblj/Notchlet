@@ -1521,22 +1521,6 @@
         }
       }
     },
-    "Dépose des fichiers ici pour les envoyer par AirDrop": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drop files here to send them with AirDrop"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dépose des fichiers ici pour les envoyer par AirDrop"
-          }
-        }
-      }
-    },
     "Dépose des fichiers, du texte ou un lien": {
       "localizations": {
         "en": {

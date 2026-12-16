@@ -65,16 +65,36 @@ final class ShelfManager: NSObject, ObservableObject {
     /// Ouvre directement le choix du destinataire AirDrop, sans passer par le menu Partager.
     /// `NSSharingService` est l'API publique du partage : aucune permission à demander.
     func airDrop(_ urls: [URL]) {
-        guard !urls.isEmpty, let service = NSSharingService(named: .sendViaAirDrop),
-              service.canPerform(withItems: urls)
+        let service = NSSharingService(named: .sendViaAirDrop)
+        guard !urls.isEmpty, let service, service.canPerform(withItems: urls)
         else {
             // AirDrop coupé, ou rien de partageable : macOS ne propose rien.
             NSSound.beep()
             return
         }
+        // AirDrop ne s'affiche que s'il a une fenêtre d'ancrage. L'île, panneau qui ne devient jamais
+        // fenêtre principale, ne convient pas : on lui prête une fenêtre invisible au centre de l'écran.
+        let anchor = airDropAnchor ?? NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 260),
+                                               styleMask: [.titled], backing: .buffered, defer: false)
+        anchor.isReleasedWhenClosed = false
+        anchor.alphaValue = 0
+        anchor.ignoresMouseEvents = true
+        anchor.center()
+        anchor.orderFrontRegardless()
+        airDropAnchor = anchor
+        service.delegate = self
+        airDropService = service   // gardé en vie le temps de l'envoi
         // La fenêtre d'AirDrop appartient à Notchlet : sans activation, elle resterait derrière.
         NSApp.activate(ignoringOtherApps: true)
         service.perform(withItems: urls)
+    }
+
+    private var airDropAnchor: NSWindow?
+    private var airDropService: NSSharingService?
+
+    private func endAirDrop() {
+        airDropAnchor?.orderOut(nil)
+        airDropService = nil
     }
 
     func reveal(_ url: URL) {
@@ -246,4 +266,20 @@ final class ShelfManager: NSObject, ObservableObject {
     }
 
     nonisolated static let screenshotAttribute = "com.apple.metadata:kMDItemIsScreenCapture"
+}
+
+extension ShelfManager: NSSharingServiceDelegate {
+    nonisolated func sharingService(_ sharingService: NSSharingService, sourceWindowForShareItems items: [Any],
+                                    sharingContentScope: UnsafeMutablePointer<NSSharingService.SharingContentScope>) -> NSWindow? {
+        MainActor.assumeIsolated { airDropAnchor }
+    }
+
+    nonisolated func sharingService(_ sharingService: NSSharingService, didShareItems items: [Any]) {
+        MainActor.assumeIsolated { endAirDrop() }
+    }
+
+    /// Aussi appelé quand on ferme la fenêtre d'AirDrop sans rien envoyer.
+    nonisolated func sharingService(_ sharingService: NSSharingService, didFailToShareItems items: [Any], error: Error) {
+        MainActor.assumeIsolated { endAirDrop() }
+    }
 }

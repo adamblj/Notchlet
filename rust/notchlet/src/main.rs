@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod audio_meter;
+mod audio_output;
 mod automation;
 mod island_window;
 mod media;

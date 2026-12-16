@@ -198,6 +198,14 @@ impl Island {
         }
     }
 
+    /// Change le modèle (ligne de volume, hauteur du contenu) ; l'île suit avec son ressort.
+    pub fn update_model(this: &Rc<RefCell<Island>>, change: impl FnOnce(&mut IslandModel) -> bool) {
+        let mut island = this.borrow_mut();
+        if change(&mut island.model) {
+            island.on_model_changed(this);
+        }
+    }
+
     /// Activité de fond (la musique), ou aucune.
     pub fn set_background(this: &Rc<RefCell<Island>>, activity: Option<Rc<dyn Activity>>) {
         let mut island = this.borrow_mut();

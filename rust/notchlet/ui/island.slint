@@ -6,6 +6,8 @@ global Metrics {
     out property <length> open-layer-width: 309px;
     // Marge du contenu ouvert, en haut comme en bas.
     out property <length> open-margin: 12px;
+    // Lecteur sans la marge du haut : pochette 56, progression 12 + 20, commandes 12 + 34.
+    out property <length> player-height: 134px;
 }
 
 /// Île ouverte sans musique : l'heure et la date.
@@ -34,6 +36,15 @@ component IdleOpenView inherits Rectangle {
             color: #a0a0a0;
         }
     }
+}
+
+/// Une sortie audio dans la liste : titre et carte son sur deux lignes, cochée si c'est la sortie active.
+export struct OutputChoice {
+    id: string,
+    title: string,
+    detail: string,
+    headphones: bool,
+    current: bool,
 }
 
 /// Lecteur de musique, rempli par Rust (src/player.rs).
@@ -70,6 +81,27 @@ export global Player {
     callback scrub-end();
     // Clic sur le lecteur ailleurs que sur une commande : ouvre l'app qui joue.
     callback clicked();
+
+    // Ligne de volume dépliée sous les commandes, et liste des sorties à la place du lecteur.
+    in property <bool> shows-volume;
+    // Niveau affiché, de 0 à 1.
+    in property <float> volume;
+    // La sortie en cours est un casque : l'icône le montre.
+    in property <bool> headphones;
+    // Plusieurs sorties : le bouton de sortie apparaît.
+    in property <bool> can-choose-output;
+    in property <bool> shows-outputs;
+    in property <[OutputChoice]> outputs;
+    in property <length> list-height;
+
+    // Bouton de volume : déplie ou replie la ligne (l'île change de taille).
+    callback volume-toggled();
+    // Pendant le glissement sur la barre de volume : le niveau visé ; puis le relâchement.
+    callback volume-to(float);
+    callback volume-end();
+    callback outputs-toggled();
+    // Choisir une sortie en fait celle de Windows ; la liste reste là et la coche passe dessus.
+    callback output-chosen(string);
 }
 
 /// Icône pleine aux pointes à peine arrondies, comme les symboles de l'iPhone : un trait fin aux
@@ -162,11 +194,16 @@ component Equalizer inherits Rectangle {
     }
 }
 
-/// Barre de progression : clic ou glissement ; toute la hauteur (20) réagit, la barre s'épaissit au
-/// survol et pendant le glissement, comme sur iPhone.
-component ProgressBar inherits Rectangle {
+/// Barre réglable (progression, volume) : clic ou glissement ; toute la hauteur (20) réagit, la
+/// barre s'épaissit au survol et pendant le glissement, comme sur iPhone.
+component ScrubBar inherits Rectangle {
     in property <bool> reduce-motion;
+    // Part remplie, de 0 à 1.
+    in property <float> value;
     out property <bool> scrubbing: touch.pressed;
+    // Pendant un clic ou un glissement : la position visée, de 0 à 1 ; puis le relâchement.
+    callback moved(float);
+    callback released();
 
     height: 20px;
     property <length> thickness: touch.pressed ? 10px : touch.has-hover ? 6px : 4px;
@@ -184,7 +221,7 @@ component ProgressBar inherits Rectangle {
     Rectangle {
         x: 0;
         y: (parent.height - root.thickness) / 2;
-        width: parent.width * Player.progress;
+        width: parent.width * clamp(root.value, 0, 1);
         height: root.thickness;
         border-radius: root.thickness / 2;
         background: white;
@@ -194,21 +231,220 @@ component ProgressBar inherits Rectangle {
         mouse-cursor: pointer;
         pointer-event(event) => {
             if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
-                Player.scrub-to(clamp(self.mouse-x / self.width, 0, 1));
+                root.moved(clamp(self.mouse-x / self.width, 0, 1));
             }
             if event.button == PointerEventButton.left && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
-                Player.scrub-end();
+                root.released();
             }
         }
         moved => {
             if self.pressed {
-                Player.scrub-to(clamp(self.mouse-x / self.width, 0, 1));
+                root.moved(clamp(self.mouse-x / self.width, 0, 1));
             }
         }
     }
 }
 
-/// Île ouverte avec de la musique : pochette, titre, artiste, égaliseur, progression et commandes.
+/// Une sortie, façon choix de sortie de l'iPhone : pastille de verre au bord lumineux qui s'éteint
+/// vers le bas, icône dans un rond, nom et carte son ; la sortie active a un rond blanc et une
+/// coche. Une lumière douce suit la souris, la pastille grossit un peu au survol et s'enfonce à
+/// l'appui. Les pastilles arrivent l'une après l'autre en grandissant avec un petit rebond.
+component OutputRow inherits Rectangle {
+    in property <OutputChoice> output;
+    in property <int> index;
+    in property <bool> reduce-motion;
+
+    property <float> glow: touch.has-hover ? 1 : 0;
+    // Allumée tout de suite sous la souris, éteinte en douceur quand elle part.
+    animate glow { duration: touch.has-hover ? 80ms : 300ms; easing: ease-out; }
+
+    opacity: 0;
+    transform-scale: root.reduce-motion ? 1 : 0.9;
+    states [
+        shown when Player.shows-outputs: {
+            opacity: 1;
+            transform-scale: 1;
+            in {
+                animate opacity { duration: 200ms; delay: 60ms + root.index * 45ms; }
+                animate transform-scale { duration: 380ms; delay: 60ms + root.index * 45ms; easing: cubic-bezier(0.34, 1.4, 0.64, 1); }
+            }
+            out {
+                animate opacity { duration: 140ms; }
+            }
+        }
+    ]
+
+    Rectangle {
+        border-radius: 20px;
+        border-width: 1px;
+        border-color: @linear-gradient(180deg, #595959 0%, #0a0a0a 100%);
+        clip: true;
+        transform-scale: touch.pressed ? 0.97 : touch.has-hover && !root.reduce-motion ? 1.03 : 1;
+        animate transform-scale { duration: 350ms; easing: root.reduce-motion ? ease-out : cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        // Tache de lumière douce sous la souris, découpée à la forme de la pastille.
+        Rectangle {
+            width: parent.height * 3.2;
+            height: self.width;
+            // Animations réduites : la lumière reste au centre.
+            x: (root.reduce-motion ? parent.width / 2 : touch.mouse-x) - self.width / 2;
+            y: (root.reduce-motion ? parent.height / 2 : touch.mouse-y) - self.height / 2;
+            // Slint étend le cercle jusqu'aux coins du carré (rayon × 1,41) : la lumière s'éteint à 70 %,
+            // au bord du cercle inscrit, sinon les bords du carré se voient.
+            background: @radial-gradient(circle, #ffffff38 0%, #ffffff1c 25%, #ffffff00 70%);
+            opacity: root.glow;
+        }
+
+        HorizontalLayout {
+            padding-left: 7px;
+            padding-right: 16px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 14px;
+                    background: root.output.current ? white : #2e2e2e;
+                    Text {
+                        text: root.output.headphones ? "\u{E7F6}" : "\u{E767}";
+                        font-family: "Segoe Fluent Icons";
+                        font-size: 14px;
+                        color: root.output.current ? black : white;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                padding-left: 10px;
+                padding-right: 8px;
+                horizontal-stretch: 1;
+                Text {
+                    text: root.output.title;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: white;
+                    overflow: elide;
+                }
+                if root.output.detail != "": Text {
+                    text: root.output.detail;
+                    font-size: 11px;
+                    color: #8c8c8c;
+                    overflow: elide;
+                }
+            }
+            Text {
+                text: "\u{E73E}";
+                font-family: "Segoe Fluent Icons";
+                font-size: 13px;
+                color: white;
+                vertical-alignment: center;
+                opacity: root.output.current ? 1 : 0;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if !root.output.current {
+                Player.output-chosen(root.output.id);
+            }
+        }
+    }
+}
+
+/// Liste des sorties, six pastilles au plus (l'île grandit avec) ; défile à la molette au-delà.
+/// Elle s'efface en rapetissant un peu quand on revient au lecteur.
+component OutputList inherits Rectangle {
+    in property <bool> reduce-motion;
+
+    height: Player.list-height;
+    opacity: Player.shows-outputs ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: Player.shows-outputs ? 0ms : 140ms; }
+    transform-origin: { x: self.width / 2, y: 0 };
+    transform-scale: Player.shows-outputs || root.reduce-motion ? 1 : 0.96;
+    animate transform-scale { duration: Player.shows-outputs ? 0ms : 140ms; easing: ease-out; }
+
+    // Un clic entre deux pastilles ne doit pas ouvrir l'app qui joue.
+    TouchArea { }
+
+    Flickable {
+        content-height: Player.outputs.length * 46px + 2px;
+        // Marges : une pastille qui grossit au survol ne doit pas être coupée par la liste.
+        for output[i] in Player.outputs: OutputRow {
+            x: 6px;
+            y: 2px + i * 46px;
+            width: parent.width - 12px;
+            height: 40px;
+            output: output;
+            index: i;
+            reduce-motion: root.reduce-motion;
+        }
+    }
+}
+
+/// Ligne de volume, dépliée sous les commandes (34 de haut : VOLUME_ROW_HEIGHT dans notchlet-core).
+/// Elle apparaît en fondu pendant que l'île grandit et s'efface pendant qu'elle rentre.
+component VolumeRow inherits Rectangle {
+    in property <bool> reduce-motion;
+
+    height: 34px;
+    opacity: Player.shows-volume ? 1 : 0;
+    animate opacity { duration: Player.shows-volume ? 200ms : 150ms; }
+
+    // Un clic à côté de la barre ne doit pas ouvrir l'app qui joue.
+    TouchArea { }
+
+    // Mêmes colonnes que la ligne de progression : la barre a la même largeur que celle du
+    // morceau, et le bouton de sortie tombe sous le bouton de volume.
+    HorizontalLayout {
+        Text {
+            min-width: 30px;
+            text: "\u{E993}";
+            font-family: "Segoe Fluent Icons";
+            font-size: 11px;
+            // Le haut-parleur passe en blanc pendant le glissement.
+            color: volume.scrubbing ? white : #999999;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            horizontal-stretch: 1;
+            alignment: center;
+            volume := ScrubBar {
+                value: Player.volume;
+                reduce-motion: root.reduce-motion;
+                moved(fraction) => { Player.volume-to(fraction); }
+                released => { Player.volume-end(); }
+            }
+        }
+        // Choix de la sortie, même s'il n'y en a qu'une ; rond blanc tant que la liste est affichée.
+        Rectangle {
+            width: 30px;
+            if Player.can-choose-output: IconButton {
+                width: 26px;
+                height: 26px;
+                reduce-motion: root.reduce-motion;
+                clicked => { Player.outputs-toggled(); }
+                Rectangle {
+                    border-radius: 13px;
+                    background: Player.shows-outputs ? white : transparent;
+                    Text {
+                        text: Player.headphones ? "\u{E7F6}" : "\u{E767}";
+                        font-family: "Segoe Fluent Icons";
+                        font-size: 13px;
+                        color: Player.shows-outputs ? black : white;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Île ouverte avec de la musique : pochette, titre, artiste, égaliseur, progression et commandes ;
+/// la ligne de volume en dessous, et la liste des sorties qui prend la place du lecteur.
 component MusicOpenView inherits Rectangle {
     in property <bool> reduce-motion;
 
@@ -222,136 +458,188 @@ component MusicOpenView inherits Rectangle {
         padding-top: 8px;
         alignment: start;
 
-        HorizontalLayout {
-            height: 56px;
-            ArtworkView {
-                paused: !Player.playing;
-                reduce-motion: root.reduce-motion;
-            }
-            VerticalLayout {
-                padding-left: 12px;
-                padding-right: 8px;
-                padding-bottom: 4px;
-                alignment: end;
-                horizontal-stretch: 1;
-                Text {
-                    text: Player.title;
-                    font-size: 14px;
-                    font-weight: 600;
-                    color: white;
-                    overflow: elide;
-                }
-                Text {
-                    text: Player.artist;
-                    font-size: 12px;
-                    color: #999999;
-                    overflow: elide;
-                }
-            }
-            VerticalLayout {
-                padding-bottom: 8px;
-                alignment: end;
-                Equalizer { }
-            }
-        }
+        // Le lecteur et la liste des sorties occupent la même place ; la hauteur passe de l'un à
+        // l'autre en douceur pendant que l'île suit.
+        Rectangle {
+            height: Player.shows-outputs ? Player.list-height : Metrics.player-height;
+            animate height { duration: root.reduce-motion ? 0ms : Player.shows-outputs ? 400ms : 280ms; easing: ease-out; }
 
-        // Temps écoulé, barre-curseur, temps restant.
-        HorizontalLayout {
-            padding-top: 12px;
-            elapsed := Text {
-                min-width: 30px;
-                text: Player.elapsed-text;
-                font-size: 11px;
-                font-weight: 500;
-                // Pendant le glissement, les temps passent en blanc plein : on voit qu'on agit dessus.
-                color: bar.scrubbing ? white : #b3b3b3;
-                vertical-alignment: center;
-            }
-            HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 8px;
-                horizontal-stretch: 1;
-                bar := ProgressBar {
-                    reduce-motion: root.reduce-motion;
-                }
-            }
-            Text {
-                min-width: 30px;
-                text: Player.remaining-text;
-                font-size: 11px;
-                font-weight: 500;
-                color: elapsed.color;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-            }
-        }
+            // Le lecteur glisse vers le haut en s'effaçant pendant que les sorties arrivent ; retour à
+            // l'inverse, un peu plus lentement.
+            Rectangle {
+                y: Player.shows-outputs && !root.reduce-motion ? -10px : 0;
+                height: Metrics.player-height;
+                opacity: Player.shows-outputs ? 0 : 1;
+                visible: self.opacity > 0;
+                animate y, opacity { duration: Player.shows-outputs ? 180ms : 260ms; easing: ease-out; }
 
-        // Commandes de lecture, centrées.
-        HorizontalLayout {
-            padding-top: 12px;
-            alignment: center;
-            // Écarts proches du lecteur de l'iPhone, un peu plus aérés.
-            spacing: 20px;
+                VerticalLayout {
+                    alignment: start;
 
-            IconButton {
-                width: 30px;
-                height: 34px;
-                enabled: Player.can-skip-previous;
-                reduce-motion: root.reduce-motion;
-                clicked => { Player.previous(); }
-                RoundedIcon {
-                    width: 28px;
-                    height: 17px;
-                    viewbox-width: 28;
-                    viewbox-height: 17;
-                    commands: "M 0 7.5 L 13 0 L 13 15 Z M 13 7.5 L 26 0 L 26 15 Z";
-                }
-            }
-            IconButton {
-                width: 34px;
-                height: 34px;
-                reduce-motion: root.reduce-motion;
-                clicked => { Player.play-pause(); }
-                // Lecture et pause s'échangent en fondu, avec un léger zoom.
-                RoundedIcon {
-                    width: 22px;
-                    height: 26px;
-                    viewbox-width: 22;
-                    viewbox-height: 26;
-                    commands: "M 0 0 L 20 12 L 0 24 Z";
-                    opacity: Player.playing ? 0 : 1;
-                    transform-scale: !Player.playing || root.reduce-motion ? 1 : 0.5;
-                    animate opacity, transform-scale { duration: 200ms; easing: ease-out; }
-                }
-                // Pause : deux barres aux coins arrondis.
-                Rectangle {
-                    width: 18.5px;
-                    height: 24px;
-                    opacity: Player.playing ? 1 : 0;
-                    transform-scale: Player.playing || root.reduce-motion ? 1 : 0.5;
-                    animate opacity, transform-scale { duration: 200ms; easing: ease-out; }
-                    for x in [0px, 11px]: Rectangle {
-                        x: x;
-                        width: 7.5px;
-                        border-radius: 1.8px;
-                        background: white;
+                    HorizontalLayout {
+                        height: 56px;
+                        ArtworkView {
+                            paused: !Player.playing;
+                            reduce-motion: root.reduce-motion;
+                        }
+                        VerticalLayout {
+                            padding-left: 12px;
+                            padding-right: 8px;
+                            padding-bottom: 4px;
+                            alignment: end;
+                            horizontal-stretch: 1;
+                            Text {
+                                text: Player.title;
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: white;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: Player.artist;
+                                font-size: 12px;
+                                color: #999999;
+                                overflow: elide;
+                            }
+                        }
+                        VerticalLayout {
+                            padding-bottom: 8px;
+                            alignment: end;
+                            Equalizer { }
+                        }
+                    }
+
+                    // Temps écoulé, barre-curseur, temps restant.
+                    HorizontalLayout {
+                        padding-top: 12px;
+                        elapsed := Text {
+                            min-width: 30px;
+                            text: Player.elapsed-text;
+                            font-size: 11px;
+                            font-weight: 500;
+                            // Pendant le glissement, les temps passent en blanc plein : on voit qu'on agit dessus.
+                            color: bar.scrubbing ? white : #b3b3b3;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            horizontal-stretch: 1;
+                            bar := ScrubBar {
+                                horizontal-stretch: 1;
+                                value: Player.progress;
+                                reduce-motion: root.reduce-motion;
+                                moved(fraction) => { Player.scrub-to(fraction); }
+                                released => { Player.scrub-end(); }
+                            }
+                        }
+                        Text {
+                            min-width: 30px;
+                            text: Player.remaining-text;
+                            font-size: 11px;
+                            font-weight: 500;
+                            color: elapsed.color;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Rectangle {
+                        height: 46px;
+
+                        // Commandes de lecture, centrées.
+                        HorizontalLayout {
+                            padding-top: 12px;
+                            alignment: center;
+                            // Écarts proches du lecteur de l'iPhone, un peu plus aérés.
+                            spacing: 20px;
+
+                            IconButton {
+                                width: 30px;
+                                height: 34px;
+                                enabled: Player.can-skip-previous;
+                                reduce-motion: root.reduce-motion;
+                                clicked => { Player.previous(); }
+                                RoundedIcon {
+                                    width: 28px;
+                                    height: 17px;
+                                    viewbox-width: 28;
+                                    viewbox-height: 17;
+                                    commands: "M 0 7.5 L 13 0 L 13 15 Z M 13 7.5 L 26 0 L 26 15 Z";
+                                }
+                            }
+                            IconButton {
+                                width: 34px;
+                                height: 34px;
+                                reduce-motion: root.reduce-motion;
+                                clicked => { Player.play-pause(); }
+                                // Lecture et pause s'échangent en fondu, avec un léger zoom.
+                                RoundedIcon {
+                                    width: 22px;
+                                    height: 26px;
+                                    viewbox-width: 22;
+                                    viewbox-height: 26;
+                                    commands: "M 0 0 L 20 12 L 0 24 Z";
+                                    opacity: Player.playing ? 0 : 1;
+                                    transform-scale: !Player.playing || root.reduce-motion ? 1 : 0.5;
+                                    animate opacity, transform-scale { duration: 200ms; easing: ease-out; }
+                                }
+                                // Pause : deux barres aux coins arrondis.
+                                Rectangle {
+                                    width: 18.5px;
+                                    height: 24px;
+                                    opacity: Player.playing ? 1 : 0;
+                                    transform-scale: Player.playing || root.reduce-motion ? 1 : 0.5;
+                                    animate opacity, transform-scale { duration: 200ms; easing: ease-out; }
+                                    for x in [0px, 11px]: Rectangle {
+                                        x: x;
+                                        width: 7.5px;
+                                        border-radius: 1.8px;
+                                        background: white;
+                                    }
+                                }
+                            }
+                            IconButton {
+                                width: 30px;
+                                height: 34px;
+                                enabled: Player.can-skip-next;
+                                reduce-motion: root.reduce-motion;
+                                clicked => { Player.next(); }
+                                RoundedIcon {
+                                    width: 28px;
+                                    height: 17px;
+                                    viewbox-width: 28;
+                                    viewbox-height: 17;
+                                    commands: "M 0 0 L 13 7.5 L 0 15 Z M 13 0 L 26 7.5 L 13 15 Z";
+                                }
+                            }
+                        }
+                        // Icône de la sortie en cours (haut-parleur ou casque) ; déplie la ligne de volume.
+                        IconButton {
+                            x: parent.width - self.width;
+                            y: 12px;
+                            width: 30px;
+                            height: 34px;
+                            reduce-motion: root.reduce-motion;
+                            clicked => { Player.volume-toggled(); }
+                            Text {
+                                text: Player.headphones ? "\u{E7F6}" : "\u{E767}";
+                                font-family: "Segoe Fluent Icons";
+                                font-size: 16px;
+                                color: white;
+                            }
+                        }
                     }
                 }
             }
-            IconButton {
-                width: 30px;
-                height: 34px;
-                enabled: Player.can-skip-next;
+
+            OutputList {
                 reduce-motion: root.reduce-motion;
-                clicked => { Player.next(); }
-                RoundedIcon {
-                    width: 28px;
-                    height: 17px;
-                    viewbox-width: 28;
-                    viewbox-height: 17;
-                    commands: "M 0 0 L 13 7.5 L 0 15 Z M 13 0 L 26 7.5 L 13 15 Z";
-                }
             }
+        }
+
+        VolumeRow {
+            reduce-motion: root.reduce-motion;
         }
     }
 }

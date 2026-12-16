@@ -10,12 +10,14 @@ use notchlet_core::audio::{normalized_level, push_level};
 use notchlet_core::playback_progress::{format_remaining, format_time};
 use notchlet_core::settings::AppSettings;
 use notchlet_core::smooth_progress::SmoothProgress;
-use slint::{Color, ComponentHandle, Image, SharedString, Timer, TimerMode};
+use notchlet_core::audio::split_output_label;
+use slint::{Color, ComponentHandle, Image, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
 use crate::audio_meter::AudioMeter;
+use crate::audio_output;
 use crate::island_window::Island;
 use crate::media::{Command, Media, MediaState};
-use crate::{IslandWindow, Player as PlayerView, automation};
+use crate::{IslandWindow, OutputChoice, Player as PlayerView, automation};
 
 /// Activité de fond : un morceau est en cours. Au repos, l'île reste un trait, un peu plus long
 /// que sans musique ; le lecteur s'affiche quand elle s'ouvre.
@@ -37,6 +39,11 @@ impl Activity for MusicActivity {
 const NEUTRAL: Color = Color::from_rgb_u8(0x8e, 0x8e, 0x93);
 // Un nouveau relevé du son toutes les 6 images (~0,1 s) ; les barres glissent vers lui entre-temps.
 const FRAMES_PER_SAMPLE: u32 = 6;
+// Lecteur sans la marge du haut (`player-height` dans island.slint) ; une pastille de sortie et
+// son espace ; six pastilles au plus avant que la liste ne défile.
+const PLAYER_HEIGHT: f64 = 134.0;
+const OUTPUT_ROW_HEIGHT: f64 = 46.0;
+const VISIBLE_OUTPUTS: usize = 6;
 
 pub struct Player {
     ui: slint::Weak<IslandWindow>,
@@ -56,6 +63,13 @@ pub struct Player {
     frame: u32,
     started: Instant,
     timer: Timer,
+    // Sorties affichées dans la liste, et la liste elle-même.
+    outputs: Rc<VecModel<OutputChoice>>,
+    shown_output_ids: Vec<String>,
+    shows_outputs: bool,
+    // Le volume glisse vers sa cible comme la progression (même lissage, même délai).
+    smooth_volume: SmoothProgress,
+    dragged_volume: Option<f64>,
 }
 
 thread_local! {
@@ -95,6 +109,11 @@ impl Player {
             frame: 0,
             started: Instant::now(),
             timer: Timer::default(),
+            outputs: Rc::new(VecModel::default()),
+            shown_output_ids: Vec::new(),
+            shows_outputs: false,
+            smooth_volume: SmoothProgress::default(),
+            dragged_volume: None,
         }));
         PLAYER.with(|p| *p.borrow_mut() = Some(player));
 
@@ -105,7 +124,19 @@ impl Player {
         view.on_scrub_to(|fraction| with_player(|p| p.borrow_mut().scrub_to(fraction as f64)));
         view.on_scrub_end(|| with_player(|p| p.borrow_mut().scrub_end()));
         view.on_clicked(|| with_player(Player::open_source));
-        ui.on_open_changed(|_| with_player(|p| p.borrow_mut().refresh_timer()));
+        view.on_volume_toggled(|| with_player(Player::toggle_volume));
+        view.on_volume_to(|level| with_player(|p| p.borrow_mut().volume_to(level as f64)));
+        view.on_volume_end(|| with_player(|p| p.borrow_mut().volume_end()));
+        view.on_outputs_toggled(|| with_player(|p| {
+            let mut player = p.borrow_mut();
+            let show = !player.shows_outputs;
+            player.set_shows_outputs(show);
+        }));
+        view.on_output_chosen(|id| with_player(|p| p.borrow_mut().choose_output(&id)));
+        ui.on_open_changed(|open| with_player(|p| Player::on_open_changed(p, open)));
+        with_player(|p| view.set_outputs(ModelRc::from(p.borrow().outputs.clone())));
+        // Casque branché ou débranché, île ouverte : l'icône et la liste suivent tout de suite.
+        audio_output::start_watching(|| with_player(|p| p.borrow_mut().on_outputs_changed()));
     }
 
     fn on_media(this: &Rc<RefCell<Player>>, state: MediaState, track_changed: bool) {
@@ -129,6 +160,10 @@ impl Player {
         player.refresh_timer();
         drop(player);
         Island::set_background(&island, background);
+        // La ligne de volume appartient au lecteur : sans morceau, l'île reprend sa taille normale.
+        if !has_track {
+            this.borrow_mut().set_shows_volume(false);
+        }
         // Aperçu rapide : l'île s'ouvre quelques secondes quand le morceau change.
         if track_changed && peek && !island.borrow().is_open() {
             Island::peek(&island, Duration::from_secs_f64(seconds.max(0.0)));
@@ -183,9 +218,168 @@ impl Player {
         });
     }
 
+    /// Ouverture ou fermeture. À la fermeture, ligne de volume et liste se replient (le modèle de
+    /// l'île les a déjà oubliées) ; à l'ouverture, la sortie a pu changer (casque branché…).
+    fn on_open_changed(this: &Rc<RefCell<Player>>, open: bool) {
+        let mut player = this.borrow_mut();
+        if open {
+            player.refresh_output();
+        } else if let Some(ui) = player.ui.upgrade() {
+            let view = ui.global::<PlayerView>();
+            view.set_shows_volume(false);
+            view.set_shows_outputs(false);
+            player.shows_outputs = false;
+            player.dragged_volume = None;
+        }
+        player.refresh_timer();
+    }
+
+    fn toggle_volume(this: &Rc<RefCell<Player>>) {
+        let mut player = this.borrow_mut();
+        if player.state.track.is_some() {
+            let show = !player.island.borrow().model.shows_volume();
+            player.set_shows_volume(show);
+        }
+    }
+
+    /// Ligne de volume affichée ou non (l'île grandit d'autant) ; repliée, elle referme aussi la
+    /// liste des sorties.
+    fn set_shows_volume(&mut self, show: bool) {
+        let Some(ui) = self.ui.upgrade() else { return };
+        Island::update_model(&self.island, |m| m.set_shows_volume(show));
+        ui.global::<PlayerView>().set_shows_volume(show);
+        if show {
+            self.refresh_output();
+        } else {
+            self.set_shows_outputs(false);
+        }
+    }
+
+    /// Le lecteur laisse la place à la liste des sorties ; le cadre commun et l'île prennent la
+    /// hauteur de la liste. Retour à l'inverse.
+    fn set_shows_outputs(&mut self, show: bool) {
+        if show == self.shows_outputs {
+            return;
+        }
+        let Some(ui) = self.ui.upgrade() else { return };
+        if show {
+            // Liste à jour avant de l'afficher ; plus aucune sortie : rien à montrer.
+            self.refresh_output();
+            if self.shown_output_ids.is_empty() {
+                return;
+            }
+        }
+        self.shows_outputs = show;
+        ui.global::<PlayerView>().set_shows_outputs(show);
+        self.resize_for_outputs();
+    }
+
+    /// Hauteur de la liste (six pastilles au plus), et l'écart avec le lecteur que l'île rattrape.
+    fn resize_for_outputs(&self) {
+        let Some(ui) = self.ui.upgrade() else { return };
+        // + 2 : marge du haut de la liste (place pour une pastille qui grossit).
+        let list = self.shown_output_ids.len().min(VISIBLE_OUTPUTS) as f64 * OUTPUT_ROW_HEIGHT + 2.0;
+        ui.global::<PlayerView>().set_list_height(list as f32);
+        let delta = if self.shows_outputs { list - PLAYER_HEIGHT } else { 0.0 };
+        Island::update_model(&self.island, |m| m.set_content_height_delta(delta));
+    }
+
+    /// Icône de la sortie en cours, bouton de sortie s'il y a le choix, liste à jour, et niveau.
+    fn refresh_output(&mut self) {
+        let Some(ui) = self.ui.upgrade() else { return };
+        let view = ui.global::<PlayerView>();
+        let devices = audio_output::devices();
+        let current = audio_output::default_device_id();
+        let is_current = |id: &str| current.as_deref() == Some(id);
+        view.set_headphones(devices.iter().any(|d| is_current(&d.id) && d.is_headphones));
+        // Même avec une seule sortie, la liste montre laquelle joue.
+        view.set_can_choose_output(!devices.is_empty());
+
+        let ids: Vec<String> = devices.iter().map(|d| d.id.clone()).collect();
+        if ids == self.shown_output_ids {
+            // Mêmes sorties qu'affichées (on vient d'en choisir une) : seule la coche bouge, les
+            // pastilles restent en place avec leur lumière.
+            for (i, device) in devices.iter().enumerate() {
+                if let Some(mut row) = self.outputs.row_data(i)
+                    && row.current != is_current(&device.id)
+                {
+                    row.current = !row.current;
+                    self.outputs.set_row_data(i, row);
+                }
+            }
+        } else {
+            let rows = devices.iter().map(|d| {
+                let (title, detail) = split_output_label(&d.name);
+                OutputChoice {
+                    id: d.id.as_str().into(),
+                    title: title.into(),
+                    detail: detail.unwrap_or_default().into(),
+                    headphones: d.is_headphones,
+                    current: is_current(&d.id),
+                }
+            });
+            self.outputs.set_vec(rows.collect::<Vec<_>>());
+            self.shown_output_ids = ids;
+        }
+
+        // Plus aucune sortie : plus rien à montrer. Une de plus ou de moins pendant que la liste est
+        // là : le cadre et l'île suivent.
+        if devices.is_empty() {
+            self.set_shows_outputs(false);
+        } else {
+            self.resize_for_outputs();
+        }
+        self.refresh_volume(&ui);
+    }
+
+    /// Suit aussi les touches de volume du clavier, sauf pendant qu'on glisse la barre.
+    fn refresh_volume(&mut self, ui: &IslandWindow) {
+        let level = audio_output::volume().unwrap_or(0.0);
+        self.smooth_volume.update(level, self.dragged_volume, Instant::now());
+        ui.global::<PlayerView>().set_volume(self.smooth_volume.shown() as f32);
+    }
+
+    // Le volume change pendant le glissement, pour entendre le résultat.
+    fn volume_to(&mut self, level: f64) {
+        if audio_output::volume().is_none() {
+            return;
+        }
+        self.dragged_volume = Some(level);
+        self.island.borrow_mut().keep_open = true;
+        audio_output::set_volume(level);
+        if let Some(ui) = self.ui.upgrade() {
+            self.refresh_volume(&ui);
+        }
+    }
+
+    fn volume_end(&mut self) {
+        self.dragged_volume = None;
+        self.island.borrow_mut().keep_open = false;
+    }
+
+    /// Choisir une sortie en fait celle de Windows ; la liste reste là et la coche passe dessus. On
+    /// revient au lecteur avec le bouton de sortie, ou en quittant l'île.
+    fn choose_output(&mut self, id: &str) {
+        if audio_output::set_default(id) {
+            self.on_outputs_changed();
+        }
+    }
+
+    /// Sortie branchée, débranchée ou choisie : le niveau se lit sur la nouvelle, l'icône et la
+    /// liste suivent si l'île est ouverte.
+    fn on_outputs_changed(&mut self) {
+        self.meter.reset();
+        if self.ui.upgrade().is_some_and(|ui| ui.get_open()) {
+            self.refresh_output();
+        }
+    }
+
     fn on_frame(&mut self) {
         let Some(ui) = self.ui.upgrade() else { return };
         self.refresh_progress(&ui);
+        if ui.global::<PlayerView>().get_shows_volume() {
+            self.refresh_volume(&ui);
+        }
         if self.state.is_playing() {
             if self.frame.is_multiple_of(FRAMES_PER_SAMPLE) {
                 let peak = self.meter.read_peak();

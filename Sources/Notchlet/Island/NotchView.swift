@@ -109,10 +109,9 @@ struct NotchView: View {
                 IslandBorder(shape: shape, color: islandColor, notchHeight: vm.geometry.notchSize.height,
                              isActive: isOpen)
                     .padding(-IslandBorder<NotchShape>.margin)
+                    // Pas d'`.animation` propre ici : elle s'appliquerait aussi à la taille, et le
+                    // contour se détacherait de l'île pendant l'ouverture et la fermeture.
                     .opacity(isOpen ? 1 : 0)
-                    // Il apparaît vite à l'ouverture et grandit avec l'île ; à la fermeture,
-                    // il s'efface aussitôt en rétrécissant avec elle.
-                    .animation(isOpen ? .easeOut(duration: 0.15) : .easeIn(duration: 0.08), value: isOpen)
             }
             .shadow(color: .black.opacity(vm.state == .open ? 0.45 : 0), radius: 14, y: 4)
 

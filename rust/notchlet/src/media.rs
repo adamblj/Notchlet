@@ -98,6 +98,8 @@ impl Media {
 // Entre deux vidéos, le navigateur n'a plus de titre un instant : on garde le morceau affiché
 // 3 secondes avant de conclure qu'il n'y a plus de musique.
 const TRACK_GRACE: Duration = Duration::from_secs(3);
+// Nouvelles recherches du site qui joue, une par seconde, quand sa fenêtre n'est pas encore trouvée.
+const SITE_RETRIES: u8 = 5;
 
 struct Worker {
     events: Sender<Message>,
@@ -109,6 +111,10 @@ struct Worker {
     missing_since: Option<Instant>,
     // Windows a désigné un autre média : on ne le suit qu'à cette heure-là, sauf s'il joue.
     switch_at: Option<Instant>,
+    // Site introuvable pour l'instant : nouvelle recherche à cette heure-là, et essais restants.
+    site_retry: Option<Instant>,
+    site_retries_left: u8,
+    site_retry_title: String,
     automation: Option<IUIAutomation>,
     http: Option<HttpClient>,
     // Logo déjà téléchargé pour chaque domaine (`None` : pas de logo trouvé).
@@ -136,6 +142,9 @@ fn run(events: Sender<Message>, receiver: Receiver<Message>, on_change: impl Fn(
         has_loaded_once: false,
         missing_since: None,
         switch_at: None,
+        site_retry: None,
+        site_retries_left: 0,
+        site_retry_title: String::new(),
         automation,
         http: None,
         icons: HashMap::new(),
@@ -145,7 +154,7 @@ fn run(events: Sender<Message>, receiver: Receiver<Message>, on_change: impl Fn(
     worker.refresh_track(&on_change);
 
     loop {
-        let deadline = [worker.missing_since.map(|since| since + TRACK_GRACE), worker.switch_at].into_iter().flatten().min();
+        let deadline = [worker.missing_since.map(|since| since + TRACK_GRACE), worker.switch_at, worker.site_retry].into_iter().flatten().min();
         let first = match deadline {
             Some(deadline) => match receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
                 Ok(message) => Some(message),
@@ -170,6 +179,10 @@ fn run(events: Sender<Message>, receiver: Receiver<Message>, on_change: impl Fn(
         let now = Instant::now();
         // Fin du délai de grâce : on regarde de nouveau s'il y a un morceau.
         track |= worker.missing_since.is_some_and(|since| now >= since + TRACK_GRACE);
+        if worker.site_retry.is_some_and(|at| now >= at) {
+            worker.site_retry = None;
+            track = true;
+        }
         // Entre deux vidéos d'une playlist, Windows désigne un instant un autre média (un onglet en
         // pause) : on garde le média suivi 3 secondes, sauf si le nouveau joue déjà.
         if session && worker.session.is_some() && !worker.current_is_playing() {
@@ -272,6 +285,16 @@ impl Worker {
                 artist = site_name(&title, &artist);
             }
             let domain = self.automation.as_ref().and_then(|a| automation::find_domain(a, &title));
+            // Au démarrage d'une vidéo, Chrome annonce le média avant que l'onglet ait pris son titre :
+            // on cherche de nouveau un peu plus tard, Chrome ne prévenant pas une seconde fois.
+            if self.site_retry_title != title {
+                self.site_retry_title = title.clone();
+                self.site_retries_left = SITE_RETRIES;
+            }
+            if domain.is_none() && self.site_retries_left > 0 {
+                self.site_retries_left -= 1;
+                self.site_retry = Some(Instant::now() + Duration::from_secs(1));
+            }
             image = None;
             if let Some(domain) = domain {
                 image = self.site_icon(&domain);

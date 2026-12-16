@@ -54,6 +54,13 @@ final class SnapshotTests: XCTestCase {
         try assertSnapshot(vm, named: "closed-hud-volume")
     }
 
+    /// Le mot « Téléchargé » doit rester entier, à droite de l'encoche.
+    func testClosedDownloadDone() throws {
+        let vm = makeViewModel()
+        vm.enqueue(DownloadDoneActivity(name: "rapport.pdf"))
+        try assertSnapshot(vm, named: "closed-download-done")
+    }
+
     func testOpenMusic() throws {
         let vm = makeViewModel()
         vm.state = .open

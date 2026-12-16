@@ -50,7 +50,8 @@ struct DownloadDoneActivity: Activity {
 
     var id: String { "download.done.\(name)" }
     var displayDuration: TimeInterval { 4 }
-    var closedWing: CGFloat { 50 }
+    /// Assez large pour « Téléchargé » (et « Downloaded ») : plus étroit, le mot passe sous l'encoche.
+    var closedWing: CGFloat { 92 }
     var closedView: AnyView {
         AnyView(HStack {
             Image(systemName: "checkmark.circle.fill")

@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: SettingsKey.defaults)
+        applyDockPolicy()
         // Lancée pour les tests unitaires, l'app ne démarre ni l'île ni la barre des menus :
         // les tests créent eux-mêmes ce qu'ils vérifient. Sur le Mac de GitHub, sans session
         // ordinaire, ce démarrage faisait planter l'app avant le premier test.
@@ -23,6 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
         setupMainMenu()
         settingsWindow?.showWelcomeIfNeeded()
+        NotificationCenter.default.addObserver(self, selector: #selector(defaultsChanged),
+                                               name: UserDefaults.didChangeNotification, object: nil)
 
         // Écran branché/débranché, changement de résolution… → on repositionne l'île.
         NotificationCenter.default.addObserver(
@@ -31,6 +34,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSApplication.didChangeScreenParametersNotification,
             object: nil
         )
+    }
+
+    /// Un réglage a changé : on met à jour l'icône du Dock et celle de la barre des menus.
+    @objc private func defaultsChanged() {
+        applyDockPolicy()
+        updateStatusIcon()
+    }
+
+    /// `.regular` : app ordinaire, avec son icône dans le Dock. `.accessory` : pas d'icône dans
+    /// le Dock ni de menus en haut de l'écran, l'app reste joignable par la barre des menus.
+    private func applyDockPolicy() {
+        let policy: NSApplication.ActivationPolicy = UserDefaults.standard.bool(forKey: SettingsKey.showInDock) ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        NSApp.setActivationPolicy(policy)
+        // En changeant de mode, macOS passe l'app à l'arrière-plan : on garde les réglages devant.
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Texte choisi s'il y en a un (emoji, mot…), sinon le symbole choisi.
+    private func updateStatusIcon() {
+        guard let item = statusItem, let button = item.button else { return }
+        let defaults = UserDefaults.standard
+        let text = (defaults.string(forKey: SettingsKey.menuBarText) ?? "").trimmingCharacters(in: .whitespaces)
+        if text.isEmpty {
+            let symbol = defaults.string(forKey: SettingsKey.menuBarSymbol) ?? MenuBarSymbol.capsule.rawValue
+            button.title = ""
+            button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Notchlet")
+                ?? NSImage(systemSymbolName: MenuBarSymbol.capsule.rawValue, accessibilityDescription: "Notchlet")
+            item.length = NSStatusItem.squareLength
+        } else {
+            button.image = nil
+            button.title = text
+            item.length = NSStatusItem.variableLength
+        }
     }
 
     @objc private func screensChanged() {
@@ -76,7 +113,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Petite icône dans la barre des menus : réglages, pipette et sortie de l'app.
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Notchlet")
 
         let menu = NSMenu()
         let settingsItem = NSMenuItem(title: String(localized: "Réglages…"), action: #selector(openSettings), keyEquivalent: ",")
@@ -91,5 +127,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                 keyEquivalent: "q"))
         item.menu = menu
         statusItem = item
+        updateStatusIcon()
     }
 }

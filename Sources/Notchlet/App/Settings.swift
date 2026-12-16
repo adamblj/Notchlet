@@ -93,6 +93,11 @@ enum SettingsKey {
 
     /// Écran de bienvenue déjà vu : il ne s'affiche qu'au premier lancement.
     static let welcomeShown = "welcomeShown"
+    /// Icône de Notchlet dans le Dock. Sans elle, l'app reste joignable par la barre des menus.
+    static let showInDock = "showInDock"
+    /// Symbole de la barre des menus (voir `MenuBarSymbol`), remplacé par `menuBarText` s'il est rempli.
+    static let menuBarSymbol = "menuBarSymbol"
+    static let menuBarText = "menuBarText"
     static let islandShortcut = "islandShortcut"
     static let pageShortcutsEnabled = "pageShortcutsEnabled"
     /// Suivi du presse-papiers. Absent des valeurs par défaut : `ClipboardManager` reconnaît
@@ -184,6 +189,9 @@ enum SettingsKey {
         bluetoothAlertsEnabled: false,
         bluetoothAlertDuration: 4.0,
         welcomeShown: false,
+        showInDock: true,
+        menuBarSymbol: MenuBarSymbol.capsule.rawValue,
+        menuBarText: "",
         islandShortcut: IslandShortcut.none.rawValue,
         pageShortcutsEnabled: false,
         calendarEnabled: false,
@@ -215,6 +223,24 @@ enum IslandShortcut: String, CaseIterable, Identifiable {
         case .controlOptionN: return "⌃⌥N"
         case .optionCommandN: return "⌥⌘N"
         case .controlOptionSpace: return String(localized: "⌃⌥Espace")
+        }
+    }
+}
+
+/// Symbole proposé pour l'icône de la barre des menus.
+enum MenuBarSymbol: String, CaseIterable, Identifiable {
+    case capsule = "capsule.fill", music = "music.note", sparkles, bolt = "bolt.fill", star = "star.fill", heart = "heart.fill"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .capsule: return String(localized: "Pilule")
+        case .music: return String(localized: "Note")
+        case .sparkles: return String(localized: "Étincelles")
+        case .bolt: return String(localized: "Éclair")
+        case .star: return String(localized: "Étoile")
+        case .heart: return String(localized: "Cœur")
         }
     }
 }

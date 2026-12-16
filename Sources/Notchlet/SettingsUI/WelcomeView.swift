@@ -20,9 +20,10 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Image(systemName: "capsule.fill")
-                    .font(.system(size: 30))
-                    .foregroundStyle(NotchletStyle.accent)
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 56, height: 56)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Bienvenue dans Notchlet").font(.system(size: 20, weight: .bold))
                     Text("Survole l'encoche pour ouvrir l'île. La musique, la batterie et l'étagère marchent déjà, sans permission.")

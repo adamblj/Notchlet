@@ -198,6 +198,9 @@ private struct GeneralPage: View {
     @AppStorage(SettingsKey.openHeightOffset) private var openHeight = 0.0
     @AppStorage(SettingsKey.displayID) private var displayID = 0
     @AppStorage(SettingsKey.hideInFullscreen) private var hideInFullscreen = true
+    @AppStorage(SettingsKey.showInDock) private var showInDock = true
+    @AppStorage(SettingsKey.menuBarSymbol) private var menuBarSymbol = MenuBarSymbol.capsule
+    @AppStorage(SettingsKey.menuBarText) private var menuBarText = ""
     @StateObject private var launchAtLogin = LaunchAtLoginManager()
 
     var body: some View {
@@ -207,6 +210,8 @@ private struct GeneralPage: View {
                 get: { launchAtLogin.isEnabled },
                 set: { launchAtLogin.setEnabled($0) }
             ))
+            SettingsDivider()
+            SettingsToggleRow(title: "Afficher dans le Dock", isOn: $showInDock)
             if launchAtLogin.needsApproval {
                 SettingsDivider()
                 HStack {
@@ -221,6 +226,36 @@ private struct GeneralPage: View {
                 Text(error).foregroundStyle(.red).padding(14)
             }
         }
+
+        Text("Sans l'icône du Dock, Notchlet reste joignable par son icône dans la barre des menus.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Icône de la barre des menus")
+        SettingsCard {
+            SettingsTilePicker(options: MenuBarSymbol.allCases, selection: $menuBarSymbol, label: \.label) { option in
+                Image(systemName: option.rawValue).font(.system(size: 18, weight: .semibold))
+            }
+            .opacity(menuBarText.isEmpty ? 1 : 0.4)
+            SettingsDivider()
+            HStack {
+                Text("Texte ou emoji")
+                Spacer()
+                TextField("Aucun", text: $menuBarText)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 140)
+                    .onChange(of: menuBarText) { text in
+                        if text.count > 12 { menuBarText = String(text.prefix(12)) }
+                    }
+            }
+            .padding(14)
+        }
+        Text("Un texte ou un emoji remplace le symbole. Laisse le champ vide pour revenir au symbole.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
         SettingsSectionTitle(title: "Au repos")
         SettingsCard {

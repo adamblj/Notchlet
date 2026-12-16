@@ -241,6 +241,22 @@
         }
       }
     },
+    "Afficher dans le Dock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Dock"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher dans le Dock"
+          }
+        }
+      }
+    },
     "Afficher dans le Finder": {
       "localizations": {
         "en": {
@@ -1585,6 +1601,22 @@
         }
       }
     },
+    "Cœur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cœur"
+          }
+        }
+      }
+    },
     "Demain": {
       "localizations": {
         "en": {
@@ -2125,6 +2157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hauteur"
+          }
+        }
+      }
+    },
+    "Icône de la barre des menus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar icon"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icône de la barre des menus"
           }
         }
       }
@@ -2801,6 +2849,22 @@
         }
       }
     },
+    "Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        }
+      }
+    },
     "Notifications": {
       "localizations": {
         "en": {
@@ -3133,6 +3197,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore vérifié"
+          }
+        }
+      }
+    },
+    "Pilule": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pill"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilule"
           }
         }
       }
@@ -3745,6 +3825,22 @@
         }
       }
     },
+    "Sans l'icône du Dock, Notchlet reste joignable par son icône dans la barre des menus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without the Dock icon, Notchlet stays reachable from its menu bar icon."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans l'icône du Dock, Notchlet reste joignable par son icône dans la barre des menus."
+          }
+        }
+      }
+    },
     "Sans titre": {
       "localizations": {
         "en": {
@@ -4065,6 +4161,22 @@
         }
       }
     },
+    "Texte ou emoji": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text or emoji"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte ou emoji"
+          }
+        }
+      }
+    },
     "Titre inconnu": {
       "localizations": {
         "en": {
@@ -4173,6 +4285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargé"
+          }
+        }
+      }
+    },
+    "Un texte ou un emoji remplace le symbole. Laisse le champ vide pour revenir au symbole.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text or an emoji replaces the symbol. Leave the field empty to go back to the symbol."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un texte ou un emoji remplace le symbole. Laisse le champ vide pour revenir au symbole."
           }
         }
       }
@@ -4385,6 +4513,22 @@
         }
       }
     },
+    "Éclair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bolt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Éclair"
+          }
+        }
+      }
+    },
     "Écran": {
       "localizations": {
         "en": {
@@ -4461,6 +4605,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Étagère"
+          }
+        }
+      }
+    },
+    "Étincelles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparkles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étincelles"
+          }
+        }
+      }
+    },
+    "Étoile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Star"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étoile"
           }
         }
       }

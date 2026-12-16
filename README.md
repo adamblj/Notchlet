@@ -111,6 +111,8 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - **Pipette** (menu de la pilule dans la barre des menus, « Prendre une couleur ») : la loupe de macOS prend une couleur n'importe où à l'écran. Son code (par exemple `#FFB000`) est copié, et l'île l'affiche avec un aperçu. Sans permission.
 - **Écran de bienvenue** au premier lancement : il présente l'app et active une à une les fonctions qui demandent une permission (HUD, Bluetooth, calendrier, météo), avec la raison de chaque demande.
 - L'icône du Dock ouvre les réglages, et la pilule de la barre des menus donne accès aux réglages, à la pipette, et permet de quitter l'app.
+- **Afficher dans le Dock** (Réglages > Général) : retire l'icône du Dock. Notchlet reste joignable par la barre des menus.
+- **Icône de la barre des menus** (Réglages > Général) : un symbole au choix (pilule, note, étincelles, éclair, étoile, cœur), ou un texte ou un emoji de 12 caractères au plus. Sans permission.
 
 ## Réglages
 

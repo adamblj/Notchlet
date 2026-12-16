@@ -21,7 +21,7 @@ struct WhatsNewOpenView: View {
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(.white.opacity(0.6))
                         .frame(width: 20, height: 20)
-                        .background(Circle().fill(Color.white.opacity(0.1)))
+                        .islandButtonBackground(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Fermer les nouveautés")

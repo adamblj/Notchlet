@@ -178,6 +178,7 @@ private struct GeneralPage: View {
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
     @AppStorage(SettingsKey.duoEnabled) private var duoEnabled = true
     @AppStorage(SettingsKey.islandStyle) private var islandStyle = IslandStyle.black
+    @AppStorage(SettingsKey.glassShade) private var glassShade = 0.25
     @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
     @AppStorage(SettingsKey.islandColorFollowsArtwork) private var colorFollowsArtwork = false
     @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
@@ -257,8 +258,13 @@ private struct GeneralPage: View {
                 SettingsDivider()
                 SettingsToggleRow(title: "Prendre la couleur de la pochette", isOn: $colorFollowsArtwork)
             }
+            if islandStyle == .glass {
+                SettingsDivider()
+                SettingsSliderRow(title: "Opacité du verre", value: $glassShade, range: 0...0.8, step: 0.05,
+                                  format: { String(format: "%.0f %%", $0 * 100) })
+            }
         }
-        Text("Le haut de l'île reste noir autour de l'encoche. « Verre » laisse deviner ce qu'il y a derrière l'île ; « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si « Réduire les animations » est activé dans Réglages Système > Accessibilité.")
+        Text("Le haut de l'île reste noir autour de l'encoche. « Verre » laisse deviner ce qu'il y a derrière l'île : sous macOS 26 et plus, le fond et les boutons passent en Liquid Glass, et l'opacité règle le voile sombre qui garde le texte lisible ; « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si « Réduire les animations » est activé dans Réglages Système > Accessibilité.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -95,7 +95,7 @@ struct NotchView: View {
                 // Fermée, l'île reste noire pour se confondre avec l'encoche, sauf si l'utilisateur
                 // préfère un fond transparent : l'encoche physique reste noire de toute façon.
                 if vm.state == .open {
-                    IslandBackground(media: media, color: islandColor,
+                    IslandBackground(media: media, color: islandColor, shape: shape,
                                      blackTop: vm.geometry.notchSize.height / max(size.height, 1))
                 } else {
                     transparentWhenClosed ? Color.clear : Color.black
@@ -316,7 +316,7 @@ struct NotchView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(button.isActive ? NotchletStyle.accent : Color.white)
                 .frame(width: 30, height: 26)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.1)))
+                .islandButtonBackground(RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -482,10 +482,7 @@ struct ControlButton: View {
                 }
             }
                 .frame(width: 44, height: 40)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.white.opacity(hovering || isActive ? 0.12 : 0))
-                )
+                .islandButtonBackground(RoundedRectangle(cornerRadius: 12), opacity: 0.12, isVisible: hovering || isActive)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

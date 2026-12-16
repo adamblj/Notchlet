@@ -39,6 +39,7 @@ APP = {
     "Afficher les paroles synchronisées": "Show synced lyrics",
     "La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées. Si elles arrivent après le chant, augmente l'avance ; si elles arrivent trop tôt, diminue-la.": "The line being sung replaces the artist when the island is open. Lyrics come from LRCLIB (lrclib.net), a free database: Notchlet sends it the title and artist of each track, nothing else. No permission needed. Some tracks have no synced lyrics. If they come after the singing, increase the lead; if they come too early, decrease it.",
     "Avance des paroles": "Lyrics lead",
+    "Opacité du verre": "Glass opacity",
     "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps, avec « Ignorer les protections système ».": "Allow Notchlet in System Settings > Privacy & Security > Bypass System and App Protections, choosing “Bypass system protections”.",
     "Animer le fond pendant la lecture": "Animate the background while playing",
     "Risque de pluie aujourd'hui": "Chance of rain today",
@@ -150,8 +151,8 @@ APP = {
     "Largeur": "Width",
     "Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo. Pour afficher ce bouton, choisis-le dans Général > Boutons de l'île ouverte.":
         "The ⏲ button in the open island shows ready-made durations and a custom one. During the countdown, the time left shows in the closed island, next to the music in Duo mode. To show this button, choose it in General > Open Island Buttons.",
-    "Le haut de l'île reste noir autour de l'encoche. « Verre » laisse deviner ce qu'il y a derrière l'île ; « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si « Réduire les animations » est activé dans Réglages Système > Accessibilité.":
-        "The top of the island stays black around the notch. “Glass” lets you see what is behind the island; “Rainbow” spins a rainbow around the edge, still if “Reduce motion” is on in System Settings > Accessibility.",
+    "Le haut de l'île reste noir autour de l'encoche. « Verre » laisse deviner ce qu'il y a derrière l'île : sous macOS 26 et plus, le fond et les boutons passent en Liquid Glass, et l'opacité règle le voile sombre qui garde le texte lisible ; « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si « Réduire les animations » est activé dans Réglages Système > Accessibilité.":
+        "The top of the island stays black around the notch. “Glass” lets you see what is behind the island: on macOS 26 and later, the background and buttons use Liquid Glass, and the opacity sets the dark veil that keeps text readable; “Rainbow” spins a rainbow around the edge, still if “Reduce motion” is on in System Settings > Accessibility.",
     "Lecture en cours": "Now Playing",
     "Lire le code source": "Read the source code",
     "Lumineux": "Glow",

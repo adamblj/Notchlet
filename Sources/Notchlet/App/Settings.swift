@@ -41,6 +41,8 @@ enum SettingsKey {
     static let updateNotifiedVersion = "updateNotifiedVersion"
     /// Apparence de l'île ouverte : style, couleur choisie ("#RRGGBB"), ou couleur de la pochette.
     static let islandStyle = "islandStyle"
+    /// Opacité du voile sombre du style Verre, de 0 (verre clair) à 0,8.
+    static let glassShade = "glassShade"
     static let islandColor = "islandColor"
     static let islandColorFollowsArtwork = "islandColorFollowsArtwork"
     /// Couleur d'accent des boutons et des réglages ("#RRGGBB"), ambre par défaut.
@@ -148,6 +150,7 @@ enum SettingsKey {
         shelfScreenshots: false,
         downloadsEnabled: true,
         islandStyle: IslandStyle.black.rawValue,
+        glassShade: 0.25,
         islandColor: IslandColor.defaultHex,
         islandColorFollowsArtwork: false,
         accentColor: NotchletStyle.defaultAccentHex,

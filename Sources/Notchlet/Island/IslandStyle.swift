@@ -57,10 +57,13 @@ enum IslandColor {
 struct IslandBackground: View {
     @ObservedObject var media: MediaManager
     let color: Color
+    /// Forme de l'île : le Liquid Glass dessine ses reflets le long de ce contour.
+    let shape: NotchShape
     /// Part du haut qui reste noire : autour de l'encoche physique, une autre couleur ferait
     /// apparaître sa découpe.
     let blackTop: CGFloat
     @AppStorage(SettingsKey.islandStyle) private var style = IslandStyle.black
+    @AppStorage(SettingsKey.glassShade) private var glassShade = 0.25
 
     var body: some View {
         switch style {
@@ -71,13 +74,26 @@ struct IslandBackground: View {
                                    .init(color: color, location: 1)],
                            startPoint: .top, endPoint: .bottom)
         case .glass:
-            ZStack {
-                BlurBehindWindow()
-                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: blackTop),
-                                       .init(color: .black.opacity(0.35), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
+            if #available(macOS 26, *) {
+                // Le Liquid Glass de macOS 26 : réfraction de ce qu'il y a derrière, reflets sur le bord.
+                // Le voile sombre réglable garde le texte lisible sur un fond d'écran clair.
+                Color.clear
+                    .glassEffect(.regular, in: shape)
+                    .overlay { topShade(bottomOpacity: glassShade) }
+            } else {
+                ZStack {
+                    BlurBehindWindow()
+                    topShade(bottomOpacity: glassShade)
+                }
             }
         }
+    }
+
+    /// Noir en haut autour de l'encoche, puis un voile sombre de plus en plus léger.
+    private func topShade(bottomOpacity: Double) -> some View {
+        LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: blackTop),
+                               .init(color: .black.opacity(bottomOpacity), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
     }
 }
 
@@ -143,4 +159,27 @@ private struct BlurBehindWindow: NSViewRepresentable {
     }
 
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}
+
+/// Fond d'un bouton de l'île ouverte : Liquid Glass avec le style Verre sous macOS 26, sinon un
+/// voile blanc. `isVisible` faux : rien, par exemple pour un bouton de lecture hors survol.
+struct IslandButtonBackground<S: Shape>: ViewModifier {
+    let shape: S
+    var opacity: Double = 0.1
+    var isVisible = true
+    @AppStorage(SettingsKey.islandStyle) private var style = IslandStyle.black
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *), style == .glass {
+            content.glassEffect(isVisible ? .regular.interactive() : .identity, in: shape)
+        } else {
+            content.background(shape.fill(Color.white.opacity(isVisible ? opacity : 0)))
+        }
+    }
+}
+
+extension View {
+    func islandButtonBackground<S: Shape>(_ shape: S, opacity: Double = 0.1, isVisible: Bool = true) -> some View {
+        modifier(IslandButtonBackground(shape: shape, opacity: opacity, isVisible: isVisible))
+    }
 }

@@ -34,7 +34,7 @@ struct TimerOpenView: View {
                             .font(.system(size: 12, weight: .semibold))
                             .frame(maxWidth: .infinity)
                             .frame(height: 30)
-                            .background(Capsule().fill(Color.white.opacity(0.12)))
+                            .islandButtonBackground(Capsule(), opacity: 0.12)
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -91,7 +91,7 @@ struct TimerOpenView: View {
                     Text("+1 min")
                         .font(.system(size: 13, weight: .semibold))
                         .frame(width: 60, height: 32)
-                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                        .islandButtonBackground(Capsule(), opacity: 0.12)
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)

@@ -14,3 +14,6 @@ windows/**/bin/
 windows/**/obj/
 .superpowers/
 windows/publish/
+
+# Rust
+rust/target/

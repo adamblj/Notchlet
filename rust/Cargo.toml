@@ -1,0 +1,7 @@
+[workspace]
+resolver = "3"
+members = ["notchlet-core", "notchlet"]
+
+[profile.release]
+lto = true
+strip = true

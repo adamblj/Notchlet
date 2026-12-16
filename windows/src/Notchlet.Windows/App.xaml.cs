@@ -23,6 +23,10 @@ public partial class App : Application
     IdleOpenView idleView = null!;
     SettingsWindow? settingsWindow;
 
+    // Comme sur Mac : l'alerte reste 3 secondes.
+    static readonly TimeSpan BatteryAlertDuration = TimeSpan.FromSeconds(3);
+    static readonly System.Windows.Media.Color LowBatteryHalo = System.Windows.Media.Color.FromRgb(0xFF, 0x5A, 0x2D);
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -40,7 +44,10 @@ public partial class App : Application
         store.Saved += s =>
         {
             settings = s;
-            if (island is not null) UpdateBackdrop();
+            if (island is null) return;
+            UpdateBackdrop();
+            // Alerte de batterie faible désactivée pendant que le halo est rouge : il redevient gris tout de suite.
+            if (!s.LowBatteryAlertEnabled) island.HaloRest = island.HaloGray;
         };
         // L'app a pu être déplacée depuis l'activation : on remet le bon chemin.
         if (settings.LaunchAtLogin) StartupRegistration.SetEnabled(true);
@@ -52,8 +59,15 @@ public partial class App : Application
 
         battery = new BatteryService(Dispatcher, () => settings);
         idleView = new IdleOpenView(battery, () => settings);
-        battery.Alert += alert => queue.Enqueue(
-            new BatteryAlertActivity(alert, TimeSpan.FromSeconds(settings.BatteryAlertSeconds)));
+        // L'île devient une pilule quelques secondes (batterie et pourcentage), et le halo change de
+        // couleur : vert le temps de la pilule au branchement ; rouge orangé, jusqu'au branchement, si la batterie est faible.
+        battery.Alert += alert =>
+        {
+            queue.Enqueue(new BatteryAlertActivity(alert, BatteryAlertDuration));
+            if (alert is BatteryAlert.Low) island.HaloRest = LowBatteryHalo;
+        };
+        // Branché (même sans alerte de branchement) : le halo redevient gris.
+        battery.Changed += () => { if (battery.IsPluggedIn) island.HaloRest = island.HaloGray; };
         battery.Start();
 
         media = new MediaService(Dispatcher);

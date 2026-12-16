@@ -22,10 +22,8 @@ public partial class IslandWindow : Window
     readonly Spring height = new();
     readonly Spring radius = new();
 
-    // Contenu ouvert, île fermée : un peu plus petit et flou.
-    const double ContentClosedScale = 0.85;
+    // Contenu ouvert, île fermée : flou.
     const double ContentClosedBlur = 12;
-    readonly ScaleTransform openScale = new(ContentClosedScale, ContentClosedScale);
     readonly BlurEffect openBlur = new() { Radius = ContentClosedBlur };
     bool wasOpen;
 
@@ -33,6 +31,7 @@ public partial class IslandWindow : Window
     TimeSpan lastFrame;
     DateTime peekEnd = DateTime.MinValue;
     DateTime nextFullscreenCheck = DateTime.MinValue;
+    bool hiddenForFullscreen;
 
     internal IslandWindow(IslandModel model, Func<AppSettings> settings)
     {
@@ -45,12 +44,12 @@ public partial class IslandWindow : Window
         height.SnapTo(shape.Height);
         radius.SnapTo(shape.Radius);
         IslandPath.Margin = IslandFill.Margin = ContentHost.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
-        // Le contenu se déplie depuis le haut, dans le sens où l'île s'ouvre.
-        OpenLayer.RenderTransformOrigin = new Point(0.5, 0);
-        OpenLayer.RenderTransform = openScale;
         BackdropBrush.EndPoint = new Point(0, IslandModel.OpenHeight);
         for (var i = 0; i < BackdropSteps; i++) BackdropBrush.GradientStops.Add(new GradientStop());
         OpenLayer.Effect = openBlur;
+        // Contenu de la pilule : absent tant qu'il n'y a pas d'alerte.
+        ClosedLeft.Opacity = ClosedRight.Opacity = 0;
+        HaloGray = haloRest = Halo.Color;
         ApplyFrame();
 
         model.Changed += OnModelChanged;
@@ -128,6 +127,30 @@ public partial class IslandWindow : Window
         }
     }
 
+    Color haloRest;
+
+    /// Couleur du halo au repos : gris, ou rouge orangé tant que la batterie est faible.
+    /// Pendant une pilule qui a sa propre couleur (branchement : vert), le repos attend la fin de la pilule.
+    public Color HaloRest
+    {
+        set
+        {
+            if (value == haloRest) return;
+            haloRest = value;
+            if (alertHalo is null) FadeHalo(value);
+        }
+    }
+
+    /// Le gris de départ du halo (celui du XAML).
+    public Color HaloGray { get; private set; }
+
+    /// Le halo glisse vers sa nouvelle couleur en 0,7 s, à l'aller comme au retour.
+    void FadeHalo(Color to) =>
+        Halo.BeginAnimation(DropShadowEffect.ColorProperty, new ColorAnimation(to, TimeSpan.FromSeconds(0.7))
+        {
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+        });
+
     /// Ferme l'île tout de suite ; elle ne se rouvre qu'après que la souris en est sortie.
     public void Dismiss()
     {
@@ -165,9 +188,13 @@ public partial class IslandWindow : Window
     void OnModelChanged()
     {
         UpdateClosedContent();
+        UpdateAlertHalo();
         var shape = model.Shape;
         // L'île grandit avec un rebond et rentre sans ; aucun rebond si Windows réduit les animations.
+        // Entre le trait et la pilule d'une alerte : le ressort doux de Sami, dans les deux sens.
+        var staysClosed = !wasOpen && model.State == IslandState.Closed;
         var (response, damping) = !SystemParameters.ClientAreaAnimation ? (0.25, 1.0)
+            : staysClosed ? (0.42, 0.78)
             : shape.Height > height.Value ? (0.5, 0.7) : (0.35, 1.0);
         foreach (var spring in new[] { width, height, radius }) spring.Configure(response, damping);
         width.Target = shape.Width;
@@ -185,35 +212,76 @@ public partial class IslandWindow : Window
         StartAnimation();
     }
 
-    /// Comme sur iPhone : le contenu ouvert apparaît flou, transparent et resserré vers le centre,
-    /// puis se précise ; il repart de la même façon, plus vite. Durées fixes, indépendantes du
-    /// ressort de la forme : son rebond ne fait pas bouger le contenu.
+    /// Comme sur iPhone : le contenu ouvert apparaît flou et transparent, puis se précise. Il est
+    /// posé à sa place finale dès le début (ni zoom ni glissement) ; il repart de la même façon,
+    /// plus vite. Durées fixes, indépendantes du ressort de la forme : son rebond ne fait pas bouger le contenu.
     void AnimateOpenContent(bool open)
     {
         var duration = TimeSpan.FromSeconds(open ? 0.3 : 0.15);
         var delay = TimeSpan.FromSeconds(open ? 0.08 : 0);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         DoubleAnimation To(double value) => new(value, duration) { BeginTime = delay, EasingFunction = ease };
-        // Animations réduites dans Windows : un simple fondu, sans flou ni zoom.
+        // Animations réduites dans Windows : un simple fondu, sans flou.
         var reduced = !SystemParameters.ClientAreaAnimation;
-        var hiddenScale = reduced ? 1 : ContentClosedScale;
 
         OpenLayer.Effect = reduced ? null : openBlur;
         var fade = To(open ? 1 : 0);
         // Une fois net, plus d'effet : le texte retrouve son lissage normal.
         if (open) fade.Completed += (_, _) => { if (wasOpen) OpenLayer.Effect = null; };
         OpenLayer.BeginAnimation(OpacityProperty, fade);
-        openScale.BeginAnimation(ScaleTransform.ScaleXProperty, To(open ? 1 : hiddenScale));
-        openScale.BeginAnimation(ScaleTransform.ScaleYProperty, To(open ? 1 : hiddenScale));
         openBlur.BeginAnimation(BlurEffect.RadiusProperty, To(open ? 0 : ContentClosedBlur));
     }
 
+    IClosedContent? shownClosed;
+    Color? alertHalo;
+
+    /// Le halo prend la couleur de l'alerte en cours (branchement : vert) tant qu'elle dure, que l'île
+    /// soit un trait, une pilule ou ouverte sur le lecteur ; il revient ensuite à sa couleur de repos.
+    void UpdateAlertHalo()
+    {
+        var halo = (model.Displayed as IClosedContent)?.Halo;
+        if (halo == alertHalo) return;
+        alertHalo = halo;
+        FadeHalo(halo ?? haloRest);
+    }
+
     /// La pilule n'a de contenu que pour une alerte : au repos, l'île n'est qu'un trait.
+    /// Le contenu est posé tout de suite à sa place finale (largeur de la pilule formée), sans
+    /// glisser ni grossir : la découpe de l'île le révèle, et il arrive en fondu. Il repart en
+    /// fondu, plus vite, pendant qu'elle rentre.
     void UpdateClosedContent()
     {
         var content = model.State == IslandState.Closed && !model.IsCompact ? model.Displayed as IClosedContent : null;
-        ClosedLeft.Content = content?.Left;
-        ClosedRight.Content = content?.Right;
+        if (ReferenceEquals(content, shownClosed)) return;
+        shownClosed = content;
+        var animate = SystemParameters.ClientAreaAnimation;
+
+        if (content is not null)
+        {
+            // La pilule garde 10 de marge de chaque côté pour ses icônes.
+            ClosedLayer.Width = Math.Max(model.Shape.Width - 20, 0);
+            ClosedLeft.Content = content.Left;
+            ClosedRight.Content = content.Right;
+            FadeClosedContent(1, TimeSpan.FromSeconds(animate ? 0.35 : 0.15), TimeSpan.FromSeconds(animate ? 0.1 : 0));
+            return;
+        }
+        var fade = FadeClosedContent(0, TimeSpan.FromSeconds(animate ? 0.18 : 0.1), TimeSpan.Zero);
+        // Retiré seulement une fois effacé, si aucune autre alerte n'est arrivée entre-temps.
+        fade.Completed += (_, _) =>
+        {
+            if (shownClosed is not null) return;
+            ClosedLeft.Content = null;
+            ClosedRight.Content = null;
+        };
+    }
+
+    DoubleAnimation FadeClosedContent(double opacity, TimeSpan duration, TimeSpan delay)
+    {
+        DoubleAnimation To() => new(opacity, duration) { BeginTime = delay, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        var fade = To();
+        ClosedLeft.BeginAnimation(OpacityProperty, fade);
+        ClosedRight.BeginAnimation(OpacityProperty, To());
+        return fade;
     }
 
     void StartAnimation()
@@ -270,8 +338,6 @@ public partial class IslandWindow : Window
         var halo = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(0, 0, Width, Height)), island);
         halo.Freeze();
         HaloHost.Clip = halo;
-        // La pilule garde 10 de marge de chaque côté pour ses icônes.
-        ClosedLayer.Width = Math.Max(w - 20, 0);
 
         // 0 fermée, 1 ouverte : le contenu fermé s'efface vite, le contenu ouvert apparaît à la fin.
         var openness = Math.Clamp((h - IslandModel.ClosedHeight) / (IslandModel.OpenHeight - IslandModel.ClosedHeight), 0, 1);
@@ -303,23 +369,29 @@ public partial class IslandWindow : Window
 
         if (NativeMethods.SHQueryUserNotificationState(out var state) != 0) return;
         var hide = FullscreenPolicy.ShouldHideIsland((UserNotificationState)state);
-        if (hide && Visibility == Visibility.Visible)
+        if (hide == hiddenForFullscreen) return;
+        hiddenForFullscreen = hide;
+        if (hide)
         {
-            Visibility = Visibility.Hidden;
             peekEnd = DateTime.MinValue;
             model.State = IslandState.Closed;
         }
-        else if (!hide && Visibility != Visibility.Visible)
+        else Visibility = Visibility.Visible;
+
+        // L'île (le trait) s'efface et revient en fondu ; cachée seulement une fois le fondu fini.
+        var fade = new DoubleAnimation(hide ? 0 : 1, TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? 0.4 : 0.15))
         {
-            Visibility = Visibility.Visible;
-        }
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+        };
+        if (hide) fade.Completed += (_, _) => { if (hiddenForFullscreen) Visibility = Visibility.Hidden; };
+        BeginAnimation(OpacityProperty, fade);
     }
 
     void CheckMouse()
     {
         if (!IsLoaded) return;
         CheckFullscreen();
-        if (Visibility != Visibility.Visible || !NativeMethods.GetCursorPos(out var p)) return;
+        if (hiddenForFullscreen || !NativeMethods.GetCursorPos(out var p)) return;
         var source = PresentationSource.FromVisual(this);
         if (source?.CompositionTarget is null) return;
         var cursor = source.CompositionTarget.TransformFromDevice.Transform(new Point(p.X, p.Y));

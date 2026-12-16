@@ -10,7 +10,7 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   comme l'île de l'iPhone (capsule de 100 × 6, halo gris flou pour rester visible sur fond
   sombre). Un PC n'a pas de barre des menus comme le Mac : une pilule cacherait le haut des
   fenêtres agrandies (onglets, barres de titre). La barre s'allonge quand un morceau est en
-  cours. Les alertes la font grandir en pilule quelques secondes. Tant que l'île est fermée,
+  cours ; les alertes la font grandir en pilule. En plein écran (vidéo, jeu, présentation), elle s'efface en fondu et revient de même. Tant que l'île est fermée,
   tous les clics la traversent ; elle est absente de la barre des tâches et d'Alt+Tab.
 - **Survol** : pousse la souris tout en haut de l'écran, sur la barre ; après un délai réglable
   (0,2 s par défaut), l'île s'ouvre avec une animation « ressort ». Passer sur les onglets juste
@@ -20,8 +20,10 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   égaliseur qui suit le niveau du son joué par le PC, temps
   écoulé et restant, barre de progression qui avance en continu et qu'on clique ou fait glisser, précédent /
   lecture-pause / suivant (grisés quand l'app ne les propose pas, comme une vidéo seule dans
-  un navigateur). La couleur la plus présente de la pochette (ou du logo du site) teinte
-  l'égaliseur et le haut de l'île, en un léger dégradé fondu dans le noir ; sans musique,
+  un navigateur). Le style de couleur se choisit dans les réglages : Dégradé (par défaut), la
+  couleur la plus présente de la pochette (ou du logo du site) teinte l'égaliseur, la barre de
+  progression et le haut de l'île, en un léger dégradé fondu dans le noir ; Coloré, la même
+  couleur sans teinter l'île ; Monochrome, tout en blanc et la pochette en noir et blanc. Sans musique,
   l'île va du noir au gris. En pause, la pochette se grise et rapetisse. Le contenu apparaît flou et
   resserré, se dépliant depuis le haut, puis se précise, comme sur iPhone. L'île rebondit en
   s'ouvrant et rentre sans rebond ; si les effets d'animation sont désactivés dans Windows,
@@ -29,8 +31,8 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   premier plan l'app qui joue, ou l'onglet du navigateur qui joue.
 - **Volume** : à droite des commandes, un bouton (haut-parleur, ou casque si la sortie en est
   un) déplie l'île vers le bas avec une ligne de volume : une barre qu'on clique ou fait
-  glisser, qui suit aussi les touches de volume du clavier. S'il y a plusieurs sorties audio,
-  un bouton à côté remplace le lecteur par la liste des sorties : le lecteur glisse vers le haut
+  glisser, qui suit aussi les touches de volume du clavier. Un bouton à côté (dès qu'il y a une
+  sortie audio) remplace le lecteur par la liste des sorties : le lecteur glisse vers le haut
   en se floutant, les pastilles de verre (icône, nom, carte son) arrivent une à une et l'île
   prend la hauteur de la liste. Une lumière douce suit la souris sur chaque pastille, qui grossit
   un peu au survol et s'enfonce à l'appui. La sortie active est cochée ; en choisir une en fait la
@@ -51,8 +53,10 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   de la page (« Anime-Sama ») ou tiré de l'adresse (« Netflix »).
 - **Aperçu rapide** : l'île s'ouvre 2 secondes quand le morceau change.
 - **Sans musique** : l'heure, la date et la batterie dans l'île ouverte.
-- **Alertes de batterie** : au branchement du chargeur et sous 20 %, quelques secondes dans
-  l'île (avec un son pour la batterie faible). Rien sur un PC sans batterie.
+- **Alertes de batterie** : l'île devient une pilule 3 secondes (batterie et pourcentage, qui
+  arrivent en fondu une fois la pilule formée), et son halo change de couleur. Au branchement
+  du chargeur, il passe au vert un instant en fondu. Sous 20 % (réglable), il passe au rouge
+  orangé et le reste jusqu'au branchement (avec un son). Rien sur un PC sans batterie.
 - **Icône près de l'horloge** : un clic ouvre les réglages ; clic droit pour quitter.
 
 À venir : le calendrier de l'iPhone (iCloud), le HUD volume, les appareils Bluetooth.

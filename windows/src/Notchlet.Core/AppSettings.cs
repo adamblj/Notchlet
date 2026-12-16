@@ -16,9 +16,8 @@ public sealed record AppSettings
 
     public bool ChargeAlertEnabled { get; init; } = true;
     public bool LowBatteryAlertEnabled { get; init; } = true;
-    /// Niveau de batterie, en pourcentage, qui déclenche l'alerte.
+    /// Niveau de batterie, en pourcentage, sous lequel le halo passe au rouge orangé.
     public int LowBatteryThreshold { get; init; } = 20;
-    public double BatteryAlertSeconds { get; init; } = 3;
 
     public bool LaunchAtLogin { get; init; }
 }

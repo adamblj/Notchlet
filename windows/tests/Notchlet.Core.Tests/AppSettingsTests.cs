@@ -22,7 +22,6 @@ public sealed class AppSettingsTests : IDisposable
         Assert.True(s.ChargeAlertEnabled);
         Assert.True(s.LowBatteryAlertEnabled);
         Assert.Equal(20, s.LowBatteryThreshold);
-        Assert.Equal(3, s.BatteryAlertSeconds);
         Assert.False(s.LaunchAtLogin);
     }
 

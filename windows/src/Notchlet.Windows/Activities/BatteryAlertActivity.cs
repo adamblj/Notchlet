@@ -18,6 +18,7 @@ sealed class BatteryAlertActivity : IActivity, IClosedContent
             _ => (0, false),
         };
         Id = isCharging ? "battery.charging" : "battery.low";
+        Halo = isCharging ? ((System.Windows.Media.SolidColorBrush)BatteryIcon.Green).Color : null;
 
         // Le pourcentage s'affiche à droite, en couleur : la pile reste sans chiffre.
         var icon = new BatteryIcon(13, showsPercentage: false);
@@ -40,4 +41,6 @@ sealed class BatteryAlertActivity : IActivity, IClosedContent
 
     public object? Left { get; }
     public object? Right { get; }
+    // Branchement : le halo est vert tant que la pilule est là. Batterie faible : il est déjà rouge orangé.
+    public System.Windows.Media.Color? Halo { get; }
 }

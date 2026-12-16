@@ -29,7 +29,6 @@ public partial class SettingsWindow : Window
         ChargeAlert.IsChecked = settings.ChargeAlertEnabled;
         LowBatteryAlert.IsChecked = settings.LowBatteryAlertEnabled;
         Threshold.Value = settings.LowBatteryThreshold;
-        AlertDuration.Value = settings.BatteryAlertSeconds;
         isLoading = false;
         RefreshLabels();
     }
@@ -52,7 +51,6 @@ public partial class SettingsWindow : Window
             ChargeAlertEnabled = ChargeAlert.IsChecked == true,
             LowBatteryAlertEnabled = LowBatteryAlert.IsChecked == true,
             LowBatteryThreshold = (int)Threshold.Value,
-            BatteryAlertSeconds = AlertDuration.Value,
         };
         if (ReferenceEquals(sender, LaunchAtLogin)) StartupRegistration.SetEnabled(settings.LaunchAtLogin);
         store.Save(settings);
@@ -60,11 +58,10 @@ public partial class SettingsWindow : Window
 
     void RefreshLabels()
     {
-        if (AlertDuration is null) return;
+        if (Threshold is null) return;
         HoverDelayValue.Text = Seconds(HoverDelay.Value);
         QuickPeekValue.Text = Seconds(QuickPeekSeconds.Value);
         ThresholdValue.Text = $"{Threshold.Value:0} %";
-        AlertDurationValue.Text = Seconds(AlertDuration.Value);
         QuickPeekSeconds.IsEnabled = QuickPeek.IsChecked == true;
         Threshold.IsEnabled = LowBatteryAlert.IsChecked == true;
     }

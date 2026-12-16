@@ -104,10 +104,7 @@
             <TextBlock x:Name="ThresholdValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
             <Slider x:Name="Threshold" Minimum="5" Maximum="50" TickFrequency="5" ValueChanged="OnChanged" />
         </DockPanel>
-        <DockPanel Margin="0,4">
-            <TextBlock Style="{StaticResource SliderLabel}" Text="Durée des alertes" />
-            <TextBlock x:Name="AlertDurationValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
-            <Slider x:Name="AlertDuration" Minimum="1" Maximum="10" TickFrequency="0.5" ValueChanged="OnChanged" />
-        </DockPanel>
+        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
+                   Text="L'île devient une pilule 3 secondes avec la batterie et son pourcentage. Au branchement, le halo passe au vert un instant. Sous le seuil, il reste rouge orangé jusqu'à ce que le chargeur soit branché." />
     </StackPanel>
 </Window>

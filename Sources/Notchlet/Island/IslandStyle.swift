@@ -190,3 +190,46 @@ extension View {
         modifier(IslandButtonBackground(shape: shape, opacity: opacity, isVisible: isVisible))
     }
 }
+
+/// Rebord dans le coin en bas à droite de l'île, visible avec Option : il montre qu'Option et
+/// un glissement redimensionnent l'île. Liquid Glass sous macOS 26, voile blanc avant.
+struct ResizeGrip: View {
+    let topRadius: CGFloat
+    let bottomRadius: CGFloat
+
+    var body: some View {
+        let shape = ResizeGripShape(topRadius: topRadius, bottomRadius: bottomRadius)
+        Group {
+            if #available(macOS 26, *) {
+                Color.clear.glassEffect(.regular.tint(.white.opacity(0.35)), in: shape)
+            } else {
+                shape.fill(Color.white.opacity(0.55))
+            }
+        }
+        .shadow(color: .black.opacity(0.5), radius: 2)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Trait épais qui longe le coin en bas à droite, un peu en retrait du bord. Même courbe que
+/// NotchShape (courbe quadratique, côté droit en retrait de `topRadius`), décalée vers l'intérieur.
+struct ResizeGripShape: Shape {
+    var topRadius: CGFloat
+    var bottomRadius: CGFloat
+    var inset: CGFloat = 5
+    var lineWidth: CGFloat = 4
+
+    func path(in rect: CGRect) -> Path {
+        let right = rect.maxX - topRadius - inset
+        let bottom = rect.maxY - inset
+        // Un coin presque droit (île fermée) donnerait un trait minuscule : on garde un minimum.
+        let radius = max(bottomRadius - inset, 10)
+        var corner = Path()
+        corner.move(to: CGPoint(x: right, y: bottom - radius))
+        corner.addQuadCurve(to: CGPoint(x: right - radius, y: bottom), control: CGPoint(x: right, y: bottom))
+        // Les extrémités du coin, raccourcies, laissent une poignée bien dans l'arrondi.
+        return corner.trimmedPath(from: 0.08, to: 0.92)
+            .strokedPath(StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+    }
+}

@@ -103,6 +103,13 @@ struct NotchView: View {
             }
             .clipShape(shape)
             .overlay {
+                if vm.showsResizeHint {
+                    ResizeGrip(topRadius: vm.topRadius, bottomRadius: vm.bottomRadius)
+                        .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottomTrailing)))
+                }
+            }
+            .animation(.easeOut(duration: 0.18), value: vm.showsResizeHint)
+            .overlay {
                 // Le contour reste toujours là et suit la forme : retiré avec une transition, il
                 // resterait figé à la taille ouverte pendant que l'île se referme.
                 let isOpen = vm.state == .open
@@ -191,6 +198,8 @@ struct NotchView: View {
                 MusicOpenView(vm: vm, media: media)
             }
         }
+        // Boutons de page descendus sous l'encoche : le contenu leur laisse la place.
+        .padding(.top, vm.pageButtonsFitBesideNotch ? 0 : 30)
         .id(openPageID)
         .transition(pageTransition)
         // Le calendrier, l'étagère et le minuteur prennent toute la place : la météo passe à gauche de l'encoche.
@@ -215,7 +224,7 @@ struct NotchView: View {
                     .transition(.opacity)
                 }
             }
-            .padding(.top, 4)
+            .padding(.top, vm.pageButtonsFitBesideNotch ? 4 : vm.geometry.notchSize.height + 2)
             .padding(.trailing, vm.openTopRadius + 8)
         }
         // Une activité brève s'affiche juste sous l'encoche : à côté, la place manque.

@@ -19,6 +19,8 @@ final class NotchViewModel: NSObject, ObservableObject {
     /// Nouveautés de la version qui vient d'être installée, affichées une fois.
     @Published var whatsNew: WhatsNew?
     @Published var showsWhatsNew = false
+    /// Option enfoncée au-dessus de l'île : une poignée montre qu'on peut l'agrandir en glissant.
+    @Published var showsResizeHint = false
     /// Revient à la page principale (musique ou repos).
     func closePages() {
         showsCalendar = false
@@ -85,6 +87,14 @@ final class NotchViewModel: NSObject, ObservableObject {
         let scale = openContentScale
         let notchLeft = openSize.width / scale / 2 - geometry.notchSize.width / scale / 2
         return 18 + openTopRadius + 56 + 6 <= notchLeft
+    }
+
+    /// Les deux boutons de page (30 points et 4 d'écart) tiennent à droite de l'encoche. Sinon,
+    /// sur une île rognée en largeur, le premier passerait à moitié sous la caméra : ils descendent.
+    var pageButtonsFitBesideNotch: Bool {
+        let scale = openContentScale
+        let notchRight = openSize.width / scale / 2 - geometry.notchSize.width / scale / 2
+        return openTopRadius + 8 + 64 <= notchRight
     }
 
     /// Décalage du contenu réduit : la bande de l'encoche garde sa hauteur réelle, sinon la

@@ -243,6 +243,12 @@ final class NotchWindowController: NSObject {
     private func sleepMouseTracking() {
         mouseTimer?.invalidate()
         mouseTimer = nil
+        setResizeHint(false)
+    }
+
+    /// N'écrit que si la valeur change : sinon SwiftUI redessinerait l'île 10 fois par seconde.
+    private func setResizeHint(_ isVisible: Bool) {
+        if viewModel.showsResizeHint != isVisible { viewModel.showsResizeHint = isVisible }
     }
 
     @objc private func pollMouse() {
@@ -255,6 +261,8 @@ final class NotchWindowController: NSObject {
         }
         let isInZone = activeZone.contains(NSEvent.mouseLocation)
         detectFileDrag(isInZone: isInZone)
+        // Lire les touches enfoncées ne demande aucune permission, contrairement à les surveiller.
+        setResizeHint(NSEvent.modifierFlags.contains(.option) && islandFrame.contains(NSEvent.mouseLocation))
 
         let defaults = UserDefaults.standard
 
@@ -454,7 +462,9 @@ final class NotchWindowController: NSObject {
         let detected = swipe?.update(fingerX: event.scrollingDeltaX * sign,
                                      fingerY: event.scrollingDeltaY * sign)
         let canToggle = defaults.bool(forKey: SettingsKey.swipeToOpen)
-        let canSkip = defaults.bool(forKey: SettingsKey.swipeToSkip)
+        // Sur la règle du minuteur, un glissement horizontal choisit la durée, pas le morceau.
+        let onTimerRuler = viewModel.state == .open && viewModel.showsTimer && !viewModel.timer.isActive
+        let canSkip = defaults.bool(forKey: SettingsKey.swipeToSkip) && !onTimerRuler
         switch detected {
         case .down where canToggle:
             setState(.open)

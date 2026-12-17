@@ -15,6 +15,8 @@ struct TimerOpenView: View {
         VStack(spacing: 12) {
             if timer.isActive {
                 running
+            } else if #available(macOS 14, *) {
+                TimerRulerPicker(timer: timer)
             } else {
                 picker
             }
@@ -96,6 +98,109 @@ struct TimerOpenView: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+}
+
+/// Choix de la durée comme sur l'iPhone : une règle de minutes qu'on fait défiler sous un repère,
+/// la durée en grand à droite, et un bouton pour lancer. macOS 14 : il faut le défilement aimanté.
+@available(macOS 14, *)
+private struct TimerRulerPicker: View {
+    @ObservedObject var timer: TimerManager
+    /// Minute sous le repère. `nil` pendant un instant au début du défilement.
+    @State private var selection: Int? = 15
+    @AppStorage(SettingsKey.hapticFeedback) private var haptics = true
+
+    var body: some View {
+        let minutes = selection ?? 15
+        VStack(spacing: 6) {
+            MinuteRuler(selection: $selection)
+                .frame(height: 58)
+            HStack(alignment: .center) {
+                Button { timer.start(TimeInterval(minutes * 60)) } label: {
+                    Text("Lancer le minuteur")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(NotchletStyle.accent)
+                        .padding(.horizontal, 16)
+                        .frame(height: 34)
+                        .background(Capsule().fill(NotchletStyle.accent.opacity(0.22)))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                Spacer(minLength: 8)
+                Text(TimerManager.format(TimeInterval(minutes * 60)))
+                    .font(.system(size: 40, weight: .light))
+                    .monospacedDigit()
+                    .foregroundStyle(NotchletStyle.accent)
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.2), value: minutes)
+                    .accessibilityLabel("\(minutes) minutes")
+            }
+        }
+        // Un petit « clic » du trackpad à chaque minute, comme les crans d'une molette.
+        .onChange(of: selection) { _, _ in
+            if haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+        }
+    }
+}
+
+/// Règle horizontale : un trait par minute, un nombre toutes les cinq. Le trait sous le repère
+/// est la durée choisie ; les bords s'estompent.
+@available(macOS 14, *)
+private struct MinuteRuler: View {
+    @Binding var selection: Int?
+    private static let range = 1...180
+    private static let step: CGFloat = 11
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) {
+                    ForEach(Self.range, id: \.self) { minute in
+                        tick(minute).frame(width: Self.step).id(minute)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            // Une marge d'une demi-largeur : la première et la dernière minute peuvent venir au centre.
+            .contentMargins(.horizontal, max(proxy.size.width / 2 - Self.step / 2, 0), for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $selection, anchor: .center)
+        }
+        .mask {
+            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
+                                   .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                           startPoint: .leading, endPoint: .trailing)
+        }
+        .overlay(alignment: .bottom) {
+            Image(systemName: "triangle.fill")
+                .font(.system(size: 9))
+                .foregroundStyle(NotchletStyle.accent)
+                .offset(y: 6)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Durée du minuteur")
+        .accessibilityValue("\(selection ?? 15) minutes")
+        .accessibilityAdjustableAction { direction in
+            let current = selection ?? 15
+            selection = direction == .increment ? min(current + 1, Self.range.upperBound)
+                                                 : max(current - 1, Self.range.lowerBound)
+        }
+    }
+
+    private func tick(_ minute: Int) -> some View {
+        let isSelected = minute == selection
+        return VStack(spacing: 4) {
+            // Les nombres débordent du trait sans élargir la règle.
+            Text(minute % 5 == 0 ? "\(minute)" : " ")
+                .font(.system(size: 13, weight: .semibold))
+                .monospacedDigit()
+                .fixedSize()
+                .frame(width: Self.step)
+                .foregroundStyle(NotchletStyle.accent.opacity(isSelected ? 1 : 0.85))
+            Capsule()
+                .fill(isSelected ? Color.white : NotchletStyle.accent.opacity(minute % 5 == 0 ? 1 : 0.6))
+                .frame(width: 2.5, height: 30)
         }
     }
 }

@@ -51,7 +51,9 @@ final class MediaManager: NSObject, ObservableObject {
     private(set) var artworkData: Data?
     /// Appelé quand la lecture démarre ou s'arrête.
     var onPlaybackChanged: (@MainActor () -> Void)?
-    @Published private(set) var progress: PlaybackProgress?
+    @Published private(set) var progress: PlaybackProgress? {
+        didSet { if progress != oldValue { onNowPlayingChanged?() } }
+    }
     @Published private(set) var artwork: NSImage? {
         didSet { onNowPlayingChanged?() }
     }

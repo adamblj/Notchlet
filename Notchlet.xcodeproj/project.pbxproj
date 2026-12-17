@@ -11,19 +11,19 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		A100000000000000000000A1 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = A10000000000000000000001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A100000000000000000000A3;
-			remoteInfo = NotchletWidget;
-		};
 		A10000000000000000000010 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A10000000000000000000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000002;
 			remoteInfo = Notchlet;
+		};
+		A100000000000000000000A1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A100000000000000000000A3;
+			remoteInfo = NotchletWidget;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -42,18 +42,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A100000000000000000000A4 /* NotchletWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotchletWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000020 /* Notchlet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Notchlet.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000021 /* NotchletTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NotchletTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000022 /* Config/Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Signing.xcconfig; sourceTree = "<group>"; };
+		A100000000000000000000A4 /* NotchletWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotchletWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A100000000000000000000A5 /* Sources/NotchletWidget */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Sources/NotchletWidget;
-			sourceTree = "<group>";
-		};
 		A10000000000000000000030 /* Sources/Notchlet */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Sources/Notchlet;
@@ -64,10 +59,14 @@
 			path = Tests/NotchletTests;
 			sourceTree = "<group>";
 		};
+		A100000000000000000000A5 /* Sources/NotchletWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources/NotchletWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A100000000000000000000A6 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000040 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -76,6 +75,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A10000000000000000000041 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A100000000000000000000A6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -109,26 +115,6 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A100000000000000000000A3 /* NotchletWidget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A100000000000000000000AA /* Build configuration list for PBXNativeTarget "NotchletWidget" */;
-			buildPhases = (
-				A100000000000000000000A7 /* Sources */,
-				A100000000000000000000A6 /* Frameworks */,
-				A100000000000000000000A8 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				A100000000000000000000A5 /* Sources/NotchletWidget */,
-			);
-			name = NotchletWidget;
-			productName = NotchletWidget;
-			productReference = A100000000000000000000A4 /* NotchletWidget.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
 		A10000000000000000000002 /* Notchlet */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000070 /* Build configuration list for PBXNativeTarget "Notchlet" */;
@@ -172,6 +158,26 @@
 			productReference = A10000000000000000000021 /* NotchletTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		A100000000000000000000A3 /* NotchletWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A100000000000000000000AA /* Build configuration list for PBXNativeTarget "NotchletWidget" */;
+			buildPhases = (
+				A100000000000000000000A7 /* Sources */,
+				A100000000000000000000A6 /* Frameworks */,
+				A100000000000000000000A8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A100000000000000000000A5 /* Sources/NotchletWidget */,
+			);
+			name = NotchletWidget;
+			productName = NotchletWidget;
+			productReference = A100000000000000000000A4 /* NotchletWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -214,7 +220,6 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A100000000000000000000A8 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000062 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -229,10 +234,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A100000000000000000000A8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A100000000000000000000A7 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000060 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -247,66 +258,29 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A100000000000000000000A7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		A100000000000000000000A9 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = A100000000000000000000A3 /* NotchletWidget */;
-			targetProxy = A100000000000000000000A1 /* PBXContainerItemProxy */;
-		};
 		A10000000000000000000011 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A10000000000000000000002 /* Notchlet */;
 			targetProxy = A10000000000000000000010 /* PBXContainerItemProxy */;
 		};
+		A100000000000000000000A9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A100000000000000000000A3 /* NotchletWidget */;
+			targetProxy = A100000000000000000000A1 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		A100000000000000000000AB /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
-				CURRENT_PROJECT_VERSION = 29;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Config/WidgetInfo.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Notchlet;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-					"@executable_path/../../../../Frameworks",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.7.6;
-				PRODUCT_BUNDLE_IDENTIFIER = com.samikrim.Notchlet.Widget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-			};
-			name = Debug;
-		};
-		A100000000000000000000AC /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
-				CURRENT_PROJECT_VERSION = 29;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Config/WidgetInfo.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Notchlet;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-					"@executable_path/../../../../Frameworks",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.7.6;
-				PRODUCT_BUNDLE_IDENTIFIER = com.samikrim.Notchlet.Widget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-			};
-			name = Release;
-		};
 		A10000000000000000000080 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A10000000000000000000022 /* Config/Signing.xcconfig */;
@@ -487,18 +461,53 @@
 			};
 			name = Release;
 		};
+		A100000000000000000000AB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
+				CURRENT_PROJECT_VERSION = 29;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/WidgetInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Notchlet;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.7.6;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samikrim.Notchlet.Widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		A100000000000000000000AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
+				CURRENT_PROJECT_VERSION = 29;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/WidgetInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Notchlet;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.7.6;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samikrim.Notchlet.Widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A100000000000000000000AA /* Build configuration list for PBXNativeTarget "NotchletWidget" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				A100000000000000000000AB /* Debug */,
-				A100000000000000000000AC /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		A10000000000000000000070 /* Build configuration list for PBXNativeTarget "Notchlet" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -522,6 +531,15 @@
 			buildConfigurations = (
 				A10000000000000000000080 /* Debug */,
 				A10000000000000000000081 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A100000000000000000000AA /* Build configuration list for PBXNativeTarget "NotchletWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000000AB /* Debug */,
+				A100000000000000000000AC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

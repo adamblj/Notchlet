@@ -12,7 +12,11 @@ struct LyricLine: Equatable {
 /// Les paroles du dernier morceau restent en mémoire, jamais sur le disque.
 @MainActor
 final class LyricsManager: ObservableObject {
-    @Published private(set) var lines: [LyricLine] = []
+    @Published private(set) var lines: [LyricLine] = [] {
+        didSet { if lines != oldValue { onLinesChanged?() } }
+    }
+    /// Appelé quand les paroles changent (widget de bureau).
+    var onLinesChanged: (@MainActor () -> Void)?
     /// Morceau dont les paroles ont été cherchées, trouvées ou non : on ne redemande pas.
     private var loadedTrack: Track?
 

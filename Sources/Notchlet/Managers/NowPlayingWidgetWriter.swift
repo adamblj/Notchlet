@@ -7,6 +7,18 @@ struct NowPlayingSnapshot: Codable, Equatable {
     var title: String
     var artist: String
     var isPlaying: Bool
+    /// Position à `updatedAt` et durée, en secondes. Absentes tant que le lecteur ne les a pas données.
+    var position: TimeInterval?
+    var duration: TimeInterval?
+    var updatedAt: Date?
+    /// Paroles synchronisées, si le réglage est activé et que LRCLIB en a trouvé.
+    var lyrics: [Line]?
+
+    struct Line: Codable, Equatable {
+        /// Instant où la ligne commence, en secondes depuis le début du morceau, avance comprise.
+        var time: TimeInterval
+        var text: String
+    }
 }
 
 /// Transmet le morceau en cours au widget de bureau.

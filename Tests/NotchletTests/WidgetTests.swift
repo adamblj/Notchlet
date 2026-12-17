@@ -16,7 +16,9 @@ final class WidgetTests: XCTestCase {
 
     func testWritesTrackAndArtworkThenClearsThem() throws {
         let writer = NowPlayingWidgetWriter(folder: folder)
-        let snapshot = NowPlayingSnapshot(title: "Titre", artist: "Artiste", isPlaying: true)
+        let snapshot = NowPlayingSnapshot(title: "Titre", artist: "Artiste", isPlaying: true,
+                                          position: 30, duration: 200, updatedAt: Date(timeIntervalSince1970: 1000),
+                                          lyrics: [.init(time: 12.5, text: "Première ligne")])
         writer.update(snapshot, artwork: Data([1, 2, 3]))
         writer.writeNow()
 

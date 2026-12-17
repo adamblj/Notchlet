@@ -114,13 +114,29 @@ final class NotchViewModel: NSObject, ObservableObject {
     init(geometry: NotchGeometry) {
         self.geometry = geometry
         super.init()
-        media.onNowPlayingChanged = { [weak self] in
-            guard let self else { return }
-            let snapshot = media.track.map {
-                NowPlayingSnapshot(title: $0.title, artist: $0.artist, isPlaying: media.isPlaying)
-            }
-            nowPlayingWidget.update(snapshot, artwork: media.artworkData)
+        media.onNowPlayingChanged = { [weak self] in self?.exportNowPlaying() }
+        lyrics.onLinesChanged = { [weak self] in self?.exportNowPlaying() }
+    }
+
+    /// Transmet le morceau au widget de bureau, avec ses paroles si le réglage est activé.
+    private func exportNowPlaying() {
+        let defaults = UserDefaults.standard
+        let lyricsEnabled = defaults.bool(forKey: SettingsKey.lyricsEnabled)
+        if lyricsEnabled {
+            // L'île ne charge les paroles qu'ouverte ; le widget les veut dès le changement de morceau.
+            Task { await lyrics.load(for: media.track, duration: media.progress?.duration) }
         }
+        // Le widget compare la position du morceau à l'heure de chaque ligne : on y intègre l'avance réglée.
+        let offset = defaults.double(forKey: SettingsKey.lyricsOffset)
+        let lines = lyricsEnabled && !lyrics.lines.isEmpty
+            ? lyrics.lines.map { NowPlayingSnapshot.Line(time: $0.time - offset, text: $0.text) }
+            : nil
+        let snapshot = media.track.map {
+            NowPlayingSnapshot(title: $0.title, artist: $0.artist, isPlaying: media.isPlaying,
+                               position: media.progress?.position, duration: media.progress?.duration,
+                               updatedAt: media.progress?.updatedAt, lyrics: lines)
+        }
+        nowPlayingWidget.update(snapshot, artwork: media.artworkData)
     }
 
     var topRadius: CGFloat { state == .open ? openTopRadius : closedTopRadius }

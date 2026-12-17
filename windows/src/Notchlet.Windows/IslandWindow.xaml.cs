@@ -85,6 +85,54 @@ public partial class IslandWindow : Window
 
     double OpenLayerHeight => model.Shape.Height - 2 * OpenLayer.Margin.Top;
 
+    /// Glissement à deux doigts (ou molette) sur l'île ouverte : vrai quand les doigts descendent.
+    /// Un seul évènement par geste.
+    public event Action<bool>? Swiped;
+
+    // Le pavé envoie des dizaines de petits crans par geste : on les additionne jusqu'au seuil, puis on
+    // ignore la suite jusqu'à une pause (fin du geste et de son élan). Un cran de molette (120) suffit.
+    const int SwipeThreshold = 120;
+    static readonly TimeSpan SwipeGap = TimeSpan.FromMilliseconds(250);
+    int swipeSum;
+    bool swipeDone;
+    DateTime lastWheel;
+
+    protected override void OnMouseWheel(MouseWheelEventArgs e)
+    {
+        base.OnMouseWheel(e);
+        // Déjà pris par un élément de la page (la règle du minuteur).
+        if (e.Handled || model.State != IslandState.Open) return;
+        e.Handled = true;
+        var now = DateTime.UtcNow;
+        if (now - lastWheel > SwipeGap) { swipeSum = 0; swipeDone = false; }
+        lastWheel = now;
+        if (swipeDone) return;
+        // Changement de sens en cours de geste : on repart de zéro.
+        if (Math.Sign(swipeSum) != Math.Sign(e.Delta)) swipeSum = 0;
+        swipeSum += e.Delta;
+        if (Math.Abs(swipeSum) < SwipeThreshold) return;
+        swipeDone = true;
+        // Doigts vers le bas : Windows fait monter la page, comme une molette tournée vers le haut (Delta > 0).
+        Swiped?.Invoke(swipeSum > 0);
+    }
+
+    /// Nouvelle page après un glissement : elle arrive du côté d'où viennent les doigts, floue et
+    /// transparente, puis se précise, comme à l'ouverture de l'île.
+    public void SlideInOpenContent(bool fromTop)
+    {
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var duration = TimeSpan.FromSeconds(0.3);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var move = new TranslateTransform();
+        OpenLayer.RenderTransform = move;
+        move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(fromTop ? -24 : 24, 0, duration) { EasingFunction = ease });
+        OpenLayer.Effect = openBlur;
+        var fade = new DoubleAnimation(0, 1, duration) { EasingFunction = ease };
+        fade.Completed += (_, _) => { if (wasOpen) OpenLayer.Effect = null; };
+        OpenLayer.BeginAnimation(OpacityProperty, fade);
+        openBlur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(ContentClosedBlur, 0, duration) { EasingFunction = ease });
+    }
+
     /// Marge du contenu ouvert à gauche et à droite.
     const double OpenSideInset = 18;
 

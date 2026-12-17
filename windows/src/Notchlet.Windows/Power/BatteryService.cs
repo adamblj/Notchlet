@@ -42,7 +42,11 @@ sealed class BatteryService
             var hasBattery = PowerManager.BatteryStatus != BatteryStatus.NotPresent;
             Level = hasBattery ? Math.Clamp(PowerManager.RemainingChargePercent, 0, 100) : null;
             IsPluggedIn = PowerManager.PowerSupplyStatus != PowerSupplyStatus.NotPresent;
-            IsCharging = PowerManager.BatteryStatus == BatteryStatus.Charging;
+            // Windows annonce « en charge » quelques secondes après le branchement : entre-temps il dit
+            // encore « se décharge » alors que le câble est là. On compte ce cas comme en charge, pour que
+            // l'icône passe au vert en même temps que le trait. Branché mais plein (Idle) reste blanc.
+            var status = PowerManager.BatteryStatus;
+            IsCharging = status == BatteryStatus.Charging || (IsPluggedIn && status == BatteryStatus.Discharging);
         }
         catch (Exception)
         {

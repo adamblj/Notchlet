@@ -106,19 +106,6 @@ public partial class MusicOpenView : UserControl
 
     void OnVolumeToggle(object sender, RoutedEventArgs e) => VolumeToggled?.Invoke();
 
-    /// Clic sur le bouton ⏲ : l'app affiche la page Minuteur.
-    public event Action? TimerRequested;
-    void OnTimer(object sender, RoutedEventArgs e) => TimerRequested?.Invoke();
-
-    /// Décompte en cours : le bouton ⏲ passe à l'orange.
-    public bool TimerRunning
-    {
-        set => TimerGlyph.Stroke = value ? TimerOrange : TimerSilver;
-    }
-
-    static readonly Brush TimerOrange = new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x0A));
-    static readonly Brush TimerSilver = new SolidColorBrush(Color.FromRgb(0xD9, 0xD9, 0xD9));
-
     /// Fondu d'entrée ou de sortie ; un élément effacé ne prend plus de place ni de clics.
     static void Fade(UIElement element, bool show, double seconds, Visibility gone = Visibility.Collapsed)
     {

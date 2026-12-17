@@ -25,7 +25,11 @@ public partial class App : Application
     TimerOpenView timerView = null!;
     readonly System.Windows.Threading.DispatcherTimer timerTick = new() { Interval = TimeSpan.FromSeconds(0.1) };
     // Page Minuteur demandée par le bouton ⏲, tant que l'île reste ouverte.
-    bool showsTimerPage, leaveTimerPage;
+    bool showsTimerPage;
+    // Menu (heure, batterie) choisi d'un glissement à deux doigts pendant qu'un morceau joue.
+    bool showsMenuPage;
+    // Île refermée sur une de ces pages : la prochaine ouverture revient à la page normale.
+    bool leavePage;
     SettingsWindow? settingsWindow;
 
     // Comme sur Mac : l'alerte reste 3 secondes.
@@ -100,14 +104,21 @@ public partial class App : Application
             _ = SourceWindow.ShowAsync(track.SourceAppId, track.Title);
             island.Dismiss();
         };
-        // Minuteur : page ouverte par le bouton ⏲ du lecteur ou de l'heure ; le halo se vide pendant le décompte.
+        // Minuteur : page ouverte par le bouton ⏲ du menu ; le halo se vide pendant le décompte.
         timerView = new TimerOpenView(countdown);
-        musicView.TimerRequested += ShowTimerPage;
         idleView.TimerRequested += ShowTimerPage;
         // Minuteur lancé : l'île se referme tout de suite, il ne reste que le trait et son halo orange.
         timerView.Started += island.Dismiss;
         countdown.Changed += () => { timerTick.IsEnabled = countdown.IsActive; UpdateContent(); OnTimerTick(); };
         timerTick.Tick += (_, _) => OnTimerTick();
+        // Deux doigts vers le bas : du lecteur au menu ; vers le haut : retour au lecteur.
+        island.Swiped += down =>
+        {
+            if (showsTimerPage || media.Track is null || down == showsMenuPage) return;
+            showsMenuPage = down;
+            UpdateContent();
+            island.SlideInOpenContent(fromTop: down);
+        };
         UpdateContent();
         _ = media.StartAsync();
 
@@ -124,11 +135,11 @@ public partial class App : Application
         model.Background = hasTrack ? music : null;
         // La page Minuteur ne s'ouvre que par le bouton ⏲ (pour mettre en pause, ajouter une minute ou arrêter).
         var timerPage = showsTimerPage;
-        if (timerPage) model.ShowsVolume = false;
-        island.OpenContent = timerPage ? timerView : hasTrack ? musicView : idleView;
+        if (timerPage || showsMenuPage) model.ShowsVolume = false;
+        island.OpenContent = timerPage ? timerView : hasTrack && !showsMenuPage ? musicView : idleView;
         // Choix d'un minuteur : l'île reste ouverte jusqu'au lancement ou à un clic en dehors.
         island.StaysOpen = timerPage && !countdown.IsActive;
-        musicView.TimerRunning = idleView.TimerRunning = countdown.IsActive;
+        idleView.TimerRunning = countdown.IsActive;
         UpdateBackdrop();
         UpdateActiveViews();
     }
@@ -163,10 +174,10 @@ public partial class App : Application
         timerView.IsActive = isOpen && ReferenceEquals(island.OpenContent, timerView);
         // Île refermée : la prochaine ouverture revient à la page normale. On ne change de page qu'à cette
         // ouverture, sinon le lecteur apparaîtrait pendant que l'île se referme.
-        if (!isOpen && showsTimerPage) leaveTimerPage = true;
-        if (isOpen && leaveTimerPage)
+        if (!isOpen && (showsTimerPage || showsMenuPage)) leavePage = true;
+        if (isOpen && leavePage)
         {
-            leaveTimerPage = showsTimerPage = false;
+            leavePage = showsTimerPage = showsMenuPage = false;
             UpdateContent();
         }
     }

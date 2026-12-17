@@ -25,7 +25,7 @@
             </Path>
         </Grid>
         <!-- L'île elle-même : noir un peu transparent, on devine ce qu'il y a derrière. -->
-        <Path x:Name="IslandFill" Fill="#EE000000" HorizontalAlignment="Center" VerticalAlignment="Top" />
+        <Path x:Name="IslandFill" Fill="#F2000000" HorizontalAlignment="Center" VerticalAlignment="Top" />
         <!-- Toute la largeur de la fenêtre : le contenu ouvert ne bouge pas pendant le ressort,
              seule la découpe (Clip, à la forme de l'île) suit l'animation. -->
         <Grid x:Name="ContentHost" VerticalAlignment="Top">

@@ -40,8 +40,10 @@
                     </Border>
                 </Button>
                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Height="40" Margin="6,0,0,0">
-                    <TextBlock x:Name="ChosenText" FontSize="32" FontWeight="Light" FontFamily="{StaticResource DisplayFont}"
-                               Typography.NumeralAlignment="Tabular" Foreground="#FF9F0A" />
+                    <!-- Les chiffres qui changent défilent avec un flou, comme chez Apple. -->
+                    <local:RollingText x:Name="ChosenText" TextElement.FontSize="32" TextElement.FontWeight="Light"
+                                       TextElement.FontFamily="{StaticResource DisplayFont}" Typography.NumeralAlignment="Tabular"
+                                       TextElement.Foreground="#FF9F0A" />
                 </Viewbox>
             </DockPanel>
         </StackPanel>

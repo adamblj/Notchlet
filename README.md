@@ -97,6 +97,7 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - **Carillon** (à activer dans la rubrique Calendrier) : un son de macOS à chaque heure pile.
 - **Météo** (à activer dans la rubrique Météo) : température et conditions locales dans l'île ouverte, quand aucune musique ne joue, avec le minimum et le maximum du jour, et le risque de pluie à partir de 20 %. Un clic sur la météo ouvre l'app Météo.
 - **Onde sonore** (à activer dans Lecture en cours, macOS 14.2 ou plus récent) : les barres suivent le niveau réel du son pendant la lecture.
+- **Widget « Lecture en cours »** (macOS 14 ou plus récent) : pochette, titre, artiste et état de lecture sur le bureau ou dans le Centre de notifications, en petit ou moyen format. Pour l'ajouter : clic droit sur le bureau, *Modifier les widgets…*, puis cherche Notchlet. Aucune permission de plus. Notchlet écrit le morceau dans `~/Library/Application Support/Notchlet/Widget/`, que le widget a seulement le droit de lire : sans compte développeur Apple, l'app et son widget ne peuvent pas partager de dossier autrement. macOS décide quand le widget se redessine : il change avec le morceau ou la pause, sans barre de progression. Notchlet fermé, le widget garde le dernier morceau connu.
 - **Modes de concentration** (à activer dans sa rubrique, avec l'Accès complet au disque) : l'île signale le début et la fin d'un mode. Fonction fragile : une concentration programmée peut ne pas être détectée.
 - **Appel en cours** (activé par défaut) : quand une app utilise le micro depuis quelques secondes, l'île affiche la durée et un bouton pour couper le micro. L'app ne sait pas s'il s'agit vraiment d'un appel : un mémo vocal ou la dictée l'allument aussi. Le son n'est jamais écouté.
 - **Caméra** (activée par défaut, rubrique Appels) : l'île s'allume quand une app allume ou éteint la caméra (intégrée, externe ou iPhone en Continuité). Notchlet demande seulement à macOS si une caméra tourne, sans voir l'image. Aucune permission.
@@ -178,6 +179,7 @@ Le projet compile sans compte Apple, avec une signature ad hoc, mais macOS peut 
 | `Sources/Notchlet/Managers` | Accès au système : musique, batterie, HUD, sortie audio, Bluetooth, lancement à l'ouverture de session |
 | `Sources/Notchlet/Private` | Code qui dépend d'API privées d'Apple |
 | `Sources/Notchlet/SettingsUI` | Fenêtre et onglets de réglages |
+| `Sources/NotchletWidget` | Widget de bureau « Lecture en cours » (cible à part, dans le bac à sable) |
 | `Tests/NotchletTests` | Tests unitaires |
 
 Une activité brève (HUD, alerte) remplace l'activité de fond quelques secondes, puis celle-ci revient.

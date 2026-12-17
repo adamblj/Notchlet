@@ -34,16 +34,27 @@ struct PlaybackProgress: Equatable {
 /// "Automatisation" dès le premier morceau détecté.
 @MainActor
 final class MediaManager: NSObject, ObservableObject {
-    @Published private(set) var track: Track?
+    @Published private(set) var track: Track? {
+        didSet { if track != oldValue { onNowPlayingChanged?() } }
+    }
     @Published private(set) var isPlaying = false {
         didSet {
-            if isPlaying != oldValue { onPlaybackChanged?() }
+            if isPlaying != oldValue {
+                onPlaybackChanged?()
+                onNowPlayingChanged?()
+            }
         }
     }
+    /// Appelé quand le morceau, la lecture ou la pochette change (widget de bureau).
+    var onNowPlayingChanged: (@MainActor () -> Void)?
+    /// Pochette telle que le lecteur l'a donnée, pour le widget sans la réencoder.
+    private(set) var artworkData: Data?
     /// Appelé quand la lecture démarre ou s'arrête.
     var onPlaybackChanged: (@MainActor () -> Void)?
     @Published private(set) var progress: PlaybackProgress?
-    @Published private(set) var artwork: NSImage?
+    @Published private(set) var artwork: NSImage? {
+        didSet { onNowPlayingChanged?() }
+    }
     /// Couleur dominante de la pochette, assez vive pour rester lisible sur fond noir.
     @Published private(set) var accentColor: NSColor?
     @Published private(set) var isShuffling = false
@@ -136,6 +147,7 @@ final class MediaManager: NSObject, ObservableObject {
         track = nil
         isPlaying = false
         progress = nil
+        artworkData = nil
         artwork = nil
         accentColor = nil
         browserTarget = nil
@@ -469,6 +481,7 @@ final class MediaManager: NSObject, ObservableObject {
     /// Affiche la pochette. Le calcul de sa couleur, plus coûteux, se fait hors du thread principal.
     func showArtwork(_ data: Data?) async {
         guard let data else {
+            artworkData = nil
             artwork = nil
             accentColor = nil
             return
@@ -476,6 +489,7 @@ final class MediaManager: NSObject, ObservableObject {
         let color = await Task.detached(priority: .userInitiated) {
             Self.accentColor(of: data)
         }.value
+        artworkData = data
         artwork = NSImage(data: data)
         accentColor = color
     }

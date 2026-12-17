@@ -48,6 +48,7 @@ final class NotchViewModel: NSObject, ObservableObject {
     let updates = UpdateManager()
     let downloads = DownloadManager()
     let clipboard = ClipboardManager()
+    let nowPlayingWidget = NowPlayingWidgetWriter()
 
     // Rayons de la forme (fermée / ouverte)
     let closedTopRadius: CGFloat = 6
@@ -112,6 +113,14 @@ final class NotchViewModel: NSObject, ObservableObject {
 
     init(geometry: NotchGeometry) {
         self.geometry = geometry
+        super.init()
+        media.onNowPlayingChanged = { [weak self] in
+            guard let self else { return }
+            let snapshot = media.track.map {
+                NowPlayingSnapshot(title: $0.title, artist: $0.artist, isPlaying: media.isPlaying)
+            }
+            nowPlayingWidget.update(snapshot, artwork: media.artworkData)
+        }
     }
 
     var topRadius: CGFloat { state == .open ? openTopRadius : closedTopRadius }

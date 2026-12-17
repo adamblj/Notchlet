@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/apercu.png" alt="Captures de Notchlet : lecteur de musique, étagère de fichiers et calendrier dans l'encoche" width="100%">
+  <img src="docs/apercu.png" alt="Captures de Notchlet dans l'encoche : lecteur de musique, calendrier avec sélecteur de jour, étagère de fichiers, minuteur, presse-papiers et écran de repos" width="100%">
 </p>
 
 <p align="center">
@@ -99,6 +99,11 @@ Ouvre l'app seulement si tu fais confiance à sa source : télécharge-la depuis
 - **Onde sonore** (à activer dans Lecture en cours, macOS 14.2 ou plus récent) : les barres suivent le niveau réel du son pendant la lecture.
 - **Widget « Lecture en cours »** (macOS 14 ou plus récent) : pochette (aussi floutée en fond), titre, artiste, état de lecture et barre de progression sur le bureau ou dans le Centre de notifications, en petit ou moyen format. Le moyen format affiche aussi le temps écoulé et le temps restant. Si les paroles synchronisées sont activées, la ligne chantée s'affiche entre le titre et la barre. Pour l'ajouter : clic droit sur le bureau, *Modifier les widgets…*, puis cherche Notchlet. Aucune permission de plus. Notchlet écrit le morceau dans `~/Library/Application Support/Notchlet/Widget/`, que le widget a seulement le droit de lire : sans compte développeur Apple, l'app et son widget ne peuvent pas partager de dossier autrement. La barre, les temps et les paroles avancent seuls pendant la lecture ; macOS peut décaler une ligne de paroles d'une seconde ou deux. La rubrique Widgets des réglages permet de retirer la pochette floutée du fond ou les paroles ; les trois widgets prennent la couleur d'accent de Notchlet. La pastille de lecture n'est pas cliquable : les boutons de widget exigent une app signée par un compte développeur Apple. Notchlet fermé, le widget garde le dernier morceau connu.
 - **Widgets « Minuteur » et « Étagère »** (macOS 14 ou plus récent) : le minuteur lancé depuis l'île décompte seul sur le bureau, avec sa barre, et affiche « En pause » quand il l'est. L'étagère montre ses quatre derniers fichiers avec leur aperçu (en petit ou moyen format) et le nombre total. Ces widgets ne sont pas cliquables : l'étagère ne dure que le temps de la session, et Notchlet fermé, le widget garde les derniers fichiers connus.
+
+<p align="center">
+  <img src="docs/widgets.png" alt="Widgets de bureau Notchlet : Lecture en cours (avec paroles), Étagère et Minuteur, en taille moyenne et petite" width="100%">
+</p>
+
 - **Modes de concentration** (à activer dans sa rubrique, avec l'Accès complet au disque) : l'île signale le début et la fin d'un mode. Fonction fragile : une concentration programmée peut ne pas être détectée.
 - **Appel en cours** (activé par défaut) : quand une app utilise le micro depuis quelques secondes, l'île affiche la durée et un bouton pour couper le micro. L'app ne sait pas s'il s'agit vraiment d'un appel : un mémo vocal ou la dictée l'allument aussi. Le son n'est jamais écouté.
 - **Caméra** (activée par défaut, rubrique Appels) : l'île s'allume quand une app allume ou éteint la caméra (intégrée, externe ou iPhone en Continuité). Notchlet demande seulement à macOS si une caméra tourne, sans voir l'image. Aucune permission.

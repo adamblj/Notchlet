@@ -34,8 +34,9 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   l'île va du noir au gris. En pause, la pochette se grise et rapetisse. Le contenu apparaît flou et
   resserré, se dépliant depuis le haut, puis se précise, comme sur iPhone. L'île rebondit en
   s'ouvrant et rentre sans rebond ; si les effets d'animation sont désactivés dans Windows,
-  tout se fait en simple fondu. Un clic ailleurs que sur les boutons et la barre met au
-  premier plan l'app qui joue, ou l'onglet du navigateur qui joue.
+  tout se fait en simple fondu. Un clic sur le haut du lecteur (pochette, titre, artiste) met
+  au premier plan l'app qui joue, ou l'onglet du navigateur qui joue ; à partir de la barre de
+  progression et en dessous, un clic ne l'ouvre pas.
 - **Volume** : à droite des commandes, un bouton (haut-parleur, ou casque si la sortie en est
   un) déplie l'île vers le bas avec une ligne de volume : une barre qu'on clique ou fait
   glisser, qui suit aussi les touches de volume du clavier. Un bouton à côté (dès qu'il y a une

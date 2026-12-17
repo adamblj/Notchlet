@@ -60,6 +60,11 @@ final class ShelfManager: NSObject, ObservableObject {
         files.removeAll { $0 == url }
     }
 
+    /// Vide l'étagère. Les fichiers restent où ils sont : l'étagère ne garde que des raccourcis.
+    func removeAll() {
+        files.removeAll()
+    }
+
     func open(_ url: URL) {
         NSWorkspace.shared.open(url)
     }

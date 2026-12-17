@@ -4135,6 +4135,22 @@
         }
       }
     },
+    "Retirer tous les éléments de l'étagère" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove everything from the shelf"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer tous les éléments de l'étagère"
+          }
+        }
+      }
+    },
     "Retour haptique" : {
       "localizations" : {
         "en" : {
@@ -4803,6 +4819,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéos du navigateur"
+          }
+        }
+      }
+    },
+    "Vider" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vider"
           }
         }
       }

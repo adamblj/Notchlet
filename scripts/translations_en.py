@@ -274,6 +274,8 @@ APP = {
     "Épinglé": "Pinned",
     "Épingler": "Pin",
     "Désépingler": "Unpin",
+    "Vider": "Clear",
+    "Retirer tous les éléments de l'étagère": "Remove everything from the shelf",
     "AirDrop": "AirDrop",
     "Envoyer l'étagère par AirDrop": "Send the shelf with AirDrop",
     "%@ · +%lld aujourd'hui": "%@ · +%lld today",

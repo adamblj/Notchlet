@@ -34,11 +34,16 @@ public sealed class IslandModel
     // La barre et la pilule sont des capsules ; l'île ouverte, un rectangle très arrondi.
     const double OpenRadius = 34;
 
+    /// Zoom de l'île ouverte : tout grossit ensemble, de 80 % à 150 %.
+    public const double MinOpenScale = 0.8;
+    public const double MaxOpenScale = 1.5;
+
     readonly ActivityQueue queue;
     IslandState state;
     IActivity? background;
     bool showsVolume;
     double contentHeightDelta;
+    double openScale = 1;
 
     public IslandModel(ActivityQueue queue)
     {
@@ -80,6 +85,17 @@ public sealed class IslandModel
         set { if (contentHeightDelta != value) { contentHeightDelta = value; Changed?.Invoke(); } }
     }
 
+    /// Zoom de l'île ouverte ; l'île fermée (trait, pilule) garde sa taille.
+    public double OpenScale
+    {
+        get => openScale;
+        set
+        {
+            value = Math.Clamp(value, MinOpenScale, MaxOpenScale);
+            if (openScale != value) { openScale = value; Changed?.Invoke(); }
+        }
+    }
+
     /// Activité de fond (la musique), affichée quand la file des activités brèves est vide.
     public IActivity? Background
     {
@@ -98,7 +114,8 @@ public sealed class IslandModel
         get
         {
             if (state == IslandState.Open)
-                return new(OpenWidth, OpenHeight + (showsVolume ? VolumeRowHeight : 0) + contentHeightDelta, OpenRadius);
+                return new(OpenWidth * openScale,
+                    (OpenHeight + (showsVolume ? VolumeRowHeight : 0) + contentHeightDelta) * openScale, OpenRadius * openScale);
             if (IsCompact)
                 return new(background is null ? CompactWidth : CompactWidthWithMusic, CompactHeight, CompactHeight / 2);
             var wing = Displayed?.ClosedWing ?? 0;
@@ -118,7 +135,7 @@ public sealed class IslandModel
             // souris vient de cliquer, sinon l'île se fermerait sous elle.
             if (state == IslandState.Open)
                 return new(shape.Width + 2 * OpenHoverMargin,
-                    FloatingGap + shape.Height + Math.Max(0, -contentHeightDelta) + OpenHoverMargin);
+                    FloatingGap + shape.Height + Math.Max(0, -contentHeightDelta) * openScale + OpenHoverMargin);
             if (IsCompact)
                 return new(CompactWidth + 2 * CompactHoverMargin, FloatingGap + CompactHeight);
             return new(shape.Width, FloatingGap + shape.Height);

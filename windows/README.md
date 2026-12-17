@@ -15,6 +15,9 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
 - **Survol** : pousse la souris tout en haut de l'écran, sur la barre ; après un délai réglable
   (0,2 s par défaut), l'île s'ouvre avec une animation « ressort ». Passer sur les onglets juste
   en dessous ne l'ouvre pas. Elle se referme quand la souris s'éloigne.
+- **Taille** : île ouverte, tire un de ses coins du bas pour la grossir ou la rétrécir (de 80 %
+  à 150 %) ; tout le contenu suit et l'île reste centrée. La taille est gardée ; un double-clic
+  sur un coin revient à la taille d'origine. Fermée, l'île ne change pas.
 - **Musique** : toute app qui publie ses médias à Windows (Spotify, Deezer, YouTube dans un
   navigateur, lecteur Windows…). Île ouverte, façon iPhone : pochette, titre, artiste,
   égaliseur qui suit le niveau du son joué par le PC, temps

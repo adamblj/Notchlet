@@ -46,6 +46,7 @@ public partial class App : Application
             settings = s;
             if (island is null) return;
             UpdateBackdrop();
+            model.OpenScale = s.IslandScale;
             // Alerte de batterie faible désactivée pendant que le halo est rouge : il redevient gris tout de suite.
             if (!s.LowBatteryAlertEnabled) island.HaloRest = island.HaloGray;
         };
@@ -54,6 +55,7 @@ public partial class App : Application
 
         queue = new ActivityQueue(new DispatcherScheduler());
         model = new IslandModel(queue);
+        model.OpenScale = settings.IslandScale;
         island = new IslandWindow(model, () => settings);
         island.Show();
 
@@ -80,6 +82,8 @@ public partial class App : Application
         musicView.VolumeToggled += () => model.ShowsVolume = !model.ShowsVolume;
         musicView.ContentHeightChanged += delta => model.ContentHeightDelta = delta;
         // Comme sur iPhone : un clic sur le lecteur ouvre l'app (ou l'onglet) qui joue, et l'île se referme.
+        // Zoom choisi en tirant un coin de l'île ouverte : gardé pour la prochaine fois.
+        island.ScaleChosen += scale => store.Save(settings with { IslandScale = scale });
         island.Clicked += () =>
         {
             if (!ReferenceEquals(island.OpenContent, musicView) || !musicView.IsAboveControls || media.Track is not { } track) return;

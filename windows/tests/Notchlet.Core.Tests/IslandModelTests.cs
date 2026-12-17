@@ -176,4 +176,30 @@ public class IslandModelTests
         model.Background = new TestActivity("music");
         Assert.Equal(3, count);
     }
+
+    [Fact]
+    public void OpenScale_ZoomsTheOpenIsland()
+    {
+        model.OpenScale = 1.5;
+        model.State = IslandState.Open;
+        Assert.Equal(IslandModel.OpenWidth * 1.5, model.Shape.Width);
+        Assert.Equal(IslandModel.OpenHeight * 1.5, model.Shape.Height);
+    }
+
+    [Fact]
+    public void OpenScale_LeavesTheClosedIslandAlone()
+    {
+        var closed = model.Shape;
+        model.OpenScale = 1.5;
+        Assert.Equal(closed, model.Shape);
+    }
+
+    [Fact]
+    public void OpenScale_StaysBetweenEightyAndHundredFiftyPercent()
+    {
+        model.OpenScale = 3;
+        Assert.Equal(IslandModel.MaxOpenScale, model.OpenScale);
+        model.OpenScale = 0.1;
+        Assert.Equal(IslandModel.MinOpenScale, model.OpenScale);
+    }
 }

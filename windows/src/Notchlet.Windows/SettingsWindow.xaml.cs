@@ -38,7 +38,8 @@ public partial class SettingsWindow : Window
         if (isLoading) return;
         RefreshLabels();
 
-        var settings = new AppSettings
+        // Repart des réglages enregistrés : ceux qui ne sont pas dans cette fenêtre (zoom de l'île) restent.
+        var settings = store.Load() with
         {
             HoverDelaySeconds = Math.Round(HoverDelay.Value, 1),
             LaunchAtLogin = LaunchAtLogin.IsChecked == true,

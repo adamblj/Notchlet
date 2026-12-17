@@ -17,6 +17,7 @@ public sealed class AppSettingsTests : IDisposable
     {
         var s = new AppSettings();
         Assert.Equal(0.2, s.HoverDelaySeconds);
+        Assert.Equal(1, s.IslandScale);
         Assert.True(s.QuickPeekEnabled);
         Assert.Equal(2, s.QuickPeekSeconds);
         Assert.True(s.ChargeAlertEnabled);

@@ -8,6 +8,9 @@ public sealed record AppSettings
     /// Temps de survol avant l'ouverture de l'île, en secondes.
     public double HoverDelaySeconds { get; init; } = 0.2;
 
+    /// Zoom de l'île ouverte, choisi en tirant un de ses coins du bas (1 : taille d'origine).
+    public double IslandScale { get; init; } = 1;
+
     /// Ouvre l'île quelques secondes quand le morceau change.
     public MusicColorStyle MusicColorStyle { get; init; } = MusicColorStyle.Gradient;
 

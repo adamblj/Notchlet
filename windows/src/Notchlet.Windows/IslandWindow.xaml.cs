@@ -44,7 +44,8 @@ public partial class IslandWindow : Window
         height.SnapTo(shape.Height);
         radius.SnapTo(shape.Radius);
         IslandPath.Margin = IslandFill.Margin = ContentHost.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
-        BackdropBrush.EndPoint = new Point(0, IslandModel.OpenHeight);
+        OpenLayer.LayoutTransform = openZoom;
+        ApplyOpenScale();
         for (var i = 0; i < BackdropSteps; i++) BackdropBrush.GradientStops.Add(new GradientStop());
         OpenLayer.Effect = openBlur;
         // Contenu de la pilule : absent tant qu'il n'y a pas d'alerte.
@@ -82,7 +83,69 @@ public partial class IslandWindow : Window
         }
     }
 
-    double OpenLayerHeight => model.Shape.Height - 2 * OpenLayer.Margin.Top;
+    // Hauteur du contenu avant zoom : le zoom (LayoutTransform) l'agrandit ensuite avec le reste.
+    double OpenLayerHeight => model.Shape.Height / model.OpenScale - 2 * OpenInset;
+
+    /// Marge du contenu ouvert, en haut comme en bas, avant zoom.
+    const double OpenInset = 12;
+    readonly ScaleTransform openZoom = new();
+
+    /// L'utilisateur a fini de zoomer l'île (en tirant un coin, ou double-clic pour revenir à 1).
+    public event Action<double>? ScaleChosen;
+
+    /// Le contenu ouvert, ses marges et le dégradé du fond suivent le zoom de l'île.
+    void ApplyOpenScale()
+    {
+        var s = model.OpenScale;
+        openZoom.ScaleX = openZoom.ScaleY = s;
+        OpenLayer.Margin = new Thickness(0, OpenInset * s, 0, 0);
+        BackdropBrush.EndPoint = new Point(0, IslandModel.OpenHeight * s);
+    }
+
+    bool resizing;
+    Point dragStart;
+    double dragStartScale;
+    double dragBaseHeight;
+    int dragSide;
+
+    void OnGripDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (e.ClickCount == 2)
+        {
+            model.OpenScale = 1;
+            ScaleChosen?.Invoke(1);
+            return;
+        }
+        resizing = true;
+        dragStart = e.GetPosition(this);
+        dragStartScale = model.OpenScale;
+        dragBaseHeight = model.Shape.Height / model.OpenScale;
+        dragSide = ReferenceEquals(sender, GripLeft) ? -1 : 1;
+        ((UIElement)sender).CaptureMouse();
+    }
+
+    /// L'île est centrée : tirer un coin vers l'extérieur l'élargit des deux côtés, d'où le × 2.
+    /// Largeur et hauteur comptent autant ; le zoom reste le même pour les deux.
+    void OnGripMove(object sender, MouseEventArgs e)
+    {
+        if (!resizing) return;
+        var d = e.GetPosition(this) - dragStart;
+        model.OpenScale = dragStartScale + (2 * dragSide * d.X / IslandModel.OpenWidth + d.Y / dragBaseHeight) / 2;
+    }
+
+    void OnGripUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        ((UIElement)sender).ReleaseMouseCapture();
+    }
+
+    void OnGripReleased(object sender, MouseEventArgs e)
+    {
+        if (!resizing) return;
+        resizing = false;
+        ScaleChosen?.Invoke(model.OpenScale);
+    }
 
     // Gris neutre d'Apple (systemGray) quand il n'y a pas de couleur à montrer.
     static readonly Color NeutralAccent = Color.FromRgb(0x8E, 0x8E, 0x93);
@@ -200,12 +263,20 @@ public partial class IslandWindow : Window
         width.Target = shape.Width;
         height.Target = shape.Height;
         radius.Target = shape.Radius;
+        // Pendant qu'on tire un coin, l'île suit la souris sans ressort.
+        if (resizing) { width.SnapTo(shape.Width); height.SnapTo(shape.Height); radius.SnapTo(shape.Radius); }
+        ApplyOpenScale();
+        Grips.Width = shape.Width;
+        Grips.Height = shape.Height;
+        // Plus l'île est grande, plus ses coins sont arrondis : les poignées rentrent d'autant pour rester dans l'île.
+        GripLeft.Margin = GripRight.Margin = new Thickness(shape.Radius * 0.2);
         var isOpen = model.State == IslandState.Open;
         // Le contenu ouvert suit la hauteur de l'île (ligne de volume dépliée ou non), même marge en bas qu'en haut.
         // Il grandit tout de suite mais ne rapetisse pas : la ligne repliée s'efface pendant que l'île rentre,
         // la découpe à la forme de l'île cache le reste.
         if (isOpen && (!wasOpen || OpenLayerHeight > OpenLayer.Height)) OpenLayer.Height = OpenLayerHeight;
         OpenLayer.IsHitTestVisible = isOpen;
+        Grips.IsHitTestVisible = isOpen;
         SetClickThrough(!isOpen);
         if (isOpen != wasOpen) AnimateOpenContent(isOpen);
         wasOpen = isOpen;
@@ -340,7 +411,7 @@ public partial class IslandWindow : Window
         HaloHost.Clip = halo;
 
         // 0 fermée, 1 ouverte : le contenu fermé s'efface vite, le contenu ouvert apparaît à la fin.
-        var openness = Math.Clamp((h - IslandModel.ClosedHeight) / (IslandModel.OpenHeight - IslandModel.ClosedHeight), 0, 1);
+        var openness = Math.Clamp((h - IslandModel.ClosedHeight) / (IslandModel.OpenHeight * model.OpenScale - IslandModel.ClosedHeight), 0, 1);
         // Le contenu de la pilule n'apparaît que quand le trait a presque pris sa hauteur.
         var pillness = Math.Clamp((h - 2 * IslandModel.CompactHeight) / (IslandModel.ClosedHeight - 2 * IslandModel.CompactHeight), 0, 1);
         ClosedLayer.Opacity = h <= IslandModel.ClosedHeight ? pillness : Math.Clamp(1 - openness * 3, 0, 1);

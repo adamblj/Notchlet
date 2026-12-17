@@ -72,7 +72,7 @@ sealed class BatteryIcon : FrameworkElement
         var h = Height;
         var dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var digits = new FormattedText(level.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight, new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal,
+            FlowDirection.LeftToRight, new Typeface((FontFamily)Application.Current.FindResource("TextFont"), FontStyles.Normal,
                 FontWeights.Bold, FontStretches.Normal), h * 0.74, brush, dip);
         FormattedText? bolt = null;
         if (isCharging)

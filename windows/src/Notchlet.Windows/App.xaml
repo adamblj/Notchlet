@@ -4,7 +4,10 @@
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
-        <FontFamily x:Key="TextFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+        <!-- Inter (licence SIL OFL, voir Fonts/Inter-LICENSE.txt) : proche de la police d'Apple, qu'on ne peut pas
+             embarquer hors des appareils Apple. Intégrée à l'app ; la version Display sert aux grands textes. -->
+        <FontFamily x:Key="TextFont">/Fonts/#Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
+        <FontFamily x:Key="DisplayFont">/Fonts/#Inter Display, Segoe UI Variable Display, Segoe UI</FontFamily>
 
         <!-- Bouton sans cadre : une icône qui pâlit au survol et se réduit à l'appui. -->
         <Style x:Key="IconButton" TargetType="Button">

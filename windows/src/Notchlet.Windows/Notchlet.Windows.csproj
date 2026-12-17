@@ -21,6 +21,7 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\Notchlet.ico" />
+    <Resource Include="Fonts\*.ttf" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Notchlet.Core\Notchlet.Core.csproj" />

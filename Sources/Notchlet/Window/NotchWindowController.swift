@@ -462,9 +462,11 @@ final class NotchWindowController: NSObject {
         let detected = swipe?.update(fingerX: event.scrollingDeltaX * sign,
                                      fingerY: event.scrollingDeltaY * sign)
         let canToggle = defaults.bool(forKey: SettingsKey.swipeToOpen)
-        // Sur la règle du minuteur, un glissement horizontal choisit la durée, pas le morceau.
-        let onTimerRuler = viewModel.state == .open && viewModel.showsTimer && !viewModel.timer.isActive
-        let canSkip = defaults.bool(forKey: SettingsKey.swipeToSkip) && !onTimerRuler
+        // Hors de la page musique (étagère, règle du minuteur…), un glissement horizontal fait
+        // défiler la page : il ne doit pas changer de morceau en même temps.
+        let onOtherPage = viewModel.state == .open && (viewModel.showsShelf || viewModel.showsTimer
+            || viewModel.showsClipboard || viewModel.showsCalendar)
+        let canSkip = defaults.bool(forKey: SettingsKey.swipeToSkip) && !onOtherPage
         switch detected {
         case .down where canToggle:
             setState(.open)

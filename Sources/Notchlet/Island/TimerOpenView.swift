@@ -107,15 +107,16 @@ struct TimerOpenView: View {
 @available(macOS 14, *)
 private struct TimerRulerPicker: View {
     @ObservedObject var timer: TimerManager
-    /// Minute sous le repère. `nil` pendant un instant au début du défilement.
-    @State private var selection: Int? = 15
+    /// Minute sous le repère. `nil` pendant un instant au début du défilement. On part de 0,
+    /// le début de la règle : c'est là que le défilement se trouve à l'ouverture.
+    @State private var selection: Int? = 0
     @AppStorage(SettingsKey.hapticFeedback) private var haptics = true
 
     var body: some View {
-        let minutes = selection ?? 15
+        let minutes = selection ?? 0
         VStack(spacing: 6) {
             MinuteRuler(selection: $selection)
-                .frame(height: 58)
+                .frame(height: 62)
             HStack(alignment: .center) {
                 Button { timer.start(TimeInterval(minutes * 60)) } label: {
                     Text("Lancer le minuteur")
@@ -127,6 +128,9 @@ private struct TimerRulerPicker: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                // À 0, rien à lancer : le bouton s'éteint, comme sur l'iPhone.
+                .disabled(minutes == 0)
+                .opacity(minutes == 0 ? 0.4 : 1)
                 Spacer(minLength: 8)
                 Text(TimerManager.format(TimeInterval(minutes * 60)))
                     .font(.system(size: 40, weight: .light))
@@ -149,7 +153,7 @@ private struct TimerRulerPicker: View {
 @available(macOS 14, *)
 private struct MinuteRuler: View {
     @Binding var selection: Int?
-    private static let range = 1...180
+    private static let range = 0...180
     private static let step: CGFloat = 11
 
     var body: some View {
@@ -172,17 +176,11 @@ private struct MinuteRuler: View {
                                    .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
                            startPoint: .leading, endPoint: .trailing)
         }
-        .overlay(alignment: .bottom) {
-            Image(systemName: "triangle.fill")
-                .font(.system(size: 9))
-                .foregroundStyle(NotchletStyle.accent)
-                .offset(y: 6)
-        }
         .accessibilityElement()
         .accessibilityLabel("Durée du minuteur")
-        .accessibilityValue("\(selection ?? 15) minutes")
+        .accessibilityValue("\(selection ?? 0) minutes")
         .accessibilityAdjustableAction { direction in
-            let current = selection ?? 15
+            let current = selection ?? 0
             selection = direction == .increment ? min(current + 1, Self.range.upperBound)
                                                  : max(current - 1, Self.range.lowerBound)
         }
@@ -190,17 +188,27 @@ private struct MinuteRuler: View {
 
     private func tick(_ minute: Int) -> some View {
         let isSelected = minute == selection
-        return VStack(spacing: 4) {
+        return VStack(spacing: 3) {
             // Les nombres débordent du trait sans élargir la règle.
             Text(minute % 5 == 0 ? "\(minute)" : " ")
                 .font(.system(size: 13, weight: .semibold))
                 .monospacedDigit()
                 .fixedSize()
                 .frame(width: Self.step)
-                .foregroundStyle(NotchletStyle.accent.opacity(isSelected ? 1 : 0.85))
+                .foregroundStyle(isSelected ? Color.white : NotchletStyle.accent.opacity(0.85))
+            // Le trait choisi grandit et s'illumine en blanc, avec un petit rebond.
             Capsule()
                 .fill(isSelected ? Color.white : NotchletStyle.accent.opacity(minute % 5 == 0 ? 1 : 0.6))
-                .frame(width: 2.5, height: 30)
+                .frame(width: isSelected ? 3.5 : 2.5, height: 30)
+                .scaleEffect(y: isSelected ? 1.2 : 1)
+                .shadow(color: .white.opacity(isSelected ? 0.9 : 0), radius: 5)
+                .shadow(color: .white.opacity(isSelected ? 0.5 : 0), radius: 10)
+            // Le repère fait partie du trait choisi : il ne peut pas tomber à côté.
+            Image(systemName: "triangle.fill")
+                .font(.system(size: 8))
+                .foregroundStyle(NotchletStyle.accent)
+                .opacity(isSelected ? 1 : 0)
         }
+        .animation(.spring(response: 0.25, dampingFraction: 0.55), value: isSelected)
     }
 }

@@ -189,6 +189,7 @@ struct NotchView: View {
                     // Colonne laissée libre à droite pour les boutons des autres pages.
                     trailingInset: extraPageButtons.isEmpty ? 0 : 70,
                     topPadding: vm.geometry.notchSize.height + 4,
+                    eventsOn: { calendar.events(on: $0) },
                     onJoin: { calendar.join($0) },
                     onOpen: { calendar.openCalendarApp() }
                 )

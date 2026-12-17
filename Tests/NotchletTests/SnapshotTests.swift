@@ -142,6 +142,8 @@ final class SnapshotTests: XCTestCase {
         UserDefaults.standard.set(true, forKey: SettingsKey.clipboardEnabled)
         let vm = makeViewModel()
         vm.calendar.events = try Self.events()
+        CalendarOpenView.fixedToday = vm.calendar.events.first?.start
+        defer { CalendarOpenView.fixedToday = nil }
         vm.state = .open
         vm.showsCalendar = true
         try assertSnapshot(vm, named: "open-calendar")

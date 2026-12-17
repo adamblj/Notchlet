@@ -181,7 +181,7 @@ final class CalendarManager: NSObject, ObservableObject {
         let hidden = hiddenCalendarIDs
         let shown = available.filter { !hidden.contains($0.calendarIdentifier) }
         let now = Date()
-        let fetched = fetchEvents(from: now, calendars: shown)
+        let fetched = fetchEvents(from: now, to: now.addingTimeInterval(48 * 3600), calendars: shown)
         if fetched != events { events = fetched }
 
         let defaults = UserDefaults.standard
@@ -204,12 +204,23 @@ final class CalendarManager: NSObject, ObservableObject {
         wakeTimer = timer
     }
 
-    private func fetchEvents(from now: Date, calendars: [EKCalendar]) -> [CalendarEvent] {
+    /// Événements du jour choisi dans l'île, des calendriers affichés. Aujourd'hui : ceux qui ne
+    /// sont pas encore finis ; un jour passé ou à venir : toute la journée. Une requête EventKit
+    /// sur un seul jour reste rapide.
+    func events(on day: Date, now: Date = Date()) -> [CalendarEvent] {
+        guard isAuthorized, UserDefaults.standard.bool(forKey: SettingsKey.calendarEnabled) else { return [] }
+        let start = Calendar.current.startOfDay(for: day)
+        guard let end = Calendar.current.date(byAdding: .day, value: 1, to: start) else { return [] }
+        let hidden = hiddenCalendarIDs
+        let shown = store.calendars(for: .event).filter { !hidden.contains($0.calendarIdentifier) }
+        let from = start < now && now < end ? now : start
+        return fetchEvents(from: from, to: end, calendars: shown)
+    }
+
+    private func fetchEvents(from now: Date, to end: Date, calendars: [EKCalendar]) -> [CalendarEvent] {
         // Une liste vide voudrait dire « tous les calendriers » pour EventKit.
-        guard !calendars.isEmpty else { return [] }
-        let predicate = store.predicateForEvents(
-            withStart: now, end: now.addingTimeInterval(48 * 3600), calendars: calendars
-        )
+        guard !calendars.isEmpty, end > now else { return [] }
+        let predicate = store.predicateForEvents(withStart: now, end: end, calendars: calendars)
         return store.events(matching: predicate)
             .filter { $0.endDate > now }
             .sorted { $0.compareStartDate(with: $1) == .orderedAscending }

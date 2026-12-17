@@ -164,6 +164,22 @@
         }
       }
     },
+    "+%lld dans Calendrier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld in Calendar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld dans Calendrier"
+          }
+        }
+      }
+    },
     "+1 min" : {
       "localizations" : {
         "en" : {
@@ -867,6 +883,25 @@
           }
         }
       }
+    },
+    "Aucun événement ce jour-là" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No events that day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun événement ce jour-là"
+          }
+        }
+      }
+    },
+    "Aujourd'hui" : {
+
     },
     "Automatique" : {
       "localizations" : {
@@ -2484,6 +2519,38 @@
         }
       }
     },
+    "Jour précédent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jour précédent"
+          }
+        }
+      }
+    },
+    "Jour suivant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next day"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jour suivant"
+          }
+        }
+      }
+    },
     "L'île s'allume quand une app allume ou éteint la caméra. Notchlet demande seulement à macOS si une caméra tourne : il ne voit jamais l'image." : {
       "localizations" : {
         "en" : {
@@ -4068,6 +4135,22 @@
         }
       }
     },
+    "Retirer tous les éléments de l'étagère" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove everything from the shelf"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer tous les éléments de l'étagère"
+          }
+        }
+      }
+    },
     "Retour haptique" : {
       "localizations" : {
         "en" : {
@@ -4080,6 +4163,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retour haptique"
+          }
+        }
+      }
+    },
+    "Revenir à aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à aujourd'hui"
           }
         }
       }
@@ -4720,6 +4819,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéos du navigateur"
+          }
+        }
+      }
+    },
+    "Vider" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vider"
           }
         }
       }

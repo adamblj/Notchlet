@@ -13,8 +13,11 @@ struct ShelfOpenView: View {
             shelfArea
             // AirDrop n'a rien à envoyer tant que l'étagère est vide : le bouton n'apparaît qu'ensuite.
             if !shelf.files.isEmpty {
-                AirDropTile(shelf: shelf)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                VStack(spacing: 6) {
+                    AirDropTile(shelf: shelf)
+                    ClearShelfButton(shelf: shelf)
+                }
+                .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: shelf.files.isEmpty)
@@ -183,5 +186,36 @@ private struct ShelfItem: View {
             Button("Retirer de l'étagère") { shelf.remove(url) }
         }
         .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+    }
+}
+
+/// « Vider » sous AirDrop. Au survol, il passe au rouge et grossit un peu : c'est une action
+/// qui retire tout, on la signale.
+private struct ClearShelfButton: View {
+    @ObservedObject var shelf: ShelfManager
+    @State private var isHovering = false
+
+    var body: some View {
+        Button { shelf.removeAll() } label: {
+            Label("Vider", systemImage: isHovering ? "trash.fill" : "trash")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(isHovering ? Color.white : .white.opacity(0.75))
+                .frame(width: 64, height: 24)
+                .background(RoundedRectangle(cornerRadius: 8).fill(isHovering ? Color.red : .white.opacity(0.1)))
+                .scaleEffect(isHovering ? 1.06 : 1)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            let wasHovering = isHovering
+            isHovering = hovering
+            // Comme AirDrop : l'île n'est jamais fenêtre active, on change le curseur nous-mêmes.
+            if isHovering && !wasHovering { NSCursor.pointingHand.push() }
+            if !isHovering && wasHovering { NSCursor.pop() }
+        }
+        // Le bouton disparaît avec le dernier élément : on rend la flèche.
+        .onDisappear { if isHovering { NSCursor.pop() } }
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isHovering)
+        .help("Retirer tous les éléments de l'étagère")
     }
 }

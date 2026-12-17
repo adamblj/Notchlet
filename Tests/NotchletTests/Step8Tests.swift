@@ -12,6 +12,14 @@ final class Step8Tests: XCTestCase {
         XCTAssertEqual(report, WeatherReport(temperature: 17.6, code: 61))
         XCTAssertEqual(report?.temperatureText, "18°")
         XCTAssertEqual(report?.label, "Pluie")
+        XCTAssertNil(report?.rangeText, "sans prévisions du jour, pas de minimum ni de maximum")
+    }
+
+    func testParsesTodayForecast() {
+        let json = #"{"current":{"temperature_2m":10.2,"weather_code":3},"daily":{"temperature_2m_min":[3.6],"temperature_2m_max":[12.4],"precipitation_probability_max":[70]}}"#
+        let report = WeatherReport.parse(Data(json.utf8))
+        XCTAssertEqual(report?.rangeText, "4° / 12°")
+        XCTAssertEqual(report?.rainChance, 70)
     }
 
     func testRejectsInvalidResponses() {

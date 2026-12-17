@@ -23,8 +23,11 @@ final class FocusManager: NSObject, ObservableObject {
     }
 
     func openPermissionSettings() {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
-        else { return }
+        // macOS 27.3 ne gère plus le lien direct vers l'Accès complet au disque : on ouvre la page
+        // Confidentialité et sécurité, et le message du réglage indique où aller ensuite.
+        var link = "x-apple.systempreferences:com.apple.preference.security"
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 { link += "?Privacy_AllFiles" }
+        guard let url = URL(string: link) else { return }
         NSWorkspace.shared.open(url)
     }
 

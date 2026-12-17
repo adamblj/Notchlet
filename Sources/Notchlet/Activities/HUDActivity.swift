@@ -7,9 +7,9 @@ enum HUDBarStyle: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .white: return "Blanc"
-        case .accent: return "Couleur d'accent"
-        case .glow: return "Lumineux"
+        case .white: return String(localized: "Blanc")
+        case .accent: return String(localized: "Couleur d'accent")
+        case .glow: return String(localized: "Lumineux")
         }
     }
 }
@@ -21,9 +21,9 @@ enum HUDAnimationSpeed: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .instant: return "Instantanée"
-        case .fast: return "Rapide"
-        case .smooth: return "Douce"
+        case .instant: return String(localized: "Instantanée")
+        case .fast: return String(localized: "Rapide")
+        case .smooth: return String(localized: "Douce")
         }
     }
 
@@ -89,9 +89,7 @@ struct HUDActivity: Activity {
         deviceName.map { name in
             AnyView(
                 Text(name)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .lineLimit(1)
+                    .islandFooterStyle()
                     .padding(.horizontal, 16)
             )
         }

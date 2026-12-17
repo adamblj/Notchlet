@@ -27,10 +27,8 @@ struct FocusActivity: Activity {
 
     var closedFooter: AnyView? {
         AnyView(
-            Text(mode?.name ?? "Concentration désactivée")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
-                .lineLimit(1)
+            (mode.map { Text(verbatim: $0.name) } ?? Text("Concentration désactivée"))
+                .islandFooterStyle()
                 .padding(.horizontal, 16)
         )
     }

@@ -4,12 +4,24 @@ import SwiftUI
 struct CalendarOpenView: View {
     let events: [CalendarEvent]
     let horizontalPadding: CGFloat
+    var trailingInset: CGFloat = 0
     let topPadding: CGFloat
     let onJoin: (CalendarEvent) -> Void
     let onOpen: () -> Void
 
     var body: some View {
         VStack(spacing: 6) {
+            if events.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "calendar")
+                        .font(.system(size: 26))
+                    Text("Aucun événement à venir")
+                        .font(.system(size: 13, weight: .medium))
+                }
+                .foregroundStyle(.white.opacity(0.5))
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+            }
             ForEach(events.prefix(3)) { event in
                 HStack(spacing: 9) {
                     // Toute la ligne ouvre Calendrier, sauf le bouton « Rejoindre », qui garde son rôle.
@@ -48,6 +60,7 @@ struct CalendarOpenView: View {
             }
         }
         .padding(.horizontal, horizontalPadding)
+        .padding(.trailing, trailingInset)
         .padding(.top, topPadding)
     }
 
@@ -57,12 +70,12 @@ struct CalendarOpenView: View {
         if calendar.isDateInToday(event.start) || event.start <= now {
             day = ""
         } else if calendar.isDateInTomorrow(event.start) {
-            day = "Demain"
+            day = String(localized: "Demain")
         } else {
             day = event.start.formatted(.dateTime.weekday(.wide))
         }
         if event.isAllDay {
-            return day.isEmpty ? "Toute la journée" : "\(day), toute la journée"
+            return day.isEmpty ? String(localized: "Toute la journée") : String(localized: "\(day), toute la journée")
         }
         let time = event.start.formatted(date: .omitted, time: .shortened)
         return day.isEmpty ? time : "\(day), \(time)"

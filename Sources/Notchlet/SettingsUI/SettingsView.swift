@@ -2,24 +2,26 @@ import SwiftUI
 
 /// Une rubrique de la barre latérale. Une rubrique s'ajoute avec la fonctionnalité qu'elle règle.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, battery, devices, calls, focus, brightness, volume, nowPlaying, calendar, weather, shelf, about
+    case general, battery, devices, calls, focus, brightness, volume, nowPlaying, calendar, weather, timer, shelf, widgets, about
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .general: return "Général"
-        case .battery: return "Batterie"
-        case .devices: return "Appareils"
-        case .brightness: return "Luminosité"
-        case .volume: return "Volume"
-        case .nowPlaying: return "Lecture en cours"
-        case .calendar: return "Calendrier"
-        case .weather: return "Météo"
-        case .shelf: return "Étagère"
-        case .calls: return "Appels"
-        case .focus: return "Concentration"
-        case .about: return "À propos"
+        case .general: return String(localized: "Général")
+        case .battery: return String(localized: "Batterie")
+        case .devices: return String(localized: "Appareils")
+        case .brightness: return String(localized: "Luminosité")
+        case .volume: return String(localized: "Volume")
+        case .nowPlaying: return String(localized: "Lecture en cours")
+        case .calendar: return String(localized: "Calendrier")
+        case .weather: return String(localized: "Météo")
+        case .shelf: return String(localized: "Étagère")
+        case .timer: return String(localized: "Minuteur")
+        case .widgets: return String(localized: "Widgets")
+        case .calls: return String(localized: "Appels")
+        case .focus: return String(localized: "Concentration")
+        case .about: return String(localized: "À propos")
         }
     }
 
@@ -34,6 +36,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .calendar: return "calendar"
         case .weather: return "cloud.sun.fill"
         case .shelf: return "tray.full.fill"
+        case .timer: return "timer"
+        case .widgets: return "square.grid.2x2.fill"
         case .calls: return "phone.fill"
         case .focus: return "moon.fill"
         case .about: return "info"
@@ -52,6 +56,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .weather: return [Color(red: 0.45, green: 0.75, blue: 1.00), Color(red: 0.22, green: 0.52, blue: 0.92)]
         case .shelf: return [Color(red: 0.86, green: 0.66, blue: 0.42), Color(red: 0.68, green: 0.46, blue: 0.24)]
         case .calls: return [Color(red: 0.40, green: 0.85, blue: 0.50), Color(red: 0.16, green: 0.62, blue: 0.30)]
+        case .timer: return [Color(red: 1.00, green: 0.62, blue: 0.30), Color(red: 0.92, green: 0.40, blue: 0.16)]
+        case .widgets: return [Color(red: 0.36, green: 0.56, blue: 0.98), Color(red: 0.20, green: 0.34, blue: 0.86)]
         case .focus: return [Color(red: 0.48, green: 0.45, blue: 0.95), Color(red: 0.30, green: 0.26, blue: 0.78)]
         case .about: return [Color(white: 0.55), Color(white: 0.38)]
         }
@@ -60,8 +66,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     /// Groupes de la barre latérale, avec leur titre éventuel.
     static let groups: [(title: String?, pages: [SettingsPage])] = [
         (nil, [.general]),
-        ("Notifications", [.battery, .devices, .calls, .focus, .brightness, .volume]),
-        ("Activités", [.nowPlaying, .calendar, .weather, .shelf]),
+        (String(localized: "Notifications"), [.battery, .devices, .calls, .focus, .brightness, .volume]),
+        (String(localized: "Activités"), [.nowPlaying, .calendar, .weather, .timer, .shelf, .widgets]),
         ("Notchlet", [.about]),
     ]
 }
@@ -72,6 +78,7 @@ struct SettingsView: View {
     let calendar: CalendarManager
     let weather: WeatherManager
     let focus: FocusManager
+    let updates: UpdateManager
     @State var page: SettingsPage = .general
 
     var body: some View {
@@ -88,6 +95,8 @@ struct SettingsView: View {
         .ignoresSafeArea()
     }
 
+    // Toutes les rubriques doivent tenir dans les 580 points de la fenêtre : si la colonne
+    // déborde, SwiftUI la centre et la première rubrique remonte sous les boutons de fenêtre.
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(SettingsPage.groups, id: \.pages) { group in
@@ -96,7 +105,7 @@ struct SettingsView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.45))
                         .padding(.leading, 10)
-                        .padding(.top, 16)
+                        .padding(.top, 12)
                         .padding(.bottom, 4)
                 }
                 ForEach(group.pages) { item in
@@ -109,7 +118,7 @@ struct SettingsView: View {
                             Spacer()
                         }
                         .padding(.horizontal, 8)
-                        .frame(height: 34)
+                        .frame(height: 30)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
                                 .fill(Color.white.opacity(page == item ? 0.1 : 0))
@@ -151,7 +160,9 @@ struct SettingsView: View {
                     case .shelf: ShelfPage()
                     case .calls: CallsPage(hud: hud)
                     case .focus: FocusPage(focus: focus)
-                    case .about: AboutPage()
+                    case .timer: TimerPage()
+                    case .widgets: WidgetsPage()
+                    case .about: AboutPage(updates: updates)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -169,16 +180,31 @@ private func seconds(_ value: Double) -> String { String(format: "%.1f s", value
 private struct GeneralPage: View {
     @AppStorage(SettingsKey.idleActivity) private var idleActivity = IdleActivity.music
     @AppStorage(SettingsKey.transparentWhenClosed) private var transparentWhenClosed = false
+    @AppStorage(SettingsKey.duoEnabled) private var duoEnabled = true
+    @AppStorage(SettingsKey.islandStyle) private var islandStyle = IslandStyle.black
+    @AppStorage(SettingsKey.glassShade) private var glassShade = 0.25
+    @AppStorage(SettingsKey.islandColor) private var islandColorHex = IslandColor.defaultHex
+    @AppStorage(SettingsKey.islandColorFollowsArtwork) private var colorFollowsArtwork = false
+    @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
     @AppStorage(SettingsKey.expandOnHover) private var expandOnHover = true
     @AppStorage(SettingsKey.hoverDelay) private var hoverDelay = 0.2
+    @AppStorage(SettingsKey.islandShortcut) private var islandShortcut = IslandShortcut.none.rawValue
+    @AppStorage(SettingsKey.pageShortcutsEnabled) private var pageShortcutsEnabled = false
     @AppStorage(SettingsKey.hapticFeedback) private var hapticFeedback = true
     @AppStorage(SettingsKey.naturalMovement) private var naturalMovement = false
     @AppStorage(SettingsKey.swipeToOpen) private var swipeToOpen = true
     @AppStorage(SettingsKey.swipeToSkip) private var swipeToSkip = true
     @AppStorage(SettingsKey.notchWidthOffset) private var notchWidth = 0.0
     @AppStorage(SettingsKey.notchHeightOffset) private var notchHeight = 0.0
+    @AppStorage(SettingsKey.activeWidthOffset) private var activeWidth = 0.0
+    @AppStorage(SettingsKey.activeHeightOffset) private var activeHeight = 0.0
+    @AppStorage(SettingsKey.openWidthOffset) private var openWidth = 0.0
+    @AppStorage(SettingsKey.openHeightOffset) private var openHeight = 0.0
     @AppStorage(SettingsKey.displayID) private var displayID = 0
     @AppStorage(SettingsKey.hideInFullscreen) private var hideInFullscreen = true
+    @AppStorage(SettingsKey.showInDock) private var showInDock = true
+    @AppStorage(SettingsKey.menuBarSymbol) private var menuBarSymbol = MenuBarSymbol.capsule
+    @AppStorage(SettingsKey.menuBarText) private var menuBarText = ""
     @StateObject private var launchAtLogin = LaunchAtLoginManager()
 
     var body: some View {
@@ -188,6 +214,8 @@ private struct GeneralPage: View {
                 get: { launchAtLogin.isEnabled },
                 set: { launchAtLogin.setEnabled($0) }
             ))
+            SettingsDivider()
+            SettingsToggleRow(title: "Afficher dans le Dock", isOn: $showInDock)
             if launchAtLogin.needsApproval {
                 SettingsDivider()
                 HStack {
@@ -203,6 +231,36 @@ private struct GeneralPage: View {
             }
         }
 
+        Text("Sans l'icône du Dock, Notchlet reste joignable par son icône dans la barre des menus.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Icône de la barre des menus")
+        SettingsCard {
+            SettingsTilePicker(options: MenuBarSymbol.allCases, selection: $menuBarSymbol, label: \.label) { option in
+                Image(systemName: option.rawValue).font(.system(size: 18, weight: .semibold))
+            }
+            .opacity(menuBarText.isEmpty ? 1 : 0.4)
+            SettingsDivider()
+            HStack {
+                Text("Texte ou emoji")
+                Spacer()
+                TextField("Aucun", text: $menuBarText)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 140)
+                    .onChange(of: menuBarText) { text in
+                        if text.count > 12 { menuBarText = String(text.prefix(12)) }
+                    }
+            }
+            .padding(14)
+        }
+        Text("Un texte ou un emoji remplace le symbole. Laisse le champ vide pour revenir au symbole.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
         SettingsSectionTitle(title: "Au repos")
         SettingsCard {
             SettingsTilePicker(options: IdleActivity.allCases, selection: $idleActivity, label: \.label) { option in
@@ -210,8 +268,70 @@ private struct GeneralPage: View {
             }
             SettingsDivider()
             SettingsToggleRow(title: "Fond transparent au repos", isOn: $transparentWhenClosed)
+            SettingsDivider()
+            SettingsToggleRow(title: "Mode Duo", isOn: $duoEnabled)
         }
-        Text("Sans le curseur dessus, seuls la pochette, l'égaliseur ou le HUD restent visibles autour de l'encoche. Le fond noir revient dès que l'île s'ouvre.")
+        Text("Fond transparent : sans le curseur dessus, seuls la pochette, l'égaliseur ou le HUD restent visibles autour de l'encoche. Mode Duo : quand deux activités tournent en même temps (musique, minuteur, appel), elles se partagent l'île fermée, une de chaque côté de l'encoche.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Apparence de l'île ouverte")
+        SettingsCard {
+            SettingsTilePicker(options: IslandStyle.allCases, selection: $islandStyle, label: \.label) { option in
+                IslandStylePreview(style: option, color: IslandColor.color(hex: islandColorHex))
+            }
+            if islandStyle.usesColor {
+                SettingsDivider()
+                HStack {
+                    Text("Couleur")
+                    Spacer()
+                    ColorPicker("Couleur", selection: Binding(
+                        get: { IslandColor.color(hex: islandColorHex) },
+                        set: { islandColorHex = IslandColor.hex($0) }
+                    ), supportsOpacity: false)
+                    .labelsHidden()
+                    .disabled(colorFollowsArtwork)
+                }
+                .padding(14)
+                SettingsDivider()
+                SettingsToggleRow(title: "Prendre la couleur de la pochette", isOn: $colorFollowsArtwork)
+            }
+            if islandStyle == .glass {
+                SettingsDivider()
+                SettingsSliderRow(title: "Opacité du verre", value: $glassShade, range: 0...0.8, step: 0.05,
+                                  format: { String(format: "%.0f %%", $0 * 100) })
+            }
+        }
+        Text("Le haut de l'île reste noir autour de l'encoche. « Verre » laisse deviner ce qu'il y a derrière l'île : sous macOS 26 et plus, le fond et les boutons passent en Liquid Glass, et l'opacité règle le voile sombre qui garde le texte lisible ; « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si « Réduire les animations » est activé dans Réglages Système > Accessibilité.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Couleur d'accent")
+        SettingsCard {
+            SettingsTilePicker(options: AccentPreset.allCases, selection: Binding(
+                get: { AccentPreset.matching(accentHex) },
+                // « Autre » garde la couleur actuelle : on la choisit avec le nuancier en dessous.
+                set: { if $0 != .custom { accentHex = $0.rawValue } }
+            ), label: \.label) { option in
+                Circle()
+                    .fill(IslandColor.color(hex: option == .custom ? accentHex : option.rawValue))
+                    .frame(width: 18, height: 18)
+            }
+            SettingsDivider()
+            HStack {
+                Text("Couleur personnalisée")
+                Spacer()
+                ColorPicker("Couleur personnalisée", selection: Binding(
+                    get: { IslandColor.color(hex: accentHex) },
+                    set: { accentHex = IslandColor.hex($0) }
+                ), supportsOpacity: false)
+                .labelsHidden()
+            }
+            .padding(14)
+        }
+        Text("Boutons de l'île ouverte, curseurs, interrupteurs et contours prennent cette couleur.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -225,6 +345,20 @@ private struct GeneralPage: View {
                 SettingsDivider()
                 SettingsSliderRow(title: "Délai de survol", value: $hoverDelay, range: 0...1, step: 0.1, format: seconds)
             }
+            SettingsDivider()
+            HStack {
+                Text("Raccourci clavier")
+                Spacer()
+                Picker("Raccourci clavier", selection: $islandShortcut) {
+                    ForEach(IslandShortcut.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            SettingsDivider()
+            SettingsToggleRow(title: "Raccourcis des pages", isOn: $pageShortcutsEnabled)
             SettingsDivider()
             SettingsToggleRow(title: "Retour haptique", isOn: $hapticFeedback)
             SettingsDivider()
@@ -248,6 +382,13 @@ private struct GeneralPage: View {
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
         }
+        Text("Raccourcis des pages : ⌃⌥E ouvre l'étagère, ⌃⌥V le presse-papiers (s'il fait partie des boutons de l'île) et ⌃⌥T le minuteur. Le même raccourci referme l'île. Aucune permission n'est demandée.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Boutons de l'île ouverte")
+        PageButtonsCard()
 
         SettingsSectionTitle(title: "Gestes au trackpad")
         SettingsCard {
@@ -259,12 +400,23 @@ private struct GeneralPage: View {
             SettingsToggleRow(title: "Balayer pour changer de morceau", isOn: $swipeToSkip)
         }
 
-        SettingsSectionTitle(title: "Ajustement de l'encoche")
-        SettingsCard {
-            SettingsSliderRow(title: "Largeur", value: $notchWidth, range: -30...30, step: 1) { String(format: "%.0f pt", $0) }
-            SettingsDivider()
-            SettingsSliderRow(title: "Hauteur", value: $notchHeight, range: -10...10, step: 1) { String(format: "%.0f pt", $0) }
-        }
+        // Les curseurs règlent un écart à la taille par défaut, mais affichent la taille réelle.
+        let notch = NotchGeometry.detected(on: NotchGeometry.targetScreen()).notchSize
+        let idle = CGSize(width: notch.width + notchWidth, height: notch.height + notchHeight)
+        SettingsSectionTitle(title: "Taille de l'encoche au repos")
+        sizeCard(.idle, base: notch, width: $notchWidth, height: $notchHeight)
+
+        SettingsSectionTitle(title: "Taille avec la musique")
+        // La musique ajoute une aile de 34 points de chaque côté de l'encoche.
+        sizeCard(.active, base: CGSize(width: idle.width + 68, height: idle.height),
+                 width: $activeWidth, height: $activeHeight)
+
+        SettingsSectionTitle(title: "Taille de l'île ouverte")
+        sizeCard(.open, base: CGSize(width: 345, height: 174), width: $openWidth, height: $openHeight)
+        Text("Au milieu du curseur, l'île garde sa taille par défaut. Le réglage avec la musique s'applique aussi au HUD et aux alertes, qui ont chacun leur propre largeur. Tu peux aussi régler à la souris : maintiens ⌥ (Option) et fais glisser un bord de l'île, sur les côtés pour la largeur, vers le bas ou le haut pour la hauteur. Le réglage modifié dépend de l'état de l'île à ce moment-là.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -334,8 +486,15 @@ private struct DevicesPage: View {
 }
 
 private struct PermissionRow: View {
-    let message: String
+    let message: LocalizedStringKey
     let action: () -> Void
+
+    /// macOS 27 a renommé la page Accessibilité.
+    static var accessibilityMessage: LocalizedStringKey {
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+            ? "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Ignorer les protections du système et des apps, avec « Ignorer les protections système »."
+            : "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Accessibilité."
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -387,7 +546,7 @@ private struct BrightnessPage: View {
             if isEnabled && !hud.isTrusted {
                 SettingsDivider()
                 PermissionRow(
-                    message: "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Accessibilité.",
+                    message: PermissionRow.accessibilityMessage,
                     action: hud.openPermissionSettings
                 )
             }
@@ -419,7 +578,7 @@ private struct VolumePage: View {
             if isEnabled && !hud.isTrusted {
                 SettingsDivider()
                 PermissionRow(
-                    message: "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Accessibilité.",
+                    message: PermissionRow.accessibilityMessage,
                     action: hud.openPermissionSettings
                 )
             }
@@ -441,8 +600,35 @@ private struct NowPlayingPage: View {
     @AppStorage(SettingsKey.quickPeekEnabled) private var quickPeek = true
     @AppStorage(SettingsKey.quickPeekDuration) private var peekDuration = 2.0
     @AppStorage(SettingsKey.liveWaveformEnabled) private var liveWaveform = false
+    @AppStorage(SettingsKey.browserVideoEnabled) private var browserVideo = false
+    @AppStorage(SettingsKey.lyricsEnabled) private var lyrics = false
+    @AppStorage(SettingsKey.lyricsOffset) private var lyricsOffset = 0.0
+    @AppStorage(SettingsKey.musicAnimatedBackground) private var animatedBackground = true
 
     var body: some View {
+        SettingsSectionTitle(title: "Paroles")
+        SettingsCard {
+            SettingsToggleRow(title: "Afficher les paroles synchronisées", isOn: $lyrics)
+            if lyrics {
+                SettingsDivider()
+                SettingsSliderRow(title: "Avance des paroles", value: $lyricsOffset, range: -2...2, step: 0.1,
+                                  format: { String(format: "%+.1f s", $0) })
+            }
+        }
+        Text("La ligne chantée remplace l'artiste, île ouverte. Les paroles viennent de LRCLIB (lrclib.net), une base libre : Notchlet lui envoie le titre et l'artiste de chaque morceau, rien d'autre. Aucune permission. Certains morceaux n'ont pas de paroles synchronisées. Si elles arrivent après le chant, augmente l'avance ; si elles arrivent trop tôt, diminue-la.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Vidéos du navigateur")
+        SettingsCard {
+            SettingsToggleRow(title: "Afficher les vidéos YouTube, Twitch…", isOn: $browserVideo)
+        }
+        Text("Chrome, Brave, Edge, Vivaldi et Safari. macOS demande d'autoriser Notchlet à contrôler le navigateur. Il faut aussi, une fois, autoriser le JavaScript : dans Chrome, menu Présentation > Développeur > Autoriser JavaScript à partir des événements Apple ; dans Safari, Réglages > Avancées > Afficher les fonctionnalités pour les développeurs, puis menu Développement > Autoriser JavaScript à partir des événements Apple. Les boutons ⏪ et ⏩ reculent ou avancent de 10 secondes.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
         SettingsSectionTitle(title: "Onde sonore")
         SettingsCard {
             SettingsToggleRow(title: "Suivre le son réel du Mac", isOn: $liveWaveform)
@@ -468,6 +654,10 @@ private struct NowPlayingPage: View {
                 case .monochrome: BarPreview(colors: [Color(white: 0.7), Color(white: 0.7)])
                 }
             }
+            if style == .artwork {
+                SettingsDivider()
+                SettingsToggleRow(title: "Animer le fond pendant la lecture", isOn: $animatedBackground)
+            }
         }
 
         SettingsSectionTitle(title: "Bouton à gauche des commandes")
@@ -491,6 +681,134 @@ private struct NowPlayingPage: View {
                 SettingsSliderRow(title: "Durée de l'aperçu", value: $peekDuration, range: 1...5, step: 0.5, format: seconds)
             }
         }
+    }
+}
+
+/// Petite île dessinée dans chaque tuile du choix de style.
+private struct IslandStylePreview: View {
+    let style: IslandStyle
+    let color: Color
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        ZStack {
+            switch style {
+            case .black, .neon, .rainbow: shape.fill(Color.black)
+            case .solid: shape.fill(LinearGradient(colors: [.black, color], startPoint: .top, endPoint: .bottom))
+            case .glass: shape.fill(Color.white.opacity(0.18))
+            }
+            if style == .neon {
+                shape.stroke(color, lineWidth: 1.5).shadow(color: color, radius: 3)
+            } else if style == .rainbow {
+                shape.stroke(AngularGradient(colors: IslandStyle.rainbowColors, center: .center), lineWidth: 1.5)
+            }
+        }
+        .frame(width: 48, height: 26)
+    }
+}
+
+/// Choix des deux boutons de page : un troisième ne tiendrait pas à côté de l'encoche.
+private struct PageButtonsCard: View {
+    @AppStorage(SettingsKey.pageButtons) private var value = PageButtonKind.defaultValue
+
+    var body: some View {
+        let chosen = PageButtonKind.chosen(in: value)
+        SettingsCard {
+            ForEach(PageButtonKind.allCases) { kind in
+                if kind != PageButtonKind.allCases.first { SettingsDivider() }
+                SettingsToggleRow(title: title(kind), isOn: Binding(
+                    get: { chosen.contains(kind) },
+                    set: { isOn in
+                        value = PageButtonKind.value(for: isOn ? chosen + [kind] : chosen.filter { $0 != kind })
+                    }
+                ))
+                .disabled(!chosen.contains(kind) && chosen.count >= PageButtonKind.limit)
+            }
+        }
+        Text("Deux boutons au plus : à côté de l'encoche, la place manque pour un troisième. Dans le calendrier, les autres pages s'affichent en dessous. Le bouton du calendrier n'apparaît que pendant la musique, quand un événement approche ; celui du presse-papiers, une fois activé dans la rubrique Étagère.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func title(_ kind: PageButtonKind) -> LocalizedStringKey {
+        switch kind {
+        case .calendar: return "Calendrier"
+        case .timer: return "Minuteur"
+        case .shelf: return "Étagère"
+        case .clipboard: return "Presse-papiers"
+        }
+    }
+}
+
+/// `base` : taille par défaut, en points visibles. Le réglage enregistré reste un écart à cette taille.
+@MainActor
+private func sizeCard(_ mode: NotchResize.Mode, base: CGSize,
+                      width: Binding<Double>, height: Binding<Double>) -> some View {
+    SettingsCard {
+        SettingsSliderRow(title: "Largeur", value: width, range: mode.widthRange, step: 1) {
+            String(format: "%.0f pt", base.width + $0)
+        }
+        SettingsDivider()
+        SettingsSliderRow(title: "Hauteur", value: height, range: mode.heightRange, step: 1) {
+            String(format: "%.0f pt", base.height + $0)
+        }
+        if width.wrappedValue != 0 || height.wrappedValue != 0 {
+            SettingsDivider()
+            HStack {
+                Text(String(format: String(localized: "Par défaut : %.0f × %.0f pt"), base.width, base.height))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Rétablir") {
+                    width.wrappedValue = 0
+                    height.wrappedValue = 0
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+        }
+    }
+}
+
+// MARK: - Widgets
+
+private struct WidgetsPage: View {
+    @AppStorage(SettingsKey.widgetArtworkBackground) private var artworkBackground = true
+    @AppStorage(SettingsKey.widgetLyrics) private var widgetLyrics = true
+    @AppStorage(SettingsKey.lyricsEnabled) private var lyricsEnabled = false
+
+    var body: some View {
+        SettingsSectionTitle(title: "Lecture en cours")
+        SettingsCard {
+            SettingsToggleRow(title: "Pochette floutée en fond", isOn: $artworkBackground)
+            SettingsDivider()
+            SettingsToggleRow(title: "Afficher les paroles", isOn: $widgetLyrics)
+                .disabled(!lyricsEnabled)
+        }
+        Text("Les paroles demandent aussi le réglage « Afficher les paroles synchronisées » de la rubrique Lecture en cours, et suivent son avance.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        Text("Les widgets « Lecture en cours », « Minuteur » et « Étagère » prennent la couleur d'accent de Notchlet (rubrique Général). Pour en ajouter un : clic droit sur le bureau, « Modifier les widgets », puis cherche Notchlet. macOS 14 ou plus récent.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Minuteur
+
+private struct TimerPage: View {
+    @AppStorage(SettingsKey.timerSoundEnabled) private var sound = true
+
+    var body: some View {
+        SettingsCard {
+            SettingsToggleRow(title: "Son à la fin", isOn: $sound)
+        }
+        Text("Le bouton ⏲ de l'île ouverte affiche des durées toutes prêtes et une durée au choix. Pendant le décompte, le temps restant s'affiche dans l'île fermée, à côté de la musique en mode Duo. Pour afficher ce bouton, choisis-le dans Général > Boutons de l'île ouverte.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -547,7 +865,7 @@ private struct CalendarPage: View {
                     if index > 0 { SettingsDivider() }
                     HStack(spacing: 10) {
                         Circle().fill(Color(cgColor: item.color)).frame(width: 10, height: 10)
-                        SettingsToggleRow(title: item.title, isOn: Binding(
+                        SettingsToggleRow(verbatim: item.title, isOn: Binding(
                             get: { calendar.isVisible(item) },
                             set: { calendar.setVisible($0, calendar: item) }
                         ))
@@ -609,6 +927,7 @@ private struct CallsPage: View {
     @ObservedObject var hud: HUDManager
     @AppStorage(SettingsKey.callIndicatorEnabled) private var indicator = true
     @AppStorage(SettingsKey.incomingCallsEnabled) private var incoming = false
+    @AppStorage(SettingsKey.cameraAlertsEnabled) private var camera = true
 
     var body: some View {
         SettingsCard {
@@ -620,12 +939,20 @@ private struct CallsPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
         SettingsCard {
+            SettingsToggleRow(title: "Signaler la caméra", isOn: $camera)
+        }
+        Text("L'île s'allume quand une app allume ou éteint la caméra. Notchlet demande seulement à macOS si une caméra tourne : il ne voit jamais l'image.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsCard {
             SettingsToggleRow(title: "Afficher les appels entrants",
                               isOn: .requiringAccess($incoming, granted: hud.isTrusted, request: hud.requestPermission))
             if incoming && !hud.isTrusted {
                 SettingsDivider()
                 PermissionRow(
-                    message: "Autorise Notchlet dans Réglages Système > Confidentialité et sécurité > Accessibilité.",
+                    message: PermissionRow.accessibilityMessage,
                     action: hud.openPermissionSettings
                 )
             }
@@ -677,12 +1004,40 @@ private struct FocusPage: View {
 
 private struct ShelfPage: View {
     @AppStorage(SettingsKey.shelfEnabled) private var isEnabled = true
+    @AppStorage(SettingsKey.shelfScreenshots) private var screenshots = false
+    @AppStorage(SettingsKey.downloadsEnabled) private var downloads = true
+    @AppStorage(SettingsKey.clipboardEnabled) private var clipboard = false
 
     var body: some View {
         SettingsCard {
             SettingsToggleRow(title: "Activer l'étagère de fichiers", isOn: $isEnabled)
+            SettingsDivider()
+            SettingsToggleRow(title: "Ajouter les captures d'écran", isOn: $screenshots)
+                .disabled(!isEnabled)
         }
-        Text("Glisse un fichier vers l'encoche pour le déposer. Double-clique dessus pour l'ouvrir, ou fais-le glisser ailleurs. L'étagère garde de simples raccourcis jusqu'à la fermeture de l'app : tes fichiers ne sont ni copiés, ni déplacés, ni supprimés.")
+        Text("Glisse un fichier vers l'encoche pour le déposer. Double-clique dessus pour l'ouvrir, ou fais-le glisser ailleurs. Clic droit : ouvrir, afficher dans le Finder, partager (AirDrop, Messages, Mail…) ou retirer. L'étagère garde de simples raccourcis jusqu'à la fermeture de l'app : tes fichiers ne sont ni copiés, ni déplacés, ni supprimés.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        Text("Captures d'écran : chaque nouvelle capture arrive sur l'étagère. macOS te demandera l'accès au dossier des captures (le Bureau par défaut).")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Presse-papiers")
+        SettingsCard {
+            SettingsToggleRow(title: "Garder les derniers textes copiés", isOn: $clipboard)
+        }
+        Text("Les cinq derniers textes copiés s'affichent dans la page Presse-papiers de l'île ; un clic en recopie un. Notchlet ignore ce qu'un gestionnaire de mots de passe marque comme secret et oublie la liste à la fermeture. Clic droit pour épingler un texte (trois au plus) : les textes épinglés sont gardés en clair dans les réglages de Notchlet, d'un lancement à l'autre.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsSectionTitle(title: "Téléchargements")
+        SettingsCard {
+            SettingsToggleRow(title: "Afficher les téléchargements en cours", isOn: $downloads)
+        }
+        Text("La progression des fichiers téléchargés par Safari ou Chrome dans le dossier Téléchargements s'affiche dans l'île fermée, puis le nom du fichier à la fin. Notchlet lit seulement la progression annoncée par le navigateur, pas le contenu des fichiers.")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -692,6 +1047,8 @@ private struct ShelfPage: View {
 // MARK: - À propos
 
 private struct AboutPage: View {
+    @ObservedObject var updates: UpdateManager
+    @AppStorage(SettingsKey.updateCheckEnabled) private var checkAtLaunch = true
     private static let repository = "https://github.com/sami-krm/Notchlet"
     private static let website = "https://skrim.dev"
 
@@ -712,6 +1069,37 @@ private struct AboutPage: View {
             .frame(minHeight: 44)
             SettingsDivider()
             AboutLink(title: "Voir les versions publiées", address: Self.repository + "/releases")
+        }
+
+        SettingsSectionTitle(title: "Mises à jour")
+        SettingsCard {
+            HStack(spacing: 10) {
+                updateStatus
+                Spacer()
+                if case .available(_, let page) = updates.status {
+                    if updates.canInstall {
+                        Button("Installer et relancer") { updates.install() }
+                    } else {
+                        Link("Télécharger", destination: page)
+                    }
+                } else if updates.status == .installing {
+                    EmptyView()
+                } else {
+                    Button("Rechercher") { updates.check() }
+                        .disabled(updates.status == .checking)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            SettingsDivider()
+            SettingsToggleRow(title: "Rechercher au lancement", isOn: $checkAtLaunch)
+        }
+        Text("Notchlet consulte la liste publique des versions sur GitHub, sans rien envoyer d'autre. « Installer et relancer » télécharge le zip de la version, vérifie son empreinte et sa signature, remplace l'app puis la relance. macOS peut ensuite redemander les permissions déjà accordées, comme l'Accessibilité. Si l'app ne peut pas se remplacer elle-même (dossier protégé, copie lancée depuis le zip), « Télécharger » ouvre la page de la version.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+        SettingsCard {
             SettingsDivider()
             AboutLink(title: "Signaler un problème ou proposer une idée", address: Self.repository + "/issues")
             SettingsDivider()
@@ -722,8 +1110,39 @@ private struct AboutPage: View {
     }
 }
 
+extension AboutPage {
+    @ViewBuilder fileprivate var updateStatus: some View {
+        switch updates.status {
+        case .idle:
+            Text("Pas encore vérifié").foregroundStyle(.secondary)
+        case .checking:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Recherche…").foregroundStyle(.secondary)
+            }
+        case .upToDate:
+            Label("Notchlet est à jour", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .available(let version, _):
+            Label("Version \(version) disponible", systemImage: "arrow.down.circle.fill")
+                .foregroundStyle(NotchletStyle.accent)
+        case .installing:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Installation…").foregroundStyle(.secondary)
+            }
+        case .installFailed:
+            Label("Installation impossible, rien n'a été modifié", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+        case .failed:
+            Label("Impossible de joindre GitHub", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+        }
+    }
+}
+
 private struct AboutLink: View {
-    let title: String
+    let title: LocalizedStringKey
     let address: String
 
     var body: some View {

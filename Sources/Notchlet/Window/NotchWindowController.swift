@@ -16,6 +16,8 @@ final class NotchWindowController: NSObject {
     private let viewModel: NotchViewModel
     private var screen: NSScreen
     private var mouseTimer: Timer?
+    private var mouseMonitors: [Any] = []
+    private var lastMouseCheck = Date.distantPast
     private var hoverTimer = HoverTimer()
     /// Balayage en cours, s'il a commencé sur l'île.
     private var swipe: SwipeDetector?
@@ -25,8 +27,15 @@ final class NotchWindowController: NSObject {
     private var scrollMonitors: [Any] = []
     /// Jusqu'à cette date, l'île reste ouverte même sans la souris (aperçu rapide).
     private var peekEnd = Date.distantPast
+    private let hotKey = HotKeyManager()
+    /// Ouverte au clavier : l'île attend que la souris passe dessus, ou le raccourci, pour se fermer.
+    private var openedByShortcut = false
     /// Dernier état connu du presse-papiers de glissement, pour repérer un nouveau glissement.
     private var lastDragChange = 0
+    /// Redimensionnement à la souris en cours (⌥ + glisser).
+    private var resize: NotchResize?
+    /// Un menu est ouvert : l'île reste ouverte même si la souris en sort.
+    private var isMenuOpen = false
 
     override init() {
         screen = NotchGeometry.targetScreen()
@@ -58,7 +67,9 @@ final class NotchWindowController: NSObject {
             calendar: viewModel.calendar,
             weather: viewModel.weather,
             shelf: viewModel.shelf,
-            calls: viewModel.calls
+            calls: viewModel.calls,
+            timer: viewModel.timer,
+            downloads: viewModel.downloads
         ))
         host.sizingOptions = []
         panel.contentView = host
@@ -77,12 +88,29 @@ final class NotchWindowController: NSObject {
         panel.orderFrontRegardless()
         startMouseTracking()
         startSwipeTracking()
+        startResizeTracking()
         viewModel.startBatteryAlerts()
         viewModel.startHUD()
         viewModel.startBluetooth()
         viewModel.startCalendar()
         viewModel.startWeatherAndAudio()
         viewModel.startFocus()
+        viewModel.startCamera()
+        viewModel.startTimer()
+        viewModel.onWhatsNew = { [weak self] in
+            guard let self, self.viewModel.state == .closed else { return }
+            self.peekEnd = Date().addingTimeInterval(10)
+            self.setState(.open)
+            self.viewModel.showsWhatsNew = true
+        }
+        viewModel.startUpdates()
+        viewModel.startFiles()
+        viewModel.clipboard.start()
+        // Un menu ouvert depuis l'île (Partager…) sort de sa zone : l'île l'attend avant de se fermer.
+        NotificationCenter.default.addObserver(self, selector: #selector(menuBegan),
+                                               name: NSMenu.didBeginTrackingNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(menuEnded),
+                                               name: NSMenu.didEndTrackingNotification, object: nil)
         viewModel.calls.start()
         // L'île reste ouverte tant que l'appel sonne : les boutons doivent rester accessibles.
         viewModel.calls.onIncoming = { [weak self] in
@@ -90,6 +118,54 @@ final class NotchWindowController: NSObject {
             self?.setState(.open)
         }
         viewModel.media.onTrackChanged = { [weak self] in self?.showQuickPeek() }
+        hotKey.onPress = { [weak self] in self?.handleShortcut($0) }
+    }
+
+    /// Le raccourci de l'île l'ouvre ou la ferme. Celui d'une page l'ouvre directement sur
+    /// cette page, ou referme l'île si elle l'affiche déjà.
+    private func handleShortcut(_ target: ShortcutTarget) {
+        guard panel.isOnActiveSpace else { return }
+        let showsTarget: Bool
+        switch target {
+        case .island: showsTarget = true
+        case .shelf: showsTarget = viewModel.showsShelf
+        case .clipboard: showsTarget = viewModel.showsClipboard
+        case .timer: showsTarget = viewModel.showsTimer
+        }
+        if viewModel.state == .open && showsTarget {
+            openedByShortcut = false
+            peekEnd = .distantPast
+            setState(.closed)
+            return
+        }
+        if viewModel.state == .closed {
+            openedByShortcut = true
+            peekEnd = .distantFuture
+            setState(.open)
+        }
+        guard target != .island else { return }
+        viewModel.closePages()
+        switch target {
+        case .island: break
+        case .shelf: viewModel.showsShelf = true
+        case .clipboard: viewModel.showsClipboard = true
+        case .timer: viewModel.showsTimer = true
+        }
+    }
+
+    /// Raccourcis à enregistrer d'après les réglages : une page absente de l'île n'en a pas.
+    private var hotKeys: [HotKey] {
+        let defaults = UserDefaults.standard
+        var keys: [HotKey] = []
+        let shortcut = IslandShortcut(rawValue: defaults.string(forKey: SettingsKey.islandShortcut) ?? "") ?? .none
+        if let (code, modifiers) = HotKeyManager.keys(for: shortcut) {
+            keys.append(HotKey(target: .island, keyCode: code, modifiers: modifiers))
+        }
+        guard defaults.bool(forKey: SettingsKey.pageShortcutsEnabled) else { return keys }
+        if defaults.bool(forKey: SettingsKey.shelfEnabled) { keys += [HotKeyManager.pageKey(for: .shelf)].compactMap { $0 } }
+        if defaults.bool(forKey: SettingsKey.clipboardEnabled) { keys += [HotKeyManager.pageKey(for: .clipboard)].compactMap { $0 } }
+        keys += [HotKeyManager.pageKey(for: .timer)].compactMap { $0 }
+        return keys
     }
 
     var hud: HUDManager { viewModel.hud }
@@ -97,6 +173,7 @@ final class NotchWindowController: NSObject {
     var calendar: CalendarManager { viewModel.calendar }
     var weather: WeatherManager { viewModel.weather }
     var focus: FocusManager { viewModel.focus }
+    var updates: UpdateManager { viewModel.updates }
 
     @objc private func applySettings() {
         // Sans `.fullScreenAuxiliary`, macOS n'affiche pas la fenêtre dans les espaces plein écran.
@@ -105,6 +182,7 @@ final class NotchWindowController: NSObject {
             behavior.insert(.fullScreenAuxiliary)
         }
         panel.collectionBehavior = behavior
+        hotKey.apply(hotKeys)
         reposition()
     }
 
@@ -125,20 +203,66 @@ final class NotchWindowController: NSObject {
 
     // MARK: - Survol de la souris
 
-    /// On interroge la position de la souris 10 fois/s : simple, sans permission
-    /// d'accessibilité, et quasi gratuit en CPU.
+    /// Économie d'énergie : la position de la souris n'est lue 10 fois/s que lorsqu'elle est
+    /// près de l'île ou que l'île est ouverte. Le reste du temps, Notchlet attend un mouvement
+    /// de la souris (moniteur global, sans permission) au lieu de se réveiller en boucle.
     private func startMouseTracking() {
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        let global = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
+            self?.mouseMoved()
+        }
+        let local = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+            self?.mouseMoved()
+            return event
+        }
+        mouseMonitors = [global, local].compactMap { $0 }
+        wakeMouseTracking()
+    }
+
+    /// Un mouvement de souris pendant le repos : on reprend le suivi s'il approche de l'île.
+    private func mouseMoved() {
+        guard mouseTimer == nil else { return }
+        let now = Date()
+        // Au plus 10 vérifications par seconde, même si la souris envoie 120 événements.
+        guard now.timeIntervalSince(lastMouseCheck) >= 0.1 else { return }
+        lastMouseCheck = now
+        if viewModel.state == .open || activeZone.insetBy(dx: -30, dy: -30).contains(NSEvent.mouseLocation) {
+            wakeMouseTracking()
+        }
+    }
+
+    private func wakeMouseTracking() {
+        guard mouseTimer == nil else { return }
         let timer = Timer(timeInterval: 0.1, target: self,
                           selector: #selector(pollMouse), userInfo: nil, repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         mouseTimer = timer
+        pollMouse()
+    }
+
+    private func sleepMouseTracking() {
+        mouseTimer?.invalidate()
+        mouseTimer = nil
+        setResizeHint(false)
+    }
+
+    /// N'écrit que si la valeur change : sinon SwiftUI redessinerait l'île 10 fois par seconde.
+    private func setResizeHint(_ isVisible: Bool) {
+        if viewModel.showsResizeHint != isVisible { viewModel.showsResizeHint = isVisible }
     }
 
     @objc private func pollMouse() {
         // Île masquée (plein écran) : le survol ne doit rien déclencher.
-        guard panel.isOnActiveSpace else { return }
+        // Pendant un redimensionnement, l'île garde son état même si la souris sort de la zone.
+        guard panel.isOnActiveSpace, resize == nil else {
+            // Pendant un redimensionnement, le suivi continue : l'île devra se refermer après.
+            if resize == nil { sleepMouseTracking() }
+            return
+        }
         let isInZone = activeZone.contains(NSEvent.mouseLocation)
         detectFileDrag(isInZone: isInZone)
+        // Lire les touches enfoncées ne demande aucune permission, contrairement à les surveiller.
+        setResizeHint(NSEvent.modifierFlags.contains(.option) && islandFrame.contains(NSEvent.mouseLocation))
 
         let defaults = UserDefaults.standard
 
@@ -153,12 +277,37 @@ final class NotchWindowController: NSObject {
             }
 
         case .open:
-            if !isInZone && Date() >= peekEnd { setState(.closed) }
+            // Ouverte au clavier puis survolée : elle se referme ensuite comme au survol.
+            if openedByShortcut && isInZone {
+                openedByShortcut = false
+                peekEnd = .distantPast
+            }
+            if !isInZone && Date() >= peekEnd && !isMenuOpen { setState(.closed) }
+        }
+        // Fermée et souris loin : plus rien à suivre avant le prochain mouvement.
+        if viewModel.state == .closed && !isInZone { sleepMouseTracking() }
+    }
+
+    /// Pipette : `NSColorSampler` affiche la loupe de macOS, sans permission (pas besoin
+    /// d'enregistrer l'écran). Le code de la couleur est copié, et l'île le montre.
+    func pickColor() {
+        NSColorSampler().show { [weak self] color in
+            guard let color else { return } // Échap : rien n'a été choisi.
+            Task { @MainActor in
+                let activity = ColorPickedActivity(color: color)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(activity.hex, forType: .string)
+                self?.viewModel.enqueue(activity)
+            }
         }
     }
 
+    @objc private func menuBegan() { isMenuOpen = true }
+    @objc private func menuEnded() { isMenuOpen = false }
+
     /// Fermée, l'île ignore la souris et ne recevrait pas un fichier glissé : on repère le
-    /// glissement ici, puis on l'ouvre sur l'étagère. On lit seulement le type du contenu.
+    /// glissement ici, puis on l'ouvre sur l'étagère. On lit seulement le type du contenu :
+    /// fichier, lien ou texte.
     private func detectFileDrag(isInZone: Bool) {
         let board = NSPasteboard(name: .drag)
         guard NSEvent.pressedMouseButtons != 0 else {
@@ -167,10 +316,11 @@ final class NotchWindowController: NSObject {
         }
         guard isInZone, board.changeCount != lastDragChange,
               UserDefaults.standard.bool(forKey: SettingsKey.shelfEnabled),
-              board.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+              board.canReadObject(forClasses: [NSURL.self, NSString.self], options: nil)
         else { return }
         lastDragChange = board.changeCount
         setState(.open)
+        viewModel.closePages()
         viewModel.showsShelf = true
     }
 
@@ -211,18 +361,74 @@ final class NotchWindowController: NSObject {
 
     private func setState(_ newState: NotchViewModel.State) {
         guard viewModel.state != newState else { return }
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) {
+        // L'île sort de l'encoche avec un ressort un peu élastique, puis y rentre plus vite et
+        // sans rebond : on regarde ce qui apparaît plus longtemps que ce qui part.
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.2)
+            : newState == .open ? .spring(response: 0.45, dampingFraction: 0.7)
+            : .spring(response: 0.32, dampingFraction: 0.9)
+        withAnimation(animation) {
             viewModel.state = newState
         }
         panel.ignoresMouseEvents = (newState == .closed)
         if newState == .open {
+            // Ouverte autrement qu'au survol (appel, aperçu, balayage) : il faut suivre la
+            // souris pour savoir quand la refermer.
+            wakeMouseTracking()
             viewModel.media.refreshProgress()
             viewModel.media.refreshPlaybackModes()
         } else {
             viewModel.showsVolumeControl = false
-            viewModel.showsCalendar = false
-            viewModel.showsShelf = false
+            viewModel.closePages()
+            openedByShortcut = false
         }
+    }
+
+    // MARK: - Redimensionnement à la souris
+
+    /// Comme pour le défilement : moniteur global quand l'île fermée laisse passer les clics,
+    /// local quand elle est ouverte. Suivre les clics ne demande pas de permission.
+    private func startResizeTracking() {
+        let mask: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
+        let global = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
+            self?.handleResize(event)
+        }
+        // Le clic qui redimensionne ne doit pas aussi appuyer sur un bouton de l'île.
+        let local = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+            self?.handleResize(event) == true ? nil : event
+        }
+        scrollMonitors += [global, local].compactMap { $0 }
+    }
+
+    /// Renvoie `true` si l'événement sert au redimensionnement.
+    @discardableResult
+    private func handleResize(_ event: NSEvent) -> Bool {
+        let point = NSEvent.mouseLocation
+        switch event.type {
+        case .leftMouseDown:
+            guard panel.isOnActiveSpace, event.modifierFlags.contains(.option), islandFrame.contains(point) else { return false }
+            let mode: NotchResize.Mode = viewModel.state == .open ? .open : viewModel.displayed == nil ? .idle : .active
+            resize = NotchResize(mode: mode, start: point, centerX: screen.frame.midX, defaults: .standard)
+            return true
+        case .leftMouseDragged:
+            guard let resize else { return false }
+            resize.apply(at: point, to: .standard)
+            return true
+        case .leftMouseUp:
+            guard resize != nil else { return false }
+            resize = nil
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// L'île telle qu'elle est dessinée, sans la marge de survol.
+    private var islandFrame: NSRect {
+        let size = viewModel.currentSize
+        let frame = screen.frame
+        return NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height,
+                      width: size.width, height: size.height)
     }
 
     // MARK: - Gestes au trackpad
@@ -256,7 +462,9 @@ final class NotchWindowController: NSObject {
         let detected = swipe?.update(fingerX: event.scrollingDeltaX * sign,
                                      fingerY: event.scrollingDeltaY * sign)
         let canToggle = defaults.bool(forKey: SettingsKey.swipeToOpen)
-        let canSkip = defaults.bool(forKey: SettingsKey.swipeToSkip)
+        // Sur la règle du minuteur, un glissement horizontal choisit la durée, pas le morceau.
+        let onTimerRuler = viewModel.state == .open && viewModel.showsTimer && !viewModel.timer.isActive
+        let canSkip = defaults.bool(forKey: SettingsKey.swipeToSkip) && !onTimerRuler
         switch detected {
         case .down where canToggle:
             setState(.open)

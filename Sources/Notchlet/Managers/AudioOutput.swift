@@ -60,13 +60,82 @@ enum AudioOutput {
         AudioObjectSetPropertyData(device, &property, 0, nil, UInt32(MemoryLayout<UInt32>.size), &value)
     }
 
-    static var deviceName: String? {
-        guard let device else { return nil }
+    static var deviceName: String? { device.flatMap(name(of:)) }
+
+    struct Device: Identifiable, Equatable {
+        let id: AudioObjectID
+        let name: String
+    }
+
+    /// Sorties audio proposées, comme dans le menu Son de macOS (les appareils cachés sont exclus).
+    static var outputDevices: [Device] {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var property = address(kAudioHardwarePropertyDevices, scope: kAudioObjectPropertyScopeGlobal)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &property, 0, nil, &size) == noErr else { return [] }
+        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &property, 0, nil, &size, &ids) == noErr else { return [] }
+        return ids.compactMap { id in
+            // Un appareil de sortie a au moins un flux dans la portée « sortie ».
+            var streams = address(kAudioDevicePropertyStreams)
+            var streamsSize: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &streamsSize) == noErr, streamsSize > 0
+            else { return nil }
+            var hidden: UInt32 = 0
+            var hiddenSize = UInt32(MemoryLayout<UInt32>.size)
+            var hiddenProperty = address(kAudioDevicePropertyIsHidden, scope: kAudioObjectPropertyScopeGlobal)
+            if AudioObjectGetPropertyData(id, &hiddenProperty, 0, nil, &hiddenSize, &hidden) == noErr, hidden != 0 {
+                return nil
+            }
+            return name(of: id).map { Device(id: id, name: $0) }
+        }
+    }
+
+    static var currentDeviceID: AudioObjectID? { device }
+
+    /// Change la sortie par défaut, comme le menu Son de macOS. Sans permission.
+    static func setOutputDevice(_ id: AudioObjectID) {
+        var value = id
+        var property = address(kAudioHardwarePropertyDefaultOutputDevice, scope: kAudioObjectPropertyScopeGlobal)
+        AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &property, 0, nil,
+                                   UInt32(MemoryLayout<AudioObjectID>.size), &value)
+    }
+
+    private static func name(of id: AudioObjectID) -> String? {
         var name: Unmanaged<CFString>?
         var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         var property = address(kAudioObjectPropertyName, scope: kAudioObjectPropertyScopeGlobal)
-        guard AudioObjectGetPropertyData(device, &property, 0, nil, &size, &name) == noErr else { return nil }
+        guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &name) == noErr else { return nil }
         return name?.takeRetainedValue() as String?
+    }
+
+    /// Identifiants des apps qui envoient du son en ce moment (macOS 14.2 ou plus récent, sans
+    /// permission). `nil` sur un macOS plus ancien, qui ne donne pas cette information.
+    static var bundleIDsPlayingSound: Set<String>? {
+        guard #available(macOS 14.2, *) else { return nil }
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var property = address(kAudioHardwarePropertyProcessObjectList, scope: kAudioObjectPropertyScopeGlobal)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &property, 0, nil, &size) == noErr else { return nil }
+        var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &property, 0, nil, &size, &processes) == noErr else { return nil }
+
+        var playing: Set<String> = []
+        for process in processes {
+            var running: UInt32 = 0
+            var runningSize = UInt32(MemoryLayout<UInt32>.size)
+            var runningProperty = address(kAudioProcessPropertyIsRunningOutput, scope: kAudioObjectPropertyScopeGlobal)
+            guard AudioObjectGetPropertyData(process, &runningProperty, 0, nil, &runningSize, &running) == noErr,
+                  running != 0 else { continue }
+            var bundleID: Unmanaged<CFString>?
+            var bundleSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            var bundleProperty = address(kAudioProcessPropertyBundleID, scope: kAudioObjectPropertyScopeGlobal)
+            if AudioObjectGetPropertyData(process, &bundleProperty, 0, nil, &bundleSize, &bundleID) == noErr,
+               let id = bundleID?.takeRetainedValue() as String? {
+                playing.insert(id)
+            }
+        }
+        return playing
     }
 
     /// Identifiant stable de la sortie, nécessaire pour capturer le son du système.

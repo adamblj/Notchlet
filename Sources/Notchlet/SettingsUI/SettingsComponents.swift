@@ -1,8 +1,37 @@
 import SwiftUI
 
-/// Couleur d'accent de l'app, propre à Notchlet.
+/// Couleur d'accent de l'app, ambre par défaut, au choix dans Réglages > Général.
 enum NotchletStyle {
-    static let accent = Color(red: 0.98, green: 0.65, blue: 0.20)
+    static let defaultAccentHex = AccentPreset.amber.rawValue
+
+    /// Lue à chaque affichage : une vue créée après un changement prend la nouvelle couleur.
+    /// Une vue déjà à l'écran ne se redessine que si elle observe `SettingsKey.accentColor`.
+    static var accent: Color {
+        IslandColor.color(hex: UserDefaults.standard.string(forKey: SettingsKey.accentColor) ?? defaultAccentHex)
+    }
+}
+
+/// Couleurs d'accent proposées en tuiles ; `custom` désigne une couleur prise au nuancier.
+enum AccentPreset: String, CaseIterable, Identifiable {
+    case amber = "#FAA633", blue = "#0A84FF", green = "#30D158", pink = "#FF375F", purple = "#BF5AF2", custom = ""
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .amber: return String(localized: "Ambre")
+        case .blue: return String(localized: "Bleu")
+        case .green: return String(localized: "Vert")
+        case .pink: return String(localized: "Rose")
+        case .purple: return String(localized: "Violet")
+        case .custom: return String(localized: "Autre")
+        }
+    }
+
+    /// Le préréglage d'une couleur enregistrée, ou `custom` si elle n'en est pas un.
+    static func matching(_ hex: String) -> AccentPreset {
+        allCases.first { $0 != .custom && $0.rawValue == hex } ?? .custom
+    }
 }
 
 /// Icône colorée d'une rubrique : un symbole blanc sur un carré arrondi.
@@ -34,8 +63,9 @@ struct SettingsCard<Content: View>: View {
     }
 }
 
+// `LocalizedStringKey` : un texte écrit tel quel à l'appel est traduit selon la langue du Mac.
 struct SettingsSectionTitle: View {
-    let title: String
+    let title: LocalizedStringKey
 
     var body: some View {
         Text(title)
@@ -58,27 +88,40 @@ extension Binding where Value == Bool {
     /// l'accès est accordé, et l'activer lance la demande. Sinon, un choix gardé d'une ancienne
     /// installation afficherait « activé » alors que rien ne marche.
     static func requiringAccess(_ enabled: Binding<Bool>, granted: Bool,
-                                request: @escaping () -> Void = {}) -> Binding<Bool> {
+                                request: @escaping @MainActor () -> Void = {}) -> Binding<Bool> {
         Binding(get: { enabled.wrappedValue && granted },
                 set: { isOn in
                     enabled.wrappedValue = isOn
-                    if isOn && !granted { request() }
+                    // SwiftUI modifie un interrupteur depuis le thread principal.
+                    if isOn && !granted { MainActor.assumeIsolated { request() } }
                 })
     }
 }
 
 struct SettingsToggleRow: View {
-    let title: String
+    let title: Text
     @Binding var isOn: Bool
+    @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
+
+    init(title: LocalizedStringKey, isOn: Binding<Bool>) {
+        self.title = Text(title)
+        _isOn = isOn
+    }
+
+    /// Texte affiché tel quel, sans traduction (le nom d'un calendrier, par exemple).
+    init(verbatim: String, isOn: Binding<Bool>) {
+        self.title = Text(verbatim: verbatim)
+        _isOn = isOn
+    }
 
     var body: some View {
         HStack {
-            Text(title)
+            title
             Spacer()
-            Toggle(title, isOn: $isOn)
+            Toggle(isOn: $isOn) { title }
                 .labelsHidden()
                 .toggleStyle(.switch)
-                .tint(NotchletStyle.accent)
+                .tint(IslandColor.color(hex: accentHex))
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 44)
@@ -87,11 +130,12 @@ struct SettingsToggleRow: View {
 
 /// Curseur avec sa valeur affichée dans une pastille.
 struct SettingsSliderRow: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var value: Double
     let range: ClosedRange<Double>
     let step: Double
     let format: (Double) -> String
+    @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
 
     var body: some View {
         VStack(spacing: 8) {
@@ -104,12 +148,24 @@ struct SettingsSliderRow: View {
                     .padding(.vertical, 3)
                     .background(Capsule().fill(Color.white.opacity(0.08)))
             }
-            Slider(value: $value, in: range, step: step)
-                .tint(NotchletStyle.accent)
+            slider
+                .tint(IslandColor.color(hex: accentHex))
                 .labelsHidden()
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+
+    /// Avec un pas, macOS dessine une graduation par valeur : au-delà de 20 valeurs, elles
+    /// deviennent illisibles. Le curseur glisse alors librement, et la valeur est arrondie au pas.
+    @ViewBuilder private var slider: some View {
+        if (range.upperBound - range.lowerBound) / step > 20 {
+            Slider(value: Binding(get: { value },
+                                  set: { value = ($0 / step).rounded() * step }),
+                   in: range)
+        } else {
+            Slider(value: $value, in: range, step: step)
+        }
     }
 }
 
@@ -119,6 +175,7 @@ struct SettingsTilePicker<Option: Identifiable & Hashable, Preview: View>: View 
     @Binding var selection: Option
     let label: (Option) -> String
     @ViewBuilder let preview: (Option) -> Preview
+    @AppStorage(SettingsKey.accentColor) private var accentHex = NotchletStyle.defaultAccentHex
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -134,7 +191,7 @@ struct SettingsTilePicker<Option: Identifiable & Hashable, Preview: View>: View 
                             .background(RoundedRectangle(cornerRadius: 9).fill(Color.black.opacity(0.55)))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 9)
-                                    .stroke(isSelected ? NotchletStyle.accent : Color.white.opacity(0.1),
+                                    .stroke(isSelected ? IslandColor.color(hex: accentHex) : Color.white.opacity(0.1),
                                             lineWidth: isSelected ? 2 : 1)
                             )
                         Text(label(option))

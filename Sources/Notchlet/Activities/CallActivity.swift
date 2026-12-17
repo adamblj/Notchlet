@@ -7,6 +7,9 @@ struct CallActivity: Activity {
     let id = "call"
     var closedWing: CGFloat { 56 }
     var closedView: AnyView { AnyView(CallClosedView(calls: calls)) }
+    var compactView: AnyView? {
+        AnyView(Image(systemName: "phone.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.green))
+    }
 }
 
 private struct CallClosedView: View {
@@ -68,7 +71,7 @@ struct CallOpenView: View {
         .padding(.top, topPadding)
     }
 
-    private func roundButton(_ symbol: String, color: Color, label: String, action: @escaping () -> Void) -> some View {
+    private func roundButton(_ symbol: String, color: Color, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))

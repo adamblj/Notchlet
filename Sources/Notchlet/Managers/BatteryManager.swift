@@ -41,7 +41,9 @@ final class BatteryManager: ObservableObject {
     var onAlert: (@MainActor (BatteryAlert) -> Void)?
 
     private var alertMonitor = BatteryAlertMonitor()
-    private var runLoopSource: CFRunLoopSource?
+    // Écrite une fois dans `init`, lue dans `deinit` (qui n'est pas sur le thread principal en
+    // Swift 6) : aucun accès simultané possible.
+    nonisolated(unsafe) private var runLoopSource: CFRunLoopSource?
 
     init() {
         readPowerSource()

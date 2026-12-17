@@ -1,10 +1,16 @@
 import AppKit
 import CoreLocation
+import os
 
 /// Météo actuelle, avec les codes WMO utilisés par Open-Meteo.
 struct WeatherReport: Equatable {
     let temperature: Double
     let code: Int
+    /// Prévisions du jour : `nil` si Open-Meteo ne les donne pas.
+    var low: Double?
+    var high: Double?
+    /// Risque de pluie maximal de la journée, en pourcentage.
+    var rainChance: Int?
 
     var symbol: String {
         switch code {
@@ -21,18 +27,24 @@ struct WeatherReport: Equatable {
 
     var label: String {
         switch code {
-        case 0: return "Ciel dégagé"
-        case 1, 2: return "Partiellement nuageux"
-        case 45, 48: return "Brouillard"
-        case 51...57: return "Bruine"
-        case 61...67, 80...82: return "Pluie"
-        case 71...77, 85, 86: return "Neige"
-        case 95...99: return "Orage"
-        default: return "Couvert"
+        case 0: return String(localized: "Ciel dégagé")
+        case 1, 2: return String(localized: "Partiellement nuageux")
+        case 45, 48: return String(localized: "Brouillard")
+        case 51...57: return String(localized: "Bruine")
+        case 61...67, 80...82: return String(localized: "Pluie")
+        case 71...77, 85, 86: return String(localized: "Neige")
+        case 95...99: return String(localized: "Orage")
+        default: return String(localized: "Couvert")
         }
     }
 
     var temperatureText: String { "\(Int(temperature.rounded()))°" }
+
+    /// « 4° / 12° », ou `nil` sans prévisions du jour.
+    var rangeText: String? {
+        guard let low, let high else { return nil }
+        return "\(Int(low.rounded()))° / \(Int(high.rounded()))°"
+    }
 
     /// Lit la réponse d'Open-Meteo. Une réponse invalide donne `nil`.
     static func parse(_ data: Data) -> WeatherReport? {
@@ -41,10 +53,20 @@ struct WeatherReport: Equatable {
                 let temperature_2m: Double
                 let weather_code: Int
             }
+            struct Daily: Decodable {
+                let temperature_2m_min: [Double?]?
+                let temperature_2m_max: [Double?]?
+                let precipitation_probability_max: [Int?]?
+            }
             let current: Current
+            let daily: Daily?
         }
-        guard let current = try? JSONDecoder().decode(Response.self, from: data).current else { return nil }
-        return WeatherReport(temperature: current.temperature_2m, code: current.weather_code)
+        guard let response = try? JSONDecoder().decode(Response.self, from: data) else { return nil }
+        let daily = response.daily
+        return WeatherReport(temperature: response.current.temperature_2m, code: response.current.weather_code,
+                             low: daily?.temperature_2m_min?.first ?? nil,
+                             high: daily?.temperature_2m_max?.first ?? nil,
+                             rainChance: daily?.precipitation_probability_max?.first ?? nil)
     }
 }
 
@@ -57,6 +79,8 @@ enum WeatherAPI {
             URLQueryItem(name: "latitude", value: String(format: "%.2f", latitude)),
             URLQueryItem(name: "longitude", value: String(format: "%.2f", longitude)),
             URLQueryItem(name: "current", value: "temperature_2m,weather_code"),
+            URLQueryItem(name: "daily", value: "temperature_2m_min,temperature_2m_max,precipitation_probability_max"),
+            URLQueryItem(name: "forecast_days", value: "1"),
             URLQueryItem(name: "timezone", value: "auto"),
         ]
         return components?.url
@@ -75,6 +99,9 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
 
     private let locationManager = CLLocationManager()
     private var timer: Timer?
+    private var retryTimer: Timer?
+    /// Nouvelles demandes de position faites depuis le dernier succès.
+    private var retryCount = 0
     private var isRunning = false
 
     func start() {
@@ -108,7 +135,10 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
         guard enabled != isRunning else { return }
         isRunning = enabled
         timer?.invalidate()
+        retryTimer?.invalidate()
+        retryCount = 0
         guard enabled else {
+            locationManager.stopUpdatingLocation()
             report = nil
             errorMessage = nil
             return
@@ -129,7 +159,10 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
         case .denied, .restricted:
             break
         default:
-            locationManager.requestLocation()
+            // `requestLocation()` abandonne au bout de quelques secondes, souvent trop peu pour un Mac,
+            // qui se repère aux réseaux Wi-Fi. Ici, CoreLocation cherche jusqu'à trouver, et on
+            // arrête dès la première position reçue.
+            locationManager.startUpdatingLocation()
         }
     }
 
@@ -150,13 +183,41 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let coordinate = locations.last?.coordinate else { return }
+        manager.stopUpdatingLocation()
         let latitude = coordinate.latitude, longitude = coordinate.longitude
-        Task { @MainActor in await self.fetch(latitude: latitude, longitude: longitude) }
+        Task { @MainActor in
+            self.retryCount = 0
+            await self.fetch(latitude: latitude, longitude: longitude)
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor in self.errorMessage = "Position indisponible pour le moment." }
+        let code = (error as? CLError)?.code
+        // Visible dans Console (sous-système com.samikrim.Notchlet) : dit pourquoi la position manque.
+        Logger(subsystem: "com.samikrim.Notchlet", category: "weather")
+            .error("Échec de localisation, code CLError \((error as NSError).code, privacy: .public)")
+        // Position pas encore trouvée : CoreLocation continue de chercher, ce n'est pas un échec.
+        guard code != .locationUnknown else { return }
+        manager.stopUpdatingLocation()
+        let denied = code == .denied
+        Task { @MainActor in
+            self.errorMessage = String(localized: "Position indisponible pour le moment.")
+            if !denied { self.scheduleRetry() }
+        }
     }
+
+    /// Un échec est souvent passager (réveil de veille, réseaux Wi-Fi mal connus) : on redemande
+    /// la position une minute plus tard, trois fois au plus, puis on attend la lecture suivante.
+    private func scheduleRetry() {
+        guard isRunning, retryCount < Self.maxRetries else { return }
+        retryCount += 1
+        retryTimer?.invalidate()
+        let timer = Timer(timeInterval: 60, target: self, selector: #selector(update), userInfo: nil, repeats: false)
+        RunLoop.main.add(timer, forMode: .common)
+        retryTimer = timer
+    }
+
+    static let maxRetries = 3
 
     private func fetch(latitude: Double, longitude: Double) async {
         guard let url = WeatherAPI.url(latitude: latitude, longitude: longitude) else { return }
@@ -165,7 +226,7 @@ final class WeatherManager: NSObject, ObservableObject, CLLocationManagerDelegat
               let new = WeatherReport.parse(data)
         else {
             // On garde la dernière météo connue plutôt que de vider l'affichage.
-            errorMessage = "Météo indisponible pour le moment."
+            errorMessage = String(localized: "Météo indisponible pour le moment.")
             return
         }
         guard isRunning else { return }

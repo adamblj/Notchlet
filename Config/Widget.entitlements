@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Un widget tourne toujours dans le bac à sable de macOS. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Sans compte développeur, les App Groups sont refusés : le widget lit en lecture seule
+	     le dossier où Notchlet (hors bac à sable) écrit le morceau en cours. -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+	<array>
+		<string>/Library/Application Support/Notchlet/Widget/</string>
+	</array>
+</dict>
+</plist>

@@ -10,11 +10,14 @@ final class SettingsWindowController {
     private let calendar: CalendarManager
     private let weather: WeatherManager
     private let focus: FocusManager
+    private let updates: UpdateManager
     private var window: NSWindow?
+    private var welcomeWindow: NSWindow?
 
     init(hud: HUDManager, bluetooth: BluetoothManager, calendar: CalendarManager, weather: WeatherManager,
-         focus: FocusManager) {
+         focus: FocusManager, updates: UpdateManager) {
         self.focus = focus
+        self.updates = updates
         self.hud = hud
         self.bluetooth = bluetooth
         self.calendar = calendar
@@ -30,9 +33,32 @@ final class SettingsWindowController {
         window.makeKeyAndOrderFront(nil)
     }
 
+    /// Premier lancement : présente l'app et demande les permissions une par une.
+    func showWelcomeIfNeeded() {
+        guard !UserDefaults.standard.bool(forKey: SettingsKey.welcomeShown) else { return }
+        let view = WelcomeView(hud: hud, bluetooth: bluetooth, calendar: calendar, weather: weather,
+                               onSettings: { [weak self] in self?.closeWelcome(); self?.show() },
+                               onDone: { [weak self] in self?.closeWelcome() })
+        let window = styled(NSWindow(contentViewController: NSHostingController(rootView: view)))
+        window.title = String(localized: "Bienvenue dans Notchlet")
+        welcomeWindow = window
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func closeWelcome() {
+        UserDefaults.standard.set(true, forKey: SettingsKey.welcomeShown)
+        welcomeWindow?.close()
+        welcomeWindow = nil
+    }
+
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(hud: hud, bluetooth: bluetooth, calendar: calendar, weather: weather, focus: focus)))
-        window.title = "Réglages de Notchlet"
+        let window = styled(NSWindow(contentViewController: NSHostingController(rootView: SettingsView(hud: hud, bluetooth: bluetooth, calendar: calendar, weather: weather, focus: focus, updates: updates))))
+        window.title = String(localized: "Réglages de Notchlet")
+        return window
+    }
+
+    private func styled(_ window: NSWindow) -> NSWindow {
         // Le contenu monte sous la barre de titre, devenue invisible : seuls restent les
         // boutons de fenêtre, au-dessus de la barre latérale.
         window.styleMask = [.titled, .closable, .fullSizeContentView]

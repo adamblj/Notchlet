@@ -90,4 +90,41 @@ final class MusicTests: XCTestCase {
         XCTAssertEqual(detector.update(fingerX: 15, fingerY: 0), .right)
         XCTAssertNil(detector.update(fingerX: 100, fingerY: 0))
     }
+
+    // MARK: - Paroles
+
+    func testParsesSyncedLyrics() {
+        let lrc = """
+        [ar:Artiste]
+        [00:12.50] Première ligne
+        [00:20.00][01:05.25] Refrain
+        [00:30.00]
+        """
+        let lines = LyricsManager.parse(lrc)
+        XCTAssertEqual(lines, [
+            LyricLine(time: 12.5, text: "Première ligne"),
+            LyricLine(time: 20, text: "Refrain"),
+            LyricLine(time: 30, text: ""),
+            LyricLine(time: 65.25, text: "Refrain"),
+        ], "les métadonnées sont ignorées, un refrain répété apparaît deux fois")
+        XCTAssertNil(LyricsManager.line(at: 5, in: lines), "avant la première ligne")
+        XCTAssertEqual(LyricsManager.line(at: 15, in: lines), "Première ligne")
+        XCTAssertNil(LyricsManager.line(at: 40, in: lines), "silence entre deux couplets")
+        XCTAssertEqual(LyricsManager.line(at: 70, in: lines), "Refrain")
+    }
+
+    func testPicksTheLyricsClosestToTheTrackDuration() {
+        let json = #"[{"duration":200,"syncedLyrics":"[00:01.00] court"},{"duration":241,"syncedLyrics":"[00:01.00] bon"},{"duration":240,"syncedLyrics":null}]"#
+        XCTAssertEqual(LyricsManager.bestLyrics(in: Data(json.utf8), duration: 240), "[00:01.00] bon",
+                       "le résultat sans paroles synchronisées est écarté")
+        XCTAssertNil(LyricsManager.bestLyrics(in: Data("[]".utf8), duration: 240))
+    }
+
+    func testLyricsSearchSendsOnlyTitleAndArtist() throws {
+        let track = Track(title: "Burn This Down", artist: "Travis Scott", album: "Album privé", bundleID: "x")
+        let url = try XCTUnwrap(LyricsManager.searchURL(for: track))
+        let names = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map(\.name)
+        XCTAssertEqual(names, ["track_name", "artist_name"])
+        XCTAssertEqual(url.scheme, "https")
+    }
 }

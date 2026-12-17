@@ -13,7 +13,7 @@ struct CalendarEvent: Identifiable, Equatable {
 
     /// Temps restant affiché dans l'île : quelques minutes, sinon l'heure de début.
     func countdown(from now: Date) -> String {
-        if start <= now { return "En cours" }
+        if start <= now { return String(localized: "En cours") }
         let minutes = Int((start.timeIntervalSince(now) / 60).rounded(.up))
         return minutes < 60 ? "\(minutes) min" : start.formatted(date: .omitted, time: .shortened)
     }
@@ -75,7 +75,8 @@ enum ReminderPlanner {
 final class CalendarManager: NSObject, ObservableObject {
     @Published private(set) var isAuthorized = false
     @Published private(set) var isDenied = false
-    @Published private(set) var events: [CalendarEvent] = []
+    /// Écrit par `refresh()`, et par les tests en images pour dessiner des événements fixes.
+    @Published var events: [CalendarEvent] = []
     @Published private(set) var calendars: [CalendarInfo] = []
 
     var onReminder: (@MainActor (CalendarEvent) -> Void)?
@@ -86,7 +87,7 @@ final class CalendarManager: NSObject, ObservableObject {
 
     func start() {
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(refresh), name: .EKEventStoreChanged, object: store)
+        center.addObserver(self, selector: #selector(storeChanged), name: .EKEventStoreChanged, object: store)
         center.addObserver(self, selector: #selector(refresh), name: UserDefaults.didChangeNotification, object: nil)
         // Un minuteur prend du retard pendant la veille : on recalcule tout au réveil.
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -139,8 +140,25 @@ final class CalendarManager: NSObject, ObservableObject {
     }
 
     /// Prochain événement avec une heure précise, pour l'île fermée.
+    /// Événements à heure fixe qui suivent `event` aujourd'hui : la suite de la journée.
+    /// Un prochain événement qui n'est pas aujourd'hui n'a pas de suite à compter.
+    nonisolated static func remainingToday(after event: CalendarEvent, in events: [CalendarEvent],
+                                           now: Date = Date()) -> Int {
+        guard Calendar.current.isDate(event.start, inSameDayAs: now) else { return 0 }
+        return events.filter {
+            !$0.isAllDay && $0.id != event.id && $0.start > event.start
+                && Calendar.current.isDate($0.start, inSameDayAs: event.start)
+        }.count
+    }
+
     func nextTimedEvent(after now: Date = Date()) -> CalendarEvent? {
         events.first { !$0.isAllDay && $0.end > now }
+    }
+
+    /// EventKit ne garantit pas le thread de cette notification : en Swift 6, appeler `refresh`
+    /// directement depuis un autre thread arrêterait l'app. On revient d'abord sur le principal.
+    @objc nonisolated private func storeChanged() {
+        Task { @MainActor in self.refresh() }
     }
 
     @objc private func refresh() {
@@ -199,7 +217,7 @@ final class CalendarManager: NSObject, ObservableObject {
                 CalendarEvent(
                     // Toutes les occurrences d'un événement répété partagent le même identifiant.
                     id: "\(event.eventIdentifier ?? event.title ?? "")|\(event.startDate.timeIntervalSince1970)",
-                    title: event.title ?? "Sans titre",
+                    title: event.title ?? String(localized: "Sans titre"),
                     start: event.startDate,
                     end: event.endDate,
                     isAllDay: event.isAllDay,

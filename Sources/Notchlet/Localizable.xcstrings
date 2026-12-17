@@ -417,6 +417,22 @@
         }
       }
     },
+    "Afficher les paroles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show lyrics"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les paroles"
+          }
+        }
+      }
+    },
     "Afficher les paroles synchronisées": {
       "localizations": {
         "en": {
@@ -2465,6 +2481,38 @@
         }
       }
     },
+    "Les paroles demandent aussi le réglage « Afficher les paroles synchronisées » de la rubrique Lecture en cours, et suivent son avance.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics also need the “Show synced lyrics” setting in the Now Playing section, and follow its lead."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les paroles demandent aussi le réglage « Afficher les paroles synchronisées » de la rubrique Lecture en cours, et suivent son avance."
+          }
+        }
+      }
+    },
+    "Les widgets « Lecture en cours », « Minuteur » et « Étagère » prennent la couleur d'accent de Notchlet (rubrique Général). Pour en ajouter un : clic droit sur le bureau, « Modifier les widgets », puis cherche Notchlet. macOS 14 ou plus récent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The “Now Playing”, “Timer” and “Shelf” widgets use Notchlet's accent color (General section). To add one: right-click the desktop, choose “Edit Widgets”, then search for Notchlet. macOS 14 or later."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les widgets « Lecture en cours », « Minuteur » et « Étagère » prennent la couleur d'accent de Notchlet (rubrique Général). Pour en ajouter un : clic droit sur le bureau, « Modifier les widgets », puis cherche Notchlet. macOS 14 ou plus récent."
+          }
+        }
+      }
+    },
     "Lire le code source": {
       "localizations": {
         "en": {
@@ -3261,6 +3309,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pochette"
+          }
+        }
+      }
+    },
+    "Pochette floutée en fond": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blurred artwork background"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pochette floutée en fond"
           }
         }
       }
@@ -4461,6 +4525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volume"
+          }
+        }
+      }
+    },
+    "Widgets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets"
           }
         }
       }

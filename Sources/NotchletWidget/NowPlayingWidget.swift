@@ -31,9 +31,13 @@ struct NowPlayingSnapshot: Codable {
         return position + date.timeIntervalSince(updatedAt)
     }
 
+    /// macOS ne change d'entrée qu'à la seconde ronde : une ligne prévue à 12,3 s s'affiche
+    /// vers 13 s. On vise une demi-seconde plus tôt pour centrer l'écart (± 0,5 s au lieu de + 1 s).
+    static let lyricLead: TimeInterval = 0.5
+
     /// Ligne chantée à `date`, ou `nil` avant la première et pendant les silences.
     func lyric(at date: Date) -> String? {
-        let now = position(at: date)
+        let now = position(at: date) + Self.lyricLead
         guard let line = lyrics?.last(where: { $0.time <= now }), !line.text.isEmpty else { return nil }
         return line.text
     }
@@ -59,7 +63,7 @@ struct NowPlayingEntry: TimelineEntry {
         guard let snapshot, snapshot.isPlaying, let lines = snapshot.lyrics, let playback = snapshot.playback
         else { return [self] }
         let upcoming = lines
-            .map { playback.lowerBound.addingTimeInterval($0.time) }
+            .map { playback.lowerBound.addingTimeInterval($0.time - NowPlayingSnapshot.lyricLead) }
             .filter { $0 > date && $0 < playback.upperBound }
             .map { NowPlayingEntry(date: $0, snapshot: snapshot, artwork: artwork) }
         return [self] + upcoming
@@ -150,7 +154,7 @@ struct NowPlayingView: View {
     private var background: some View {
         ZStack {
             Color.black
-            if let artwork = entry.artwork {
+            if let artwork = entry.artwork, WidgetStyle.current.artworkBackground {
                 Image(nsImage: artwork).resizable().aspectRatio(contentMode: .fill)
                     .blur(radius: 30).opacity(0.55)
             }

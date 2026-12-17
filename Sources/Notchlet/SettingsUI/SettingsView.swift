@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Une rubrique de la barre latérale. Une rubrique s'ajoute avec la fonctionnalité qu'elle règle.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, battery, devices, calls, focus, brightness, volume, nowPlaying, calendar, weather, timer, shelf, about
+    case general, battery, devices, calls, focus, brightness, volume, nowPlaying, calendar, weather, timer, shelf, widgets, about
 
     var id: String { rawValue }
 
@@ -18,6 +18,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .weather: return String(localized: "Météo")
         case .shelf: return String(localized: "Étagère")
         case .timer: return String(localized: "Minuteur")
+        case .widgets: return String(localized: "Widgets")
         case .calls: return String(localized: "Appels")
         case .focus: return String(localized: "Concentration")
         case .about: return String(localized: "À propos")
@@ -36,6 +37,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .weather: return "cloud.sun.fill"
         case .shelf: return "tray.full.fill"
         case .timer: return "timer"
+        case .widgets: return "square.grid.2x2.fill"
         case .calls: return "phone.fill"
         case .focus: return "moon.fill"
         case .about: return "info"
@@ -55,6 +57,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .shelf: return [Color(red: 0.86, green: 0.66, blue: 0.42), Color(red: 0.68, green: 0.46, blue: 0.24)]
         case .calls: return [Color(red: 0.40, green: 0.85, blue: 0.50), Color(red: 0.16, green: 0.62, blue: 0.30)]
         case .timer: return [Color(red: 1.00, green: 0.62, blue: 0.30), Color(red: 0.92, green: 0.40, blue: 0.16)]
+        case .widgets: return [Color(red: 0.36, green: 0.56, blue: 0.98), Color(red: 0.20, green: 0.34, blue: 0.86)]
         case .focus: return [Color(red: 0.48, green: 0.45, blue: 0.95), Color(red: 0.30, green: 0.26, blue: 0.78)]
         case .about: return [Color(white: 0.55), Color(white: 0.38)]
         }
@@ -64,7 +67,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     static let groups: [(title: String?, pages: [SettingsPage])] = [
         (nil, [.general]),
         (String(localized: "Notifications"), [.battery, .devices, .calls, .focus, .brightness, .volume]),
-        (String(localized: "Activités"), [.nowPlaying, .calendar, .weather, .timer, .shelf]),
+        (String(localized: "Activités"), [.nowPlaying, .calendar, .weather, .timer, .shelf, .widgets]),
         ("Notchlet", [.about]),
     ]
 }
@@ -158,6 +161,7 @@ struct SettingsView: View {
                     case .calls: CallsPage(hud: hud)
                     case .focus: FocusPage(focus: focus)
                     case .timer: TimerPage()
+                    case .widgets: WidgetsPage()
                     case .about: AboutPage(updates: updates)
                     }
                 }
@@ -763,6 +767,32 @@ private func sizeCard(_ mode: NotchResize.Mode, base: CGSize,
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
         }
+    }
+}
+
+// MARK: - Widgets
+
+private struct WidgetsPage: View {
+    @AppStorage(SettingsKey.widgetArtworkBackground) private var artworkBackground = true
+    @AppStorage(SettingsKey.widgetLyrics) private var widgetLyrics = true
+    @AppStorage(SettingsKey.lyricsEnabled) private var lyricsEnabled = false
+
+    var body: some View {
+        SettingsSectionTitle(title: "Lecture en cours")
+        SettingsCard {
+            SettingsToggleRow(title: "Pochette floutée en fond", isOn: $artworkBackground)
+            SettingsDivider()
+            SettingsToggleRow(title: "Afficher les paroles", isOn: $widgetLyrics)
+                .disabled(!lyricsEnabled)
+        }
+        Text("Les paroles demandent aussi le réglage « Afficher les paroles synchronisées » de la rubrique Lecture en cours, et suivent son avance.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        Text("Les widgets « Lecture en cours », « Minuteur » et « Étagère » prennent la couleur d'accent de Notchlet (rubrique Général). Pour en ajouter un : clic droit sur le bureau, « Modifier les widgets », puis cherche Notchlet. macOS 14 ou plus récent.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

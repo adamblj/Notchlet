@@ -116,12 +116,37 @@ final class NotchViewModel: NSObject, ObservableObject {
         super.init()
         media.onNowPlayingChanged = { [weak self] in self?.exportNowPlaying() }
         lyrics.onLinesChanged = { [weak self] in self?.exportNowPlaying() }
+        // Un réglage changé (paroles, avance, couleur…) doit aussi arriver aux widgets.
+        NotificationCenter.default.addObserver(self, selector: #selector(defaultsChanged),
+                                               name: UserDefaults.didChangeNotification, object: nil)
+        exportWidgetStyle()
+    }
+
+    /// macOS peut prévenir depuis un autre thread : on revient sur le principal.
+    @objc nonisolated private func defaultsChanged() {
+        Task { @MainActor in
+            self.exportWidgetStyle()
+            self.exportNowPlaying()
+        }
+    }
+
+    private var writtenWidgetStyle: WidgetStyle?
+
+    /// Couleur et fond des widgets. N'écrit que si quelque chose a changé : la notification
+    /// des réglages arrive souvent, pour des réglages qui ne concernent pas les widgets.
+    private func exportWidgetStyle() {
+        let defaults = UserDefaults.standard
+        let style = WidgetStyle(accent: defaults.string(forKey: SettingsKey.accentColor) ?? NotchletStyle.defaultAccentHex,
+                                artworkBackground: defaults.bool(forKey: SettingsKey.widgetArtworkBackground))
+        guard style != writtenWidgetStyle else { return }
+        writtenWidgetStyle = style
+        DeskWidgetFiles.write(style, to: "style.json", kind: nil)
     }
 
     /// Transmet le morceau au widget de bureau, avec ses paroles si le réglage est activé.
     private func exportNowPlaying() {
         let defaults = UserDefaults.standard
-        let lyricsEnabled = defaults.bool(forKey: SettingsKey.lyricsEnabled)
+        let lyricsEnabled = defaults.bool(forKey: SettingsKey.lyricsEnabled) && defaults.bool(forKey: SettingsKey.widgetLyrics)
         if lyricsEnabled {
             // L'île ne charge les paroles qu'ouverte ; le widget les veut dès le changement de morceau.
             Task { await lyrics.load(for: media.track, duration: media.progress?.duration) }

@@ -25,12 +25,20 @@ struct ShelfSnapshot: Codable, Equatable {
     }
 }
 
+/// Réglages communs aux widgets, choisis dans la rubrique Widgets.
+struct WidgetStyle: Codable, Equatable {
+    /// Couleur d'accent de Notchlet, en "#RRGGBB".
+    var accent: String
+    var artworkBackground: Bool
+}
+
 /// Écrit les fichiers des widgets « Minuteur » et « Étagère », dans le dossier que lit déjà
 /// le widget « Lecture en cours » (voir NowPlayingWidgetWriter). Ils changent rarement, sur
 /// une action de l'utilisateur : on écrit tout de suite, sans attendre.
 @MainActor
 enum DeskWidgetFiles {
-    static func write<Value: Encodable>(_ value: Value?, to name: String, kind: String,
+    /// `kind` nil : tous les widgets de Notchlet sont redessinés.
+    static func write<Value: Encodable>(_ value: Value?, to name: String, kind: String?,
                                         folder: URL = NowPlayingWidgetWriter.defaultFolder) {
         let file = folder.appendingPathComponent(name)
         if let value, let data = try? JSONEncoder().encode(value) {
@@ -39,7 +47,7 @@ enum DeskWidgetFiles {
         } else {
             try? FileManager.default.removeItem(at: file)
         }
-        WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        if let kind { WidgetCenter.shared.reloadTimelines(ofKind: kind) } else { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     /// Remplace les aperçus et la liste de l'étagère. Étagère vide : tout est effacé.

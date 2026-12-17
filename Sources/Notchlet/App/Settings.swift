@@ -64,6 +64,9 @@ enum SettingsKey {
     static let lyricsOffset = "lyricsOffset"
     /// Avec le style « Pochette », la pochette floutée bouge lentement derrière le lecteur.
     static let musicAnimatedBackground = "musicAnimatedBackground"
+    /// Widget « Lecture en cours » : pochette floutée en fond, et ligne de paroles chantée.
+    static let widgetArtworkBackground = "widgetArtworkBackground"
+    static let widgetLyrics = "widgetLyrics"
 
     // Batterie
     static let chargeAlertEnabled = "chargeAlertEnabled"
@@ -169,6 +172,8 @@ enum SettingsKey {
         lyricsEnabled: false,
         lyricsOffset: 0.0,
         musicAnimatedBackground: true,
+        widgetArtworkBackground: true,
+        widgetLyrics: true,
         chargeAlertEnabled: true,
         lowBatteryAlertEnabled: true,
         lowBatteryThreshold: 20,

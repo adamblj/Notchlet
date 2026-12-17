@@ -42,7 +42,8 @@ pub struct Island {
     next_slow_check: Instant,
     /// Styles appliqués à la fenêtre : `None` tant qu'ils ne l'ont pas été (après chaque `show`).
     click_through: Option<bool>,
-    animation: Timer,
+    // Les ressorts avancent juste avant chaque image affichée, au rythme de l'écran.
+    animating: bool,
 }
 
 impl Island {
@@ -71,9 +72,28 @@ impl Island {
             keep_open: false,
             next_slow_check: Instant::now(),
             click_through: None,
-            animation: Timer::default(),
+            animating: false,
         }));
         island.borrow().apply_frame();
+
+        // Un pas de ressort par image, comme CompositionTarget.Rendering en C# : un minuteur à part ne
+        // tombe pas en même temps que l'écran et l'animation saccade.
+        let weak = Rc::downgrade(&island);
+        let _ = ui.window().set_rendering_notifier(move |state, _| {
+            if !matches!(state, slint::RenderingState::BeforeRendering) {
+                return;
+            }
+            let Some(island) = weak.upgrade() else { return };
+            // Déjà emprunté (rendu pendant un autre traitement) : on réessaie à l'image suivante.
+            match island.try_borrow_mut() {
+                Ok(mut island) => island.frame(),
+                Err(_) => {
+                    if let Some(ui) = island.borrow().ui.upgrade() {
+                        ui.window().request_redraw();
+                    }
+                }
+            }
+        });
 
         let mouse_timer = Timer::default();
         let weak = Rc::downgrade(&island);
@@ -124,7 +144,7 @@ impl Island {
             }
         }
         if changed {
-            island.on_model_changed(this);
+            island.on_model_changed();
         }
 
         // Ouverte, seule l'île reçoit les clics : autour, ils traversent la fenêtre.
@@ -142,7 +162,7 @@ impl Island {
     }
 
     /// À rappeler après chaque changement du modèle : nouvelles cibles pour les ressorts.
-    pub fn on_model_changed(&mut self, this: &Rc<RefCell<Island>>) {
+    pub fn on_model_changed(&mut self) {
         let Some(ui) = self.ui.upgrade() else { return };
         let shape = self.model.shape();
         let animations = win32::animations_enabled();
@@ -169,10 +189,19 @@ impl Island {
             self.open_layer_height = layer_height;
             ui.set_open_layer_height(layer_height as f32);
         }
+        // La pilule n'a de contenu que pour une alerte : au repos, l'île n'est qu'un trait. Quand
+        // l'alerte se termine, son contenu reste pendant que la pilule redevient un trait : il s'efface
+        // avec la hauteur au lieu de disparaître d'un coup.
+        let alert = match self.model.state() {
+            IslandState::Open => false,
+            _ if self.model.is_compact() => ui.get_shows_alert(),
+            _ => self.model.displayed().is_some_and(|a| a.id().starts_with("battery.")),
+        };
+        ui.set_shows_alert(alert);
         ui.set_reduce_motion(!animations);
         ui.set_open(is_open);
         self.was_open = is_open;
-        self.start_animation(this);
+        self.start_animation();
     }
 
     /// Ouvre l'île pendant `duration`, même sans survol (aperçu rapide).
@@ -183,7 +212,7 @@ impl Island {
         }
         island.peek_end = Some(Instant::now() + duration);
         if island.model.set_state(IslandState::Open) {
-            island.on_model_changed(this);
+            island.on_model_changed();
         }
     }
 
@@ -194,7 +223,7 @@ impl Island {
         island.keep_open = false;
         island.hover.suspend_until_leave();
         if island.model.set_state(IslandState::Closed) {
-            island.on_model_changed(this);
+            island.on_model_changed();
         }
     }
 
@@ -202,7 +231,15 @@ impl Island {
     pub fn update_model(this: &Rc<RefCell<Island>>, change: impl FnOnce(&mut IslandModel) -> bool) {
         let mut island = this.borrow_mut();
         if change(&mut island.model) {
-            island.on_model_changed(this);
+            island.on_model_changed();
+        }
+    }
+
+    /// Activité brève (alerte de batterie) : affichée dans la pilule, après celles déjà en file.
+    pub fn enqueue(this: &Rc<RefCell<Island>>, activity: Rc<dyn Activity>) {
+        let mut island = this.borrow_mut();
+        if island.model.queue.enqueue(activity, Instant::now()) {
+            island.on_model_changed();
         }
     }
 
@@ -210,7 +247,7 @@ impl Island {
     pub fn set_background(this: &Rc<RefCell<Island>>, activity: Option<Rc<dyn Activity>>) {
         let mut island = this.borrow_mut();
         if island.model.set_background(activity) {
-            island.on_model_changed(this);
+            island.on_model_changed();
         }
     }
 
@@ -218,23 +255,25 @@ impl Island {
         self.model.state() == IslandState::Open
     }
 
-    fn start_animation(&mut self, this: &Rc<RefCell<Island>>) {
-        if self.animation.running() {
-            return;
+    fn start_animation(&mut self) {
+        if !self.animating {
+            self.animating = true;
+            self.last_frame = None;
         }
-        self.last_frame = None;
-        let weak = Rc::downgrade(this);
-        self.animation.start(TimerMode::Repeated, Duration::from_millis(8), move || {
-            if let Some(island) = weak.upgrade() {
-                island.borrow_mut().frame();
-            }
-        });
+        if let Some(ui) = self.ui.upgrade() {
+            ui.window().request_redraw();
+        }
     }
 
     fn frame(&mut self) {
+        if !self.animating {
+            return;
+        }
         let now = Instant::now();
         // Le premier pas, ou un pas après une pause, reste court pour éviter un saut.
-        let dt = self.last_frame.map_or(1.0 / 60.0, |last| (now - last).as_secs_f64().min(1.0 / 30.0));
+        // Une image en retard (souvent la première après un repos, ~30 ms) ralentit un instant
+        // l'animation au lieu de la faire sauter.
+        let dt = self.last_frame.map_or(1.0 / 60.0, |last| (now - last).as_secs_f64().min(1.0 / 50.0));
         self.last_frame = Some(now);
         if dt <= 0.0 {
             return;
@@ -244,7 +283,9 @@ impl Island {
         }
         self.apply_frame();
         if self.width.is_settled() && self.height.is_settled() && self.radius.is_settled() {
-            self.animation.stop();
+            self.animating = false;
+        } else if let Some(ui) = self.ui.upgrade() {
+            ui.window().request_redraw();
         }
     }
 

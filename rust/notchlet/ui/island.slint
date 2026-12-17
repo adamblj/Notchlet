@@ -1,3 +1,5 @@
+import { Slider, CheckBox, Palette } from "std-widgets.slint";
+
 // Mêmes mesures que notchlet-core::island (CLOSED_HEIGHT, OPEN_HEIGHT, FLOATING_GAP).
 global Metrics {
     out property <length> gap: 5px;
@@ -10,33 +12,142 @@ global Metrics {
     out property <length> player-height: 134px;
 }
 
-/// Île ouverte sans musique : l'heure et la date.
-component IdleOpenView inherits Rectangle {
-    in property <string> time-text;
-    in property <string> date-text;
+/// Niveau de la pile, suivi d'un éclair en charge, centré dans le corps de la pile.
+component BatteryLabel inherits Rectangle {
+    in property <int> level;
+    in property <bool> charging;
+    in property <color> text-color;
 
-    VerticalLayout {
-        padding-left: 6px;
-        padding-right: 6px;
-        padding-bottom: 6px;
-        alignment: end;
-
-        // Version « Display » de la police, dessinée pour les grandes tailles.
+    HorizontalLayout {
+        alignment: center;
+        spacing: root.height * 0.06;
         Text {
-            text: root.time-text;
-            font-size: 44px;
-            font-weight: 300;
-            font-family: "Segoe UI Variable Display";
-            color: white;
+            text: root.level;
+            font-family: "Segoe UI";
+            font-size: root.height * 0.74;
+            font-weight: 700;
+            color: root.text-color;
+            vertical-alignment: center;
         }
-
-        Text {
-            text: root.date-text;
-            font-size: 13px;
-            color: #a0a0a0;
+        if root.charging: Text {
+            text: "\u{E945}";
+            font-family: "Segoe Fluent Icons";
+            font-size: root.height * 0.56;
+            color: root.text-color;
+            vertical-alignment: center;
         }
     }
 }
+
+/// Pile façon iPhone, comme sur Mac : remplie selon le niveau, verte en charge, rouge quand elle
+/// est faible, avec le chiffre dedans (foncé sur la partie remplie, blanc sur le reste).
+component BatteryIcon inherits Rectangle {
+    in property <int> level;
+    in property <bool> charging;
+    in property <int> low-threshold: 20;
+    in property <bool> shows-percentage: true;
+
+    // Corps 2,05 × h, espace 0,1 × h, bouton 0,13 × h : mêmes proportions que sur Mac.
+    width: self.height * 2.28;
+    property <length> body-width: root.height * 2.05;
+    property <length> filled: root.body-width * clamp(root.level, 0, 100) / 100;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.body-width;
+        height: root.height;
+        border-radius: root.height * 0.34;
+        background: #525252;
+        clip: true;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: root.filled;
+            height: parent.height;
+            background: root.charging ? #33d666 : root.level <= root.low-threshold ? #ff453b : white;
+        }
+        if root.shows-percentage: BatteryLabel {
+            level: root.level;
+            charging: root.charging;
+            text-color: white;
+        }
+        if root.shows-percentage: Rectangle {
+            x: 0;
+            y: 0;
+            width: root.filled;
+            height: parent.height;
+            clip: true;
+            BatteryLabel {
+                x: 0;
+                y: 0;
+                width: root.body-width;
+                height: parent.height;
+                level: root.level;
+                charging: root.charging;
+                text-color: #000000d1;
+            }
+        }
+    }
+    // Petit bouton à droite de la pile.
+    Rectangle {
+        x: root.body-width + root.height * 0.1;
+        y: root.height * 0.32;
+        width: root.height * 0.13;
+        height: root.height * 0.36;
+        border-radius: root.height * 0.1;
+        background: #525252;
+    }
+}
+
+/// Île ouverte sans musique : l'heure, la date et la batterie.
+component IdleOpenView inherits Rectangle {
+    in property <string> time-text;
+    in property <string> date-text;
+    // -1 sans batterie (PC de bureau) : la pile ne s'affiche pas.
+    in property <int> battery-level: -1;
+    in property <bool> battery-charging;
+    in property <int> low-battery-threshold: 20;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        padding-bottom: 6px;
+
+        VerticalLayout {
+            alignment: end;
+            horizontal-stretch: 1;
+
+            // Version « Display » de la police, dessinée pour les grandes tailles.
+            Text {
+                text: root.time-text;
+                font-size: 44px;
+                font-weight: 300;
+                font-family: "Segoe UI Variable Display";
+                color: white;
+            }
+
+            Text {
+                text: root.date-text;
+                font-size: 13px;
+                color: #a0a0a0;
+            }
+        }
+
+        if root.battery-level >= 0: VerticalLayout {
+            alignment: end;
+            padding-bottom: 3px;
+            BatteryIcon {
+                height: 15px;
+                level: root.battery-level;
+                charging: root.battery-charging;
+                low-threshold: root.low-battery-threshold;
+            }
+        }
+    }
+}
+
 
 /// Une sortie audio dans la liste : titre et carte son sur deux lignes, cochée si c'est la sortie active.
 export struct OutputChoice {
@@ -675,6 +786,13 @@ export component IslandWindow inherits Window {
     // Un morceau est en cours : le lecteur remplace l'heure dans l'île ouverte.
     in property <bool> has-track;
     in property <string> date-text;
+    // Batterie (-1 sans batterie) pour l'île ouverte, et alerte affichée dans la pilule.
+    in property <int> battery-level: -1;
+    in property <bool> battery-charging;
+    in property <int> low-battery-threshold: 20;
+    in property <bool> shows-alert;
+    in property <int> alert-level;
+    in property <bool> alert-charging;
     // Plein écran : l'île s'efface en fondu avant que Rust ne cache la fenêtre.
     in property <bool> faded;
     // Ouverture ou fermeture, prévenue après coup : le lecteur ne s'anime qu'île ouverte.
@@ -745,6 +863,37 @@ export component IslandWindow inherits Window {
                 background: root.backdrop-music ? transparent : root.shown-backdrop.with-alpha(0.251);
             }
 
+            // Contenu de la pilule (alerte de batterie), 10 de marge de chaque côté. Il n'apparaît que
+            // quand le trait a presque pris sa hauteur, et s'efface vite quand l'île s'ouvre.
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: 0;
+                width: max(root.island-width - 20px, 0);
+                height: Metrics.closed-height;
+                visible: root.shows-alert;
+                opacity: root.island-height <= Metrics.closed-height
+                    ? clamp((root.island-height - 12px) / (Metrics.closed-height - 12px), 0, 1)
+                    : clamp(1 - root.openness * 3, 0, 1);
+
+                // Le pourcentage s'affiche à droite, en couleur : la pile reste sans chiffre.
+                BatteryIcon {
+                    x: 0;
+                    height: 13px;
+                    level: root.alert-level;
+                    charging: root.alert-charging;
+                    low-threshold: root.low-battery-threshold;
+                    shows-percentage: false;
+                }
+                Text {
+                    x: parent.width - self.width;
+                    text: root.alert-level + "%";
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: root.alert-charging ? #33d666 : #ff453b;
+                    vertical-alignment: center;
+                }
+            }
+
             // Comme sur iPhone : le contenu ouvert apparaît transparent et resserré vers le haut,
             // puis se précise ; il repart de la même façon, plus vite.
             open-layer := Rectangle {
@@ -771,6 +920,9 @@ export component IslandWindow inherits Window {
 
                 IdleOpenView {
                     visible: !root.has-track;
+                    battery-level: root.battery-level;
+                    battery-charging: root.battery-charging;
+                    low-battery-threshold: root.low-battery-threshold;
                     time-text: root.time-text;
                     date-text: root.date-text;
                 }
@@ -783,14 +935,167 @@ export component IslandWindow inherits Window {
     }
 }
 
-/// Icône dans la zone de notification. Le menu gagnera « Réglages… » avec la fenêtre de réglages.
+
+/// Titre de section des réglages.
+component SectionTitle inherits Text {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffffa0;
+}
+
+/// Réglage à curseur : libellé, curseur, valeur à droite.
+component SliderRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value-text;
+    in property <float> minimum;
+    in property <float> maximum;
+    in property <float> step;
+    in property <bool> enabled: true;
+    in-out property <float> value;
+    callback changed();
+
+    padding-top: 4px;
+    padding-bottom: 4px;
+    Text {
+        width: 170px;
+        text: root.label;
+        color: root.enabled ? white : #ffffff60;
+        vertical-alignment: center;
+    }
+    Slider {
+        horizontal-stretch: 1;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: root.step;
+        enabled: root.enabled;
+        value <=> root.value;
+        changed => { root.changed(); }
+    }
+    Text {
+        width: 52px;
+        text: root.value-text;
+        color: #ffffffa0;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}
+
+/// Réglages : chaque changement est enregistré tout de suite.
+export component SettingsWindow inherits Window {
+    title: "Réglages de Notchlet";
+    icon: @image-url("../../../Sources/Notchlet/Assets.xcassets/AppIcon.appiconset/icon_64.png");
+    width: 440px;
+    background: #1c1c1e;
+    default-font-family: "Segoe UI Variable Text";
+    default-font-size: 13px;
+
+    in-out property <float> hover-delay;
+    in-out property <bool> launch-at-login;
+    in-out property <bool> quick-peek;
+    in-out property <float> quick-peek-seconds;
+    in-out property <bool> charge-alert;
+    in-out property <bool> low-battery-alert;
+    in-out property <float> threshold;
+    in-out property <float> alert-seconds;
+    in property <string> hover-delay-text;
+    in property <string> quick-peek-text;
+    in property <string> threshold-text;
+    in property <string> alert-text;
+    callback changed();
+
+    init => { Palette.color-scheme = ColorScheme.dark; }
+
+    VerticalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        padding-top: 24px;
+        padding-bottom: 24px;
+        spacing: 4px;
+
+        SectionTitle { text: "GÉNÉRAL"; }
+        SliderRow {
+            label: "Délai avant l'ouverture";
+            minimum: 0;
+            maximum: 1;
+            step: 0.1;
+            value <=> root.hover-delay;
+            value-text: root.hover-delay-text;
+            changed => { root.changed(); }
+        }
+        CheckBox {
+            text: "Ouvrir Notchlet au démarrage de Windows";
+            checked <=> root.launch-at-login;
+            toggled => { root.changed(); }
+        }
+
+        Rectangle { height: 14px; }
+        SectionTitle { text: "LECTURE EN COURS"; }
+        CheckBox {
+            text: "Ouvrir l'île quand le morceau change";
+            checked <=> root.quick-peek;
+            toggled => { root.changed(); }
+        }
+        SliderRow {
+            label: "Durée de l'aperçu";
+            minimum: 1;
+            maximum: 5;
+            step: 0.5;
+            enabled: root.quick-peek;
+            value <=> root.quick-peek-seconds;
+            value-text: root.quick-peek-text;
+            changed => { root.changed(); }
+        }
+
+        Rectangle { height: 14px; }
+        SectionTitle { text: "BATTERIE"; }
+        CheckBox {
+            text: "Alerte au branchement du chargeur";
+            checked <=> root.charge-alert;
+            toggled => { root.changed(); }
+        }
+        CheckBox {
+            text: "Alerte de batterie faible";
+            checked <=> root.low-battery-alert;
+            toggled => { root.changed(); }
+        }
+        SliderRow {
+            label: "Seuil de batterie faible";
+            minimum: 5;
+            maximum: 50;
+            step: 5;
+            enabled: root.low-battery-alert;
+            value <=> root.threshold;
+            value-text: root.threshold-text;
+            changed => { root.changed(); }
+        }
+        SliderRow {
+            label: "Durée des alertes";
+            minimum: 1;
+            maximum: 10;
+            step: 0.5;
+            value <=> root.alert-seconds;
+            value-text: root.alert-text;
+            changed => { root.changed(); }
+        }
+    }
+}
+
+/// Icône dans la zone de notification : un clic ouvre les réglages, le menu aussi.
 export component Tray inherits SystemTrayIcon {
     icon: @image-url("../../../Sources/Notchlet/Assets.xcassets/AppIcon.appiconset/icon_64.png");
     tooltip: "Notchlet";
 
+    callback open-settings();
     callback quit();
 
+    clicked => { root.open-settings(); }
+
     Menu {
+        MenuItem {
+            title: "Réglages…";
+            activated => { root.open-settings(); }
+        }
+        MenuSeparator { }
         MenuItem {
             title: "Quitter Notchlet";
             activated => { root.quit(); }

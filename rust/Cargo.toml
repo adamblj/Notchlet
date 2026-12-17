@@ -5,3 +5,7 @@ members = ["notchlet-core", "notchlet"]
 [profile.release]
 lto = true
 strip = true
+
+# Pas d' infos de débogage pour les bibliothèques : le dossier target reste petit, nos crates gardent les leurs.
+[profile.dev.package."*"]
+debug = false

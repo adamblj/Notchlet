@@ -216,6 +216,8 @@ final class NotchViewModel: NSObject, ObservableObject {
     }
 
     func startFiles() {
+        shelf.onFilesChanged = { [weak self] in self?.exportShelf() }
+        exportShelf()
         shelf.onScreenshot = { [weak self] url in
             self?.enqueue(ScreenshotActivity(url: url))
         }
@@ -229,6 +231,35 @@ final class NotchViewModel: NSObject, ObservableObject {
     func startTimer() {
         timer.onFinished = { [weak self] in
             self?.enqueue(TimerDoneActivity())
+        }
+        timer.onChange = { [weak self] in self?.exportTimer() }
+        exportTimer()
+    }
+
+    /// Transmet le minuteur au widget de bureau : sa fin suffit, le widget décompte seul.
+    private func exportTimer() {
+        let snapshot = timer.isActive
+            ? TimerSnapshot(endDate: timer.endDate, pausedRemaining: timer.pausedRemaining, total: timer.total)
+            : nil
+        DeskWidgetFiles.write(snapshot, to: "timer.json", kind: TimerSnapshot.kind)
+    }
+
+    private var shelfExport: Task<Void, Never>?
+
+    /// Transmet au widget les derniers fichiers de l'étagère avec leur aperçu. Le widget, dans son
+    /// bac à sable, ne peut pas lire les fichiers eux-mêmes : on lui donne des images toutes faites.
+    private func exportShelf() {
+        shelfExport?.cancel()
+        let urls = Array(shelf.files.suffix(ShelfSnapshot.maxFiles).reversed())
+        let count = shelf.files.count
+        shelfExport = Task { [shelf] in
+            var images: [Data?] = []
+            for url in urls {
+                let image = await shelf.thumbnail(for: url, size: CGSize(width: 64, height: 64)) ?? shelf.icon(for: url)
+                images.append(DeskWidgetFiles.png(image, side: 128))
+            }
+            guard !Task.isCancelled else { return }
+            DeskWidgetFiles.writeShelf(names: urls.map(\.lastPathComponent), images: images, count: count)
         }
     }
 

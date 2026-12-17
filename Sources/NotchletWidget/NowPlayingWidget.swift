@@ -44,11 +44,9 @@ struct NowPlayingEntry: TimelineEntry {
     let snapshot: NowPlayingSnapshot?
     let artwork: NSImage?
 
-    /// Lit les fichiers écrits par Notchlet. Dans le bac à sable, le dossier personnel pointe vers
-    /// le conteneur du widget : on prend le vrai, celui autorisé dans Config/Widget.entitlements.
+    /// Lit les fichiers écrits par Notchlet (voir `widgetFolder`).
     static func read() -> NowPlayingEntry {
-        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
-        let folder = URL(fileURLWithPath: home).appendingPathComponent("Library/Application Support/Notchlet/Widget")
+        let folder = widgetFolder
         let snapshot = (try? Data(contentsOf: folder.appendingPathComponent("nowplaying.json")))
             .flatMap { try? JSONDecoder().decode(NowPlayingSnapshot.self, from: $0) }
         let artwork = snapshot == nil ? nil : NSImage(contentsOf: folder.appendingPathComponent("artwork"))
@@ -85,9 +83,6 @@ struct NowPlayingProvider: TimelineProvider {
         completion(Timeline(entries: NowPlayingEntry.read().lyricEntries(), policy: .never))
     }
 }
-
-/// Ambre de l'accent par défaut de Notchlet.
-private let accent = Color(red: 1, green: 0.62, blue: 0.04)
 
 struct NowPlayingView: View {
     @Environment(\.widgetFamily) private var family
@@ -248,7 +243,6 @@ struct NowPlayingView: View {
     }
 }
 
-@main
 struct NowPlayingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NowPlaying", provider: NowPlayingProvider()) { entry in

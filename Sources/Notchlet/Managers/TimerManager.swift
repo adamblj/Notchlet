@@ -5,14 +5,16 @@ import AppKit
 @MainActor
 final class TimerManager: NSObject, ObservableObject {
     /// Fin prévue, quand le minuteur tourne.
-    @Published private(set) var endDate: Date?
+    @Published private(set) var endDate: Date? { didSet { onChange?() } }
     /// Temps restant figé, quand le minuteur est en pause.
-    @Published private(set) var pausedRemaining: TimeInterval?
+    @Published private(set) var pausedRemaining: TimeInterval? { didSet { onChange?() } }
     /// Durée totale, pour la barre de progression.
     @Published private(set) var total: TimeInterval = 0
 
     /// Appelé quand le temps est écoulé.
     var onFinished: (@MainActor () -> Void)?
+    /// Appelé à chaque départ, pause, reprise, ajout de temps ou arrêt (pour le widget de bureau).
+    var onChange: (@MainActor () -> Void)?
 
     private var timer: Timer?
 

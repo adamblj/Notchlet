@@ -7,7 +7,9 @@ import UniformTypeIdentifiers
 /// Les fichiers restent à leur place : les retirer de l'étagère ne les supprime jamais.
 @MainActor
 final class ShelfManager: NSObject, ObservableObject {
-    @Published private(set) var files: [URL] = []
+    @Published private(set) var files: [URL] = [] { didSet { onFilesChanged?() } }
+    /// Appelé à chaque ajout ou retrait (pour le widget de bureau).
+    var onFilesChanged: (@MainActor () -> Void)?
 
     /// Appelé quand une nouvelle capture d'écran arrive sur l'étagère.
     var onScreenshot: ((URL) -> Void)?

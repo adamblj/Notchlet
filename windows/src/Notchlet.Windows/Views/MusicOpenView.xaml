@@ -146,9 +146,21 @@
         <!-- Commandes de lecture, centrées ; le bouton de volume à droite -->
         <Grid x:Name="ControlsRow" Margin="0,12,0,0">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+            <!-- Doubles triangles dessinés à la taille réelle (sans étirement), comme les symboles de l'iPhone :
+                 coins arrondis par le trait, et la pointe du second triangle touche le dos du premier.
+                 Sans morceau précédent ou suivant (une vidéo seule), ils laissent la place à −10 s / +10 s. -->
             <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Click="OnPrevious" AutomationProperties.Name="Précédent">
-                <Path Style="{StaticResource ControlIcon}" StrokeThickness="3" Width="27" Height="17"
-                      Data="M 0,8 L 12,0 L 12,16 Z M 12,8 L 24,0 L 24,16 Z" />
+                <Grid>
+                    <Path x:Name="PreviousArrows" Style="{StaticResource ControlIcon}" StrokeThickness="3" Stretch="None" Width="28" Height="16"
+                          Data="M 1.5,8 L 12.5,1.5 L 12.5,14.5 Z M 15,8 L 26,1.5 L 26,14.5 Z" />
+                    <Grid x:Name="BackTen" Width="22" Height="23" Visibility="Collapsed">
+                        <Path Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 11,3.5 A 9.5,9.5 0 1 1 2.77,8.25" />
+                        <Path Style="{StaticResource ControlIcon}" StrokeThickness="1" Stretch="None" Data="M 6.5,3.5 L 11.5,0.5 L 11.5,6.5 Z" />
+                        <TextBlock Text="10" FontFamily="{StaticResource TextFont}" FontSize="8.5" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,3,0,0" />
+                    </Grid>
+                </Grid>
             </Button>
             <Button x:Name="PlayPauseButton" Style="{StaticResource IconButton}" Click="OnPlayPause" AutomationProperties.Name="Lecture" Margin="36,0" Width="34" Height="34">
                 <Grid>
@@ -163,14 +175,47 @@
                 </Grid>
             </Button>
             <Button x:Name="NextButton" Style="{StaticResource IconButton}" Click="OnNext" AutomationProperties.Name="Suivant">
-                <Path Style="{StaticResource ControlIcon}" StrokeThickness="3" Width="27" Height="17"
-                      Data="M 0,0 L 12,8 L 0,16 Z M 12,0 L 24,8 L 12,16 Z" />
+                <Grid>
+                    <Path x:Name="NextArrows" Style="{StaticResource ControlIcon}" StrokeThickness="3" Stretch="None" Width="28" Height="16"
+                          Data="M 26.5,8 L 15.5,1.5 L 15.5,14.5 Z M 13,8 L 2,1.5 L 2,14.5 Z" />
+                    <Grid x:Name="ForwardTen" Width="22" Height="23" Visibility="Collapsed">
+                        <Path Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 11,3.5 A 9.5,9.5 0 1 0 19.23,8.25" />
+                        <Path Style="{StaticResource ControlIcon}" StrokeThickness="1" Stretch="None" Data="M 15.5,3.5 L 10.5,0.5 L 10.5,6.5 Z" />
+                        <TextBlock Text="10" FontFamily="{StaticResource TextFont}" FontSize="8.5" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,3,0,0" />
+                    </Grid>
+                </Grid>
             </Button>
         </StackPanel>
-            <!-- Icône de la sortie en cours (haut-parleur ou casque) ; déplie la ligne de volume. -->
+            <!-- Appareil qui joue, en relief comme sur Mac (métal argenté, ombre portée) : l'ordinateur, ou le casque.
+                 Déplie la ligne de volume. Ouverte, l'icône est bleue sur un rond gris. -->
             <Button x:Name="VolumeButton" Style="{StaticResource IconButton}" Click="OnVolumeToggle"
-                    AutomationProperties.Name="Volume" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <TextBlock x:Name="VolumeGlyph" FontSize="16" Text="&#xE767;" />
+                    AutomationProperties.Name="Volume et sortie audio" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <!-- Zone de clic rognée au ras du rond à droite et en bas (44 × 40 sans ça) : le coin qui agrandit l'île est
+                     juste à côté. Le rond (31,2 au milieu) reste entier. -->
+                <Button.Clip><RectangleGeometry Rect="0,0,38.5,36" /></Button.Clip>
+                <Grid Width="36" Height="32">
+                    <!-- 31,2 : 39 pixels à 125 %, comme la case (45) moins l'ordinateur (25) : même jour des deux côtés. -->
+                    <Ellipse x:Name="VolumeBadge" Width="31.2" Height="31.2" Fill="#3A3A3C" Opacity="0" />
+                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Grid.Effect>
+                            <DropShadowEffect Color="Black" Opacity="0.7" BlurRadius="3" ShadowDepth="1.5" Direction="270" />
+                        </Grid.Effect>
+                        <!-- Un peu plus petit que le rond et remonté d'un demi-point : la base large et l'ombre le font paraître bas.
+                             Largeur paire : centrée dans la case de 36 sans demi-point, donc sans décalage d'un pixel. -->
+                        <Path x:Name="LaptopIcon" Width="20" Height="14" Stretch="Uniform" Margin="0,0,0,1">
+                            <Path.Data>
+                                <GeometryGroup FillRule="EvenOdd">
+                                    <RectangleGeometry Rect="3,0.5,16,11.5" RadiusX="2" RadiusY="2" />
+                                    <RectangleGeometry Rect="4.9,2.4,12.2,7.7" RadiusX="0.6" RadiusY="0.6" />
+                                    <RectangleGeometry Rect="0,13,22,2.4" RadiusX="1.2" RadiusY="1.2" />
+                                </GeometryGroup>
+                            </Path.Data>
+                        </Path>
+                        <TextBlock x:Name="HeadphonesIcon" FontSize="18" Text="&#xE7F6;" Visibility="Collapsed" />
+                    </Grid>
+                </Grid>
             </Button>
         </Grid>
         </StackPanel>

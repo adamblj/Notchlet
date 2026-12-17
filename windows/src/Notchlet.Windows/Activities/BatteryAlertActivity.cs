@@ -20,8 +20,8 @@ sealed class BatteryAlertActivity : IActivity, IClosedContent
         Id = isCharging ? "battery.charging" : "battery.low";
         Halo = isCharging ? ((System.Windows.Media.SolidColorBrush)BatteryIcon.Green).Color : null;
 
-        // Le pourcentage s'affiche à droite, en couleur : la pile reste sans chiffre.
-        var icon = new BatteryIcon(13, showsPercentage: false);
+        // Le pourcentage s'affiche à droite, en couleur.
+        var icon = new BatteryIcon(13) { ShowsBolt = false };
         // Alerte de batterie faible : la pile est rouge, quel que soit le seuil choisi dans les réglages.
         if (!isCharging) icon.LowThreshold = 100;
         icon.Set(level, isCharging);

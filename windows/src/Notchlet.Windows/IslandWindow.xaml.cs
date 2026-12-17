@@ -43,7 +43,7 @@ public partial class IslandWindow : Window
         width.SnapTo(shape.Width);
         height.SnapTo(shape.Height);
         radius.SnapTo(shape.Radius);
-        IslandPath.Margin = IslandFill.Margin = ContentHost.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
+        IslandPath.Margin = IslandFill.Margin = ContentHost.Margin = Handles.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
         BackdropBrush.EndPoint = new Point(0, IslandModel.OpenHeight);
         OpenLayer.Width = model.OpenSize.Width - 2 * OpenSideInset;
         for (var i = 0; i < BackdropSteps; i++) BackdropBrush.GradientStops.Add(new GradientStop());
@@ -107,6 +107,7 @@ public partial class IslandWindow : Window
     void OnGripDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        PressHandle(sender, true);
         // Double-clic : retour en douceur à la taille d'origine.
         if (e.ClickCount == 2)
         {
@@ -138,7 +139,53 @@ public partial class IslandWindow : Window
     }
 
     // Souris relâchée : l'île finit de rejoindre la taille, puis elle est enregistrée (OnResizeFrame).
-    void OnGripReleased(object sender, MouseEventArgs e) => dragging = false;
+    void OnGripReleased(object sender, MouseEventArgs e)
+    {
+        dragging = false;
+        PressHandle(sender, false);
+        OnGripHover(sender, e);
+    }
+
+    /// La poignée d'un coin apparaît au survol de ce coin et reste pendant qu'on le tire.
+    void OnGripHover(object sender, MouseEventArgs e)
+    {
+        var grip = (UIElement)sender;
+        ShowHandle(ReferenceEquals(grip, GripLeft), grip.IsMouseOver || grip.IsMouseCaptured);
+    }
+
+    // Les poignées débordent de l'île de 7 sur les côtés et en bas (voir IslandWindow.xaml).
+    const double HandleOverhang = 7;
+
+    /// Comme sur l'iPhone, la poignée grossit un peu avec un petit rebond quand on appuie, et revient en douceur.
+    void PressHandle(object grip, bool pressed)
+    {
+        var scale = ReferenceEquals(grip, GripLeft) ? HandleLeftScale : HandleRightScale;
+        ScaleHandle(scale, pressed ? 1.15 : 1, pressed ? 0.3 : 0.35, new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = pressed ? 0.6 : 0.3 });
+    }
+
+    /// Au survol du coin, la poignée surgit en rebondissant (petite puis à sa taille, avec un léger dépassement,
+    /// comme un ressort) ; elle repart en rapetissant et en s'effaçant.
+    void ShowHandle(bool left, bool show)
+    {
+        var (handle, scale) = left ? (HandleLeft, HandleLeftScale) : (HandleRight, HandleRightScale);
+        var i = left ? 0 : 1;
+        if (handleShown[i] == show) return;
+        handleShown[i] = show;
+        // Repart de petit, sauf si elle était encore en train de s'effacer.
+        if (show && handle.Opacity == 0) { scale.BeginAnimation(ScaleTransform.ScaleXProperty, null); scale.BeginAnimation(ScaleTransform.ScaleYProperty, null); scale.ScaleX = scale.ScaleY = 0.5; }
+        handle.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromSeconds(show ? 0.12 : 0.2)));
+        if (show) ScaleHandle(scale, 1, 0.4, new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.7 });
+        else ScaleHandle(scale, 0.7, 0.2, new CubicEase { EasingMode = EasingMode.EaseIn });
+    }
+
+    readonly bool[] handleShown = new bool[2];
+
+    static void ScaleHandle(ScaleTransform scale, double to, double seconds, IEasingFunction ease)
+    {
+        var anim = new DoubleAnimation(to, TimeSpan.FromSeconds(seconds)) { EasingFunction = ease };
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
+    }
 
     void StartResize(Size2 target)
     {
@@ -295,6 +342,8 @@ public partial class IslandWindow : Window
         OpenLayer.Width = model.OpenSize.Width - 2 * OpenSideInset;
         Grips.Width = shape.Width;
         Grips.Height = shape.Height;
+        Handles.Width = shape.Width + 2 * HandleOverhang;
+        Handles.Height = shape.Height + HandleOverhang;
         // Les poignées rentrent un peu, pour rester dans les coins arrondis.
         GripLeft.Margin = GripRight.Margin = new Thickness(shape.Radius * 0.2);
         var isOpen = model.State == IslandState.Open;
@@ -304,6 +353,7 @@ public partial class IslandWindow : Window
         if (isOpen && (!wasOpen || resizing || OpenLayerHeight > OpenLayer.Height)) OpenLayer.Height = OpenLayerHeight;
         OpenLayer.IsHitTestVisible = isOpen;
         Grips.IsHitTestVisible = isOpen;
+        if (!isOpen) { ShowHandle(true, false); ShowHandle(false, false); }
         SetClickThrough(!isOpen);
         if (isOpen != wasOpen) AnimateOpenContent(isOpen);
         wasOpen = isOpen;

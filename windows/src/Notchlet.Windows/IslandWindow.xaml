@@ -42,10 +42,12 @@
             <Grid x:Name="Grips" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
                 <Border x:Name="GripLeft" Width="18" Height="18" Background="Transparent"
                         HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                        MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" LostMouseCapture="OnGripReleased" />
+                        MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" LostMouseCapture="OnGripReleased"
+                        MouseEnter="OnGripHover" MouseLeave="OnGripHover" />
                 <Border x:Name="GripRight" Width="18" Height="18" Background="Transparent"
                         HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                        MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" LostMouseCapture="OnGripReleased" />
+                        MouseLeftButtonDown="OnGripDown" MouseMove="OnGripMove" MouseLeftButtonUp="OnGripUp" LostMouseCapture="OnGripReleased"
+                        MouseEnter="OnGripHover" MouseLeave="OnGripHover" />
             </Grid>
             <ContentControl x:Name="OpenLayer" Width="309" Height="150" Margin="0,12,0,0"
                             HorizontalAlignment="Center" VerticalAlignment="Top"
@@ -56,6 +58,64 @@
               IsHitTestVisible="False" Opacity="0">
             <Path.Stroke><SolidColorBrush x:Name="OutlineBrush" Color="#B8B8B8" /></Path.Stroke>
         </Path>
+        </Grid>
+        <!-- Poignées de redimensionnement, comme celles des widgets de l'iPhone : un arc épais de verre posé à
+             cheval sur le coin arrondi, qui déborde de l'île. Le verre est fait de couches : corps blanc
+             translucide, bord extérieur éclairé (plus vif en haut), bord intérieur discret, reflet brillant
+             près du haut et ombre douce. Visible au survol du coin et pendant qu'on le tire ; il grossit à
+             l'appui (voir PressHandle). Ne prend pas les clics. Hors de la découpe du contenu pour pouvoir
+             déborder ; taille fixée par le code (île + 7 de chaque côté et en bas). Chaque case de 53 a le
+             centre du coin (rayon 34 de l'île) à 12 ; 12 : l'arc va de 6° à 84° :
+             ses bouts arrondis finissent presque dans le prolongement des bords droits, collés à l'île. -->
+        <Grid x:Name="Handles" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
+            <Grid.Resources>
+                <Style x:Key="HandleArc" TargetType="Path">
+                    <Setter Property="StrokeStartLineCap" Value="Round" />
+                    <Setter Property="StrokeEndLineCap" Value="Round" />
+                </Style>
+                <!-- Le verre, ses bords et son reflet ; l'ombre est portée par l'ensemble. -->
+                <Grid x:Key="HandleGlass" x:Shared="False">
+                    <Grid.Effect>
+                        <DropShadowEffect Color="Black" ShadowDepth="1.5" BlurRadius="10" Opacity="0.5" />
+                    </Grid.Effect>
+                    <Path Style="{StaticResource HandleArc}" StrokeThickness="10" Data="M 45.81,15.55 A 34,34 0 0 1 15.55,45.81">
+                        <Path.Stroke>
+                            <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#5CFFFFFF" />
+                                <GradientStop Offset="0.5" Color="#33FFFFFF" />
+                                <GradientStop Offset="1" Color="#24FFFFFF" />
+                            </LinearGradientBrush>
+                        </Path.Stroke>
+                    </Path>
+                    <Path Style="{StaticResource HandleArc}" StrokeThickness="1.2" Data="M 50.19,16.01 A 38.4,38.4 0 0 1 16.01,50.19">
+                        <Path.Stroke>
+                            <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#F2FFFFFF" />
+                                <GradientStop Offset="1" Color="#59FFFFFF" />
+                            </LinearGradientBrush>
+                        </Path.Stroke>
+                    </Path>
+                    <Path Style="{StaticResource HandleArc}" StrokeThickness="1" Stroke="#40FFFFFF"
+                          Data="M 41.44,15.09 A 29.6,29.6 0 0 1 15.09,41.44" />
+                    <Path Style="{StaticResource HandleArc}" StrokeThickness="2.2" Stroke="#E6FFFFFF"
+                          Data="M 47.90,20.95 A 37,37 0 0 1 43.38,31.61">
+                        <Path.Effect><BlurEffect Radius="1.5" /></Path.Effect>
+                    </Path>
+                </Grid>
+            </Grid.Resources>
+            <!-- Le grossissement à l'appui part du milieu de l'arc (36 ; 36 dans la case de 53). -->
+            <Grid x:Name="HandleRight" Width="53" Height="53" HorizontalAlignment="Right" VerticalAlignment="Bottom" Opacity="0">
+                <ContentControl Content="{StaticResource HandleGlass}" RenderTransformOrigin="0.68,0.68">
+                    <ContentControl.RenderTransform><ScaleTransform x:Name="HandleRightScale" /></ContentControl.RenderTransform>
+                </ContentControl>
+            </Grid>
+            <Grid x:Name="HandleLeft" Width="53" Height="53" HorizontalAlignment="Left" VerticalAlignment="Bottom" Opacity="0"
+                  RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><ScaleTransform ScaleX="-1" /></Grid.RenderTransform>
+                <ContentControl Content="{StaticResource HandleGlass}" RenderTransformOrigin="0.68,0.68">
+                    <ContentControl.RenderTransform><ScaleTransform x:Name="HandleLeftScale" /></ContentControl.RenderTransform>
+                </ContentControl>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

@@ -28,6 +28,20 @@ public class PlaybackProgressTests
         Assert.Equal(0, At(50, 0, true).Fraction(T0.AddSeconds(5)));
 
     [Fact]
+    public void SkipTarget_MovesFromTheEstimatedPosition()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(23), At(10, 200, true).SkipTarget(TimeSpan.FromSeconds(10), T0.AddSeconds(3)));
+        Assert.Equal(TimeSpan.FromSeconds(40), At(50, 200, false).SkipTarget(TimeSpan.FromSeconds(-10), T0));
+    }
+
+    [Fact]
+    public void SkipTarget_StaysWithinTheTrack()
+    {
+        Assert.Equal(TimeSpan.Zero, At(4, 200, false).SkipTarget(TimeSpan.FromSeconds(-10), T0));
+        Assert.Equal(TimeSpan.FromSeconds(200), At(195, 200, false).SkipTarget(TimeSpan.FromSeconds(10), T0));
+    }
+
+    [Fact]
     public void FormatRemaining_Formats()
     {
         Assert.Equal("-1:05", PlaybackProgress.FormatRemaining(TimeSpan.FromSeconds(65)));

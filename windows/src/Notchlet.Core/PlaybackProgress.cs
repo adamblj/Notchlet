@@ -14,6 +14,13 @@ public sealed record PlaybackProgress(TimeSpan Position, TimeSpan Duration, bool
     public double Fraction(DateTime now) =>
         Duration <= TimeSpan.Zero ? 0 : EstimatedPosition(now) / Duration;
 
+    /// Où aller pour reculer ou avancer de `by` (boutons −10 s / +10 s), sans sortir du morceau.
+    public TimeSpan SkipTarget(TimeSpan by, DateTime now)
+    {
+        var target = EstimatedPosition(now) + by;
+        return target < TimeSpan.Zero ? TimeSpan.Zero : target > Duration ? Duration : target;
+    }
+
     /// « 1:05 », ou « 1:02:03 » au-delà d'une heure.
     public static string FormatTime(TimeSpan time)
     {

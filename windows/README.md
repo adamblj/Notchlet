@@ -20,14 +20,17 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   douceur. Rien ne grossit : la barre s'allonge, les boutons s'écartent ou se resserrent, et les
   lignes s'espacent. Elle reste ouverte quelques secondes si on lâche le coin en dehors. La taille
   est gardée ; un double-clic sur un coin revient à la taille d'origine. Fermée, l'île ne change pas.
+  Au survol d'un coin, une poignée en verre, comme sur l'iPhone, surgit avec un petit rebond le
+  long de l'arrondi, et grossit un peu quand on appuie.
 - **Halo** : seulement autour de l'île fermée ; ouverte, il laisse la place à un fin contour gris.
 - **Police** : Inter (licence SIL OFL), proche de la police d'Apple, intégrée à l'app.
 - **Musique** : toute app qui publie ses médias à Windows (Spotify, Deezer, YouTube dans un
   navigateur, lecteur Windows…). Île ouverte, façon iPhone : pochette, titre, artiste,
   égaliseur qui suit le niveau du son joué par le PC, temps
   écoulé et restant, barre de progression qui avance en continu et qu'on clique ou fait glisser, précédent /
-  lecture-pause / suivant (grisés quand l'app ne les propose pas, comme une vidéo seule dans
-  un navigateur). Le style de couleur se choisit dans les réglages : Dégradé (par défaut), la
+  lecture-pause / suivant, aux doubles triangles comme sur iPhone. Quand l'app ne propose pas le
+  morceau précédent ou suivant (une vidéo seule dans un navigateur), le bouton devient −10 s ou
+  +10 s ; sans position connue, il reste grisé. Le style de couleur se choisit dans les réglages : Dégradé (par défaut), la
   couleur la plus présente de la pochette (ou du logo du site) teinte l'égaliseur, la barre de
   progression et le haut de l'île, en un léger dégradé fondu dans le noir ; Coloré, la même
   couleur sans teinter l'île ; Monochrome, tout en blanc et la pochette en noir et blanc. Sans musique,
@@ -37,8 +40,8 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   tout se fait en simple fondu. Un clic sur le haut du lecteur (pochette, titre, artiste) met
   au premier plan l'app qui joue, ou l'onglet du navigateur qui joue ; à partir de la barre de
   progression et en dessous, un clic ne l'ouvre pas.
-- **Volume** : à droite des commandes, un bouton (haut-parleur, ou casque si la sortie en est
-  un) déplie l'île vers le bas avec une ligne de volume : une barre qu'on clique ou fait
+- **Volume** : à droite des commandes, un bouton en relief argenté, comme sur Mac (l'ordinateur,
+  ou un casque si la sortie en est un), bleu sur un rond gris tant qu'il est ouvert, déplie l'île vers le bas avec une ligne de volume : une barre qu'on clique ou fait
   glisser, qui suit aussi les touches de volume du clavier. Un bouton à côté (dès qu'il y a une
   sortie audio) remplace le lecteur par la liste des sorties : le lecteur glisse vers le haut
   en se floutant, les pastilles de verre (icône, nom, carte son) arrivent une à une et l'île
@@ -60,11 +63,12 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   lecteur intégré comme « ansembed.net »), Notchlet affiche le nom du site, pris dans le titre
   de la page (« Anime-Sama ») ou tiré de l'adresse (« Netflix »).
 - **Aperçu rapide** : l'île s'ouvre 2 secondes quand le morceau change.
-- **Sans musique** : l'heure, la date et la batterie dans l'île ouverte.
+- **Sans musique** : l'heure, la date et la batterie dans l'île ouverte : une pile comme sur
+  iPhone, sans chiffre, verte avec un éclair en charge.
 - **Alertes de batterie** : l'île devient une pilule 3 secondes (batterie et pourcentage, qui
   arrivent en fondu une fois la pilule formée), et son halo change de couleur (le contour, île ouverte). Au branchement
   du chargeur, il passe au vert un instant en fondu. Sous 20 % (réglable), il passe au rouge
-  orangé et le reste jusqu'au branchement (avec un son), et la pile de l'alerte est rouge. Rien sur un PC sans batterie.
+  orangé et le reste jusqu'au branchement (avec un son), et la pile de l'alerte est rouge (verte, sans éclair, au branchement). Rien sur un PC sans batterie.
 - **Icône près de l'horloge** : un clic ouvre les réglages ; clic droit pour quitter.
 
 À venir : le calendrier de l'iPhone (iCloud), le HUD volume, les appareils Bluetooth.

@@ -40,6 +40,7 @@ public partial class MusicOpenView : UserControl
         this.media = media;
         ArtworkHost.Content = artwork;
         EqualizerHost.Content = equalizer;
+        LaptopIcon.Fill = HeadphonesIcon.Foreground = deviceMetal;
         media.Changed += Refresh;
         // Casque branché ou débranché, île ouverte : l'icône et la liste suivent tout de suite.
         AudioOutput.DefaultChanged += () => { if (isActive) RefreshOutput(); };
@@ -78,6 +79,11 @@ public partial class MusicOpenView : UserControl
     /// Clic sur le bouton de volume : l'app déplie ou replie la ligne (l'île change de taille).
     public event Action? VolumeToggled;
 
+    // Métal argenté, clair en haut et plus sombre en bas, comme éclairé par-dessus ; bleu quand c'est ouvert.
+    static readonly Color SelectedBlue = Color.FromRgb(0x0A, 0x84, 0xFF);
+    static readonly Color MetalTop = Color.FromRgb(0xD9, 0xD9, 0xD9), MetalBottom = Color.FromRgb(0x80, 0x80, 0x80);
+    readonly LinearGradientBrush deviceMetal = new(MetalTop, MetalBottom, 90);
+
     /// Ligne de volume affichée : elle apparaît en fondu pendant que l'île grandit et s'efface pendant
     /// qu'elle rentre. Repliée, elle referme aussi la liste des sorties.
     public bool ShowsVolume
@@ -89,6 +95,12 @@ public partial class MusicOpenView : UserControl
             if (value) RefreshOutput();
             else ShowOutputs(false);
             Fade(VolumeRow, value, value ? 0.2 : 0.15);
+            // Comme sur Mac : ouvert, l'appareil passe du métal au bleu, sur le rond gris.
+            var duration = TimeSpan.FromSeconds(0.2);
+            deviceMetal.GradientStops[0].BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(value ? SelectedBlue : MetalTop, duration));
+            deviceMetal.GradientStops[1].BeginAnimation(GradientStop.ColorProperty,
+                new ColorAnimation(value ? Color.FromArgb(0xB3, 0x0A, 0x84, 0xFF) : MetalBottom, duration));
+            VolumeBadge.BeginAnimation(OpacityProperty, new DoubleAnimation(value ? 1 : 0, duration));
         }
     }
 
@@ -123,7 +135,11 @@ public partial class MusicOpenView : UserControl
     {
         var devices = AudioOutput.Devices();
         var current = AudioOutput.DefaultDeviceId();
-        VolumeGlyph.Text = OutputGlyph.Text = GlyphOf(devices.FirstOrDefault(d => d.Id == current)?.IsHeadphones ?? false);
+        var isHeadphones = devices.FirstOrDefault(d => d.Id == current)?.IsHeadphones ?? false;
+        // Le bouton du lecteur montre l'appareil, comme sur Mac : l'ordinateur, ou le casque.
+        LaptopIcon.Visibility = isHeadphones ? Visibility.Collapsed : Visibility.Visible;
+        HeadphonesIcon.Visibility = isHeadphones ? Visibility.Visible : Visibility.Collapsed;
+        OutputGlyph.Text = GlyphOf(devices.FirstOrDefault(d => d.Id == current)?.IsHeadphones ?? false);
         OutputButton.Visibility = devices.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         // Mêmes sorties qu'affichées (on vient d'en choisir une) : seule la coche bouge, les pastilles
         // restent en place avec leur lumière. Sinon la liste est refaite, sauf pendant qu'elle s'efface.
@@ -376,8 +392,7 @@ public partial class MusicOpenView : UserControl
         artwork.SetImage(track?.Artwork, track?.ArtworkIsSiteIcon ?? false);
         artwork.SetPaused(!media.IsPlaying);
         ShowPlaying(media.IsPlaying);
-        PreviousButton.IsEnabled = media.CanSkipPrevious;
-        NextButton.IsEnabled = media.CanSkipNext;
+        RefreshSkipButtons();
         RefreshAccent(track?.Accent);
         equalizer.Set(media.IsPlaying, isActive);
         RefreshProgress();
@@ -523,7 +538,32 @@ public partial class MusicOpenView : UserControl
         fill.BeginAnimation(HeightProperty, grow);
     }
 
-    void OnPrevious(object sender, RoutedEventArgs e) => _ = media.PreviousAsync();
+    /// Sans morceau précédent ou suivant (une vidéo seule), le bouton grisé devient −10 s ou +10 s,
+    /// si la position est connue ; sinon il reste grisé.
+    void RefreshSkipButtons()
+    {
+        var seekable = media.Progress is { } progress && progress.Duration > TimeSpan.Zero;
+        bool backTen = !media.CanSkipPrevious && seekable, forwardTen = !media.CanSkipNext && seekable;
+        PreviousButton.IsEnabled = media.CanSkipPrevious || backTen;
+        NextButton.IsEnabled = media.CanSkipNext || forwardTen;
+        PreviousArrows.Visibility = backTen ? Visibility.Collapsed : Visibility.Visible;
+        BackTen.Visibility = backTen ? Visibility.Visible : Visibility.Collapsed;
+        NextArrows.Visibility = forwardTen ? Visibility.Collapsed : Visibility.Visible;
+        ForwardTen.Visibility = forwardTen ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetName(PreviousButton, backTen ? "Reculer de 10 secondes" : "Précédent");
+        AutomationProperties.SetName(NextButton, forwardTen ? "Avancer de 10 secondes" : "Suivant");
+    }
+
+    void SkipBy(double seconds)
+    {
+        if (media.Progress is not { } progress || progress.Duration <= TimeSpan.Zero) return;
+        var now = DateTime.Now;
+        var target = progress.SkipTarget(TimeSpan.FromSeconds(seconds), now);
+        smoothProgress.Seeked(target / progress.Duration, now);
+        _ = media.SeekAsync(target);
+    }
+
+    void OnPrevious(object sender, RoutedEventArgs e) { if (media.CanSkipPrevious) _ = media.PreviousAsync(); else SkipBy(-10); }
     void OnPlayPause(object sender, RoutedEventArgs e) => _ = media.PlayPauseAsync();
-    void OnNext(object sender, RoutedEventArgs e) => _ = media.NextAsync();
+    void OnNext(object sender, RoutedEventArgs e) { if (media.CanSkipNext) _ = media.NextAsync(); else SkipBy(10); }
 }

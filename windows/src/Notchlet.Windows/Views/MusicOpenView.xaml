@@ -124,7 +124,7 @@
         </Grid>
 
         <!-- Progression : temps écoulé, barre-curseur (clic ou glissement), temps restant -->
-        <Grid Margin="0,12,0,0">
+        <Grid x:Name="ProgressRow" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -144,7 +144,7 @@
         </Grid>
 
         <!-- Commandes de lecture, centrées ; le bouton de volume à droite -->
-        <Grid Margin="0,12,0,0">
+        <Grid x:Name="ControlsRow" Margin="0,12,0,0">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
             <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Click="OnPrevious" AutomationProperties.Name="Précédent">
                 <Path Style="{StaticResource ControlIcon}" StrokeThickness="3" Width="27" Height="17"

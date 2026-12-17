@@ -217,6 +217,16 @@ public partial class MusicOpenView : UserControl
 
     /// Seul le haut du lecteur (pochette, titre, barre de progression) mène à la fenêtre qui joue :
     /// sous la barre, les commandes et le fond autour ne font rien.
+    /// Île ouverte agrandie ou rétrécie : la hauteur en plus ou en moins se partage entre les deux
+    /// espaces qui séparent les lignes, et les commandes s'écartent ou se resserrent avec la largeur.
+    public void FitTo(Size2 openSize)
+    {
+        var gap = Math.Max(2, 12 + (openSize.Height - IslandModel.OpenHeight) / 2);
+        ProgressRow.Margin = ControlsRow.Margin = new Thickness(0, gap, 0, 0);
+        var spacing = Math.Clamp(36 + (openSize.Width - IslandModel.OpenWidth) / 4, 14, 60);
+        PlayPauseButton.Margin = new Thickness(spacing, 0, spacing, 0);
+    }
+
     public bool IsAboveControls => PlayerArea.IsVisible && Mouse.GetPosition(ProgressBar).Y < ProgressBar.ActualHeight;
 
     void SetVolumeAt(MouseEventArgs e)

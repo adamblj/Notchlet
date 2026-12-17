@@ -178,28 +178,34 @@ public class IslandModelTests
     }
 
     [Fact]
-    public void OpenScale_ZoomsTheOpenIsland()
+    public void OpenSize_SetsWidthAndHeightSeparately()
     {
-        model.OpenScale = 1.5;
+        model.OpenSize = new(420, 200);
         model.State = IslandState.Open;
-        Assert.Equal(IslandModel.OpenWidth * 1.5, model.Shape.Width);
-        Assert.Equal(IslandModel.OpenHeight * 1.5, model.Shape.Height);
+        Assert.Equal(420, model.Shape.Width);
+        Assert.Equal(200, model.Shape.Height);
     }
 
     [Fact]
-    public void OpenScale_LeavesTheClosedIslandAlone()
+    public void OpenSize_LeavesTheClosedIslandAlone()
     {
         var closed = model.Shape;
-        model.OpenScale = 1.5;
+        model.OpenSize = new(420, 200);
         Assert.Equal(closed, model.Shape);
     }
 
     [Fact]
-    public void OpenScale_StaysBetweenEightyAndHundredFiftyPercent()
+    public void OpenSize_StaysWhereTheContentFits()
     {
-        model.OpenScale = 3;
-        Assert.Equal(IslandModel.MaxOpenScale, model.OpenScale);
-        model.OpenScale = 0.1;
-        Assert.Equal(IslandModel.MinOpenScale, model.OpenScale);
+        model.OpenSize = new(1000, 1000);
+        Assert.Equal(new Size2(IslandModel.MaxOpenWidth, IslandModel.MaxOpenHeight), model.OpenSize);
+        model.OpenSize = new(10, 10);
+        Assert.Equal(new Size2(IslandModel.MinOpenWidth, IslandModel.MinOpenHeight), model.OpenSize);
+    }
+
+    [Fact]
+    public void OpenSize_StartsAtTheOriginalSize()
+    {
+        Assert.Equal(new Size2(IslandModel.OpenWidth, IslandModel.OpenHeight), model.OpenSize);
     }
 }

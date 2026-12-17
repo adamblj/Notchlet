@@ -22,6 +22,8 @@ sealed class BatteryAlertActivity : IActivity, IClosedContent
 
         // Le pourcentage s'affiche à droite, en couleur : la pile reste sans chiffre.
         var icon = new BatteryIcon(13, showsPercentage: false);
+        // Alerte de batterie faible : la pile est rouge, quel que soit le seuil choisi dans les réglages.
+        if (!isCharging) icon.LowThreshold = 100;
         icon.Set(level, isCharging);
         Left = icon;
         Right = new TextBlock

@@ -34,16 +34,18 @@ public sealed class IslandModel
     // La barre et la pilule sont des capsules ; l'île ouverte, un rectangle très arrondi.
     const double OpenRadius = 34;
 
-    /// Zoom de l'île ouverte : tout grossit ensemble, de 80 % à 150 %.
-    public const double MinOpenScale = 0.8;
-    public const double MaxOpenScale = 1.5;
+    /// Taille de l'île ouverte choisie en tirant un coin : en dessous, le lecteur ne tiendrait plus.
+    public const double MinOpenWidth = 270;
+    public const double MaxOpenWidth = 440;
+    public const double MinOpenHeight = 150;
+    public const double MaxOpenHeight = 230;
 
     readonly ActivityQueue queue;
     IslandState state;
     IActivity? background;
     bool showsVolume;
     double contentHeightDelta;
-    double openScale = 1;
+    Size2 openSize = new(OpenWidth, OpenHeight);
 
     public IslandModel(ActivityQueue queue)
     {
@@ -85,14 +87,14 @@ public sealed class IslandModel
         set { if (contentHeightDelta != value) { contentHeightDelta = value; Changed?.Invoke(); } }
     }
 
-    /// Zoom de l'île ouverte ; l'île fermée (trait, pilule) garde sa taille.
-    public double OpenScale
+    /// Largeur et hauteur de l'île ouverte (lecteur seul, sans ligne de volume) ; l'île fermée (trait, pilule) garde sa taille.
+    public Size2 OpenSize
     {
-        get => openScale;
+        get => openSize;
         set
         {
-            value = Math.Clamp(value, MinOpenScale, MaxOpenScale);
-            if (openScale != value) { openScale = value; Changed?.Invoke(); }
+            value = new(Math.Clamp(value.Width, MinOpenWidth, MaxOpenWidth), Math.Clamp(value.Height, MinOpenHeight, MaxOpenHeight));
+            if (openSize != value) { openSize = value; Changed?.Invoke(); }
         }
     }
 
@@ -114,8 +116,7 @@ public sealed class IslandModel
         get
         {
             if (state == IslandState.Open)
-                return new(OpenWidth * openScale,
-                    (OpenHeight + (showsVolume ? VolumeRowHeight : 0) + contentHeightDelta) * openScale, OpenRadius * openScale);
+                return new(openSize.Width, openSize.Height + (showsVolume ? VolumeRowHeight : 0) + contentHeightDelta, OpenRadius);
             if (IsCompact)
                 return new(background is null ? CompactWidth : CompactWidthWithMusic, CompactHeight, CompactHeight / 2);
             var wing = Displayed?.ClosedWing ?? 0;
@@ -135,7 +136,7 @@ public sealed class IslandModel
             // souris vient de cliquer, sinon l'île se fermerait sous elle.
             if (state == IslandState.Open)
                 return new(shape.Width + 2 * OpenHoverMargin,
-                    FloatingGap + shape.Height + Math.Max(0, -contentHeightDelta) * openScale + OpenHoverMargin);
+                    FloatingGap + shape.Height + Math.Max(0, -contentHeightDelta) + OpenHoverMargin);
             if (IsCompact)
                 return new(CompactWidth + 2 * CompactHoverMargin, FloatingGap + CompactHeight);
             return new(shape.Width, FloatingGap + shape.Height);

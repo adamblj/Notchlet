@@ -15,9 +15,13 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
 - **Survol** : pousse la souris tout en haut de l'écran, sur la barre ; après un délai réglable
   (0,2 s par défaut), l'île s'ouvre avec une animation « ressort ». Passer sur les onglets juste
   en dessous ne l'ouvre pas. Elle se referme quand la souris s'éloigne.
-- **Taille** : île ouverte, tire un de ses coins du bas pour la grossir ou la rétrécir (de 80 %
-  à 150 %) ; tout le contenu suit et l'île reste centrée. La taille est gardée ; un double-clic
-  sur un coin revient à la taille d'origine. Fermée, l'île ne change pas.
+- **Taille** : île ouverte, tire un de ses coins du bas pour changer sa largeur (de 270 à 440)
+  et sa hauteur (de 150 à 230), chacune de son côté ; l'île reste centrée et suit la souris en
+  douceur. Rien ne grossit : la barre s'allonge, les boutons s'écartent ou se resserrent, et les
+  lignes s'espacent. Elle reste ouverte quelques secondes si on lâche le coin en dehors. La taille
+  est gardée ; un double-clic sur un coin revient à la taille d'origine. Fermée, l'île ne change pas.
+- **Halo** : seulement autour de l'île fermée ; ouverte, il laisse la place à un fin contour gris.
+- **Police** : Inter (licence SIL OFL), proche de la police d'Apple, intégrée à l'app.
 - **Musique** : toute app qui publie ses médias à Windows (Spotify, Deezer, YouTube dans un
   navigateur, lecteur Windows…). Île ouverte, façon iPhone : pochette, titre, artiste,
   égaliseur qui suit le niveau du son joué par le PC, temps
@@ -57,9 +61,9 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
 - **Aperçu rapide** : l'île s'ouvre 2 secondes quand le morceau change.
 - **Sans musique** : l'heure, la date et la batterie dans l'île ouverte.
 - **Alertes de batterie** : l'île devient une pilule 3 secondes (batterie et pourcentage, qui
-  arrivent en fondu une fois la pilule formée), et son halo change de couleur. Au branchement
+  arrivent en fondu une fois la pilule formée), et son halo change de couleur (le contour, île ouverte). Au branchement
   du chargeur, il passe au vert un instant en fondu. Sous 20 % (réglable), il passe au rouge
-  orangé et le reste jusqu'au branchement (avec un son). Rien sur un PC sans batterie.
+  orangé et le reste jusqu'au branchement (avec un son), et la pile de l'alerte est rouge. Rien sur un PC sans batterie.
 - **Icône près de l'horloge** : un clic ouvre les réglages ; clic droit pour quitter.
 
 À venir : le calendrier de l'iPhone (iCloud), le HUD volume, les appareils Bluetooth.

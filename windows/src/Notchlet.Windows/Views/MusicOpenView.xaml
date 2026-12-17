@@ -188,6 +188,13 @@
                 </Grid>
             </Button>
         </StackPanel>
+            <!-- Minuteur, en face du bouton de sortie : ouvre la page Minuteur. Orange pendant un décompte. -->
+            <Button x:Name="TimerButton" Style="{StaticResource IconButton}" Click="OnTimer" AutomationProperties.Name="Minuteur"
+                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Grid Width="36" Height="32">
+                    <Path x:Name="TimerGlyph" Style="{StaticResource StopwatchIcon}" Stroke="#D9D9D9" />
+                </Grid>
+            </Button>
             <!-- Appareil qui joue, en relief comme sur Mac (métal argenté, ombre portée) : l'ordinateur, ou le casque.
                  Déplie la ligne de volume. Ouverte, l'icône est bleue sur un rond gris. -->
             <Button x:Name="VolumeButton" Style="{StaticResource IconButton}" Click="OnVolumeToggle"

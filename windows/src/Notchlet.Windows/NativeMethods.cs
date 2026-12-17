@@ -16,6 +16,10 @@ static partial class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetCursorPos(out POINT point);
 
+    /// Bit 0x8000 : la touche (ou le bouton de souris) est enfoncée en ce moment.
+    [LibraryImport("user32.dll")]
+    public static partial short GetAsyncKeyState(int key);
+
     /// Renvoie 0 (S_OK) en cas de succès.
     [LibraryImport("shell32.dll")]
     public static partial int SHQueryUserNotificationState(out int state);

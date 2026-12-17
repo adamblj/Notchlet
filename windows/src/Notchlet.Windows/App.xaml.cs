@@ -21,6 +21,11 @@ public partial class App : Application
     MusicOpenView musicView = null!;
     BatteryService battery = null!;
     IdleOpenView idleView = null!;
+    readonly Countdown countdown = new();
+    TimerOpenView timerView = null!;
+    readonly System.Windows.Threading.DispatcherTimer timerTick = new() { Interval = TimeSpan.FromSeconds(0.1) };
+    // Page Minuteur demandée par le bouton ⏲, tant que l'île reste ouverte.
+    bool showsTimerPage, leaveTimerPage;
     SettingsWindow? settingsWindow;
 
     // Comme sur Mac : l'alerte reste 3 secondes.
@@ -49,6 +54,8 @@ public partial class App : Application
             model.OpenSize = new(s.IslandWidth, s.IslandHeight);
             // Alerte de batterie faible désactivée pendant que le halo est rouge : il redevient gris tout de suite.
             if (!s.LowBatteryAlertEnabled) island.HaloRest = island.HaloGray;
+            OnTimerTick();
+            UpdateContent();
         };
         // L'app a pu être déplacée depuis l'activation : on remet le bon chemin.
         if (settings.LaunchAtLogin) StartupRegistration.SetEnabled(true);
@@ -93,6 +100,14 @@ public partial class App : Application
             _ = SourceWindow.ShowAsync(track.SourceAppId, track.Title);
             island.Dismiss();
         };
+        // Minuteur : page ouverte par le bouton ⏲ du lecteur ou de l'heure ; le halo se vide pendant le décompte.
+        timerView = new TimerOpenView(countdown);
+        musicView.TimerRequested += ShowTimerPage;
+        idleView.TimerRequested += ShowTimerPage;
+        // Minuteur lancé : l'île se referme tout de suite, il ne reste que le trait et son halo orange.
+        timerView.Started += island.Dismiss;
+        countdown.Changed += () => { timerTick.IsEnabled = countdown.IsActive; UpdateContent(); OnTimerTick(); };
+        timerTick.Tick += (_, _) => OnTimerTick();
         UpdateContent();
         _ = media.StartAsync();
 
@@ -105,8 +120,15 @@ public partial class App : Application
         var hasTrack = media.Track is not null;
         // La ligne de volume appartient au lecteur : sans morceau, l'île reprend sa taille normale.
         if (!hasTrack) model.ShowsVolume = false;
+        // Pendant un minuteur, l'île fermée reste un trait : seul son halo, orange, fait le tour.
         model.Background = hasTrack ? music : null;
-        island.OpenContent = hasTrack ? musicView : idleView;
+        // La page Minuteur ne s'ouvre que par le bouton ⏲ (pour mettre en pause, ajouter une minute ou arrêter).
+        var timerPage = showsTimerPage;
+        if (timerPage) model.ShowsVolume = false;
+        island.OpenContent = timerPage ? timerView : hasTrack ? musicView : idleView;
+        // Choix d'un minuteur : l'île reste ouverte jusqu'au lancement ou à un clic en dehors.
+        island.StaysOpen = timerPage && !countdown.IsActive;
+        musicView.TimerRunning = idleView.TimerRunning = countdown.IsActive;
         UpdateBackdrop();
         UpdateActiveViews();
     }
@@ -116,6 +138,12 @@ public partial class App : Application
     void UpdateBackdrop()
     {
         musicView.ColorStyle = settings.MusicColorStyle;
+        // Pages du minuteur : fond tout noir (le style « Colorée » n'ajoute aucune teinte au fond).
+        if (ReferenceEquals(island.OpenContent, timerView))
+        {
+            island.SetBackdrop(MusicColorStyle.Colored, null);
+            return;
+        }
         if (media.Track is not { } track)
         {
             island.SetBackdrop(null, null);
@@ -132,6 +160,44 @@ public partial class App : Application
         musicView.IsActive = isOpen && ReferenceEquals(island.OpenContent, musicView);
         musicView.ShowsVolume = model.ShowsVolume;
         idleView.IsActive = isOpen && ReferenceEquals(island.OpenContent, idleView);
+        timerView.IsActive = isOpen && ReferenceEquals(island.OpenContent, timerView);
+        // Île refermée : la prochaine ouverture revient à la page normale. On ne change de page qu'à cette
+        // ouverture, sinon le lecteur apparaîtrait pendant que l'île se referme.
+        if (!isOpen && showsTimerPage) leaveTimerPage = true;
+        if (isOpen && leaveTimerPage)
+        {
+            leaveTimerPage = showsTimerPage = false;
+            UpdateContent();
+        }
+    }
+
+    void ShowTimerPage()
+    {
+        showsTimerPage = true;
+        UpdateContent();
+    }
+
+    /// Halo qui se vide, et fin du décompte : pilule « Terminé », son, retour à la page normale.
+    void OnTimerTick()
+    {
+        var now = DateTime.Now;
+        if (countdown.IsFinished(now))
+        {
+            countdown.Stop();
+            showsTimerPage = false;
+            queue.Enqueue(new TimerDoneActivity());
+            if (settings.TimerSoundEnabled) PlayTimerSound();
+            return;
+        }
+        island.TimerElapsed = countdown.IsActive && settings.TimerHaloEnabled ? countdown.Elapsed(now) : null;
+    }
+
+    /// L'alarme de Windows, sinon le son « astérisque ».
+    static void PlayTimerSound()
+    {
+        var alarm = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Alarm01.wav");
+        if (System.IO.File.Exists(alarm)) new System.Media.SoundPlayer(alarm).Play();
+        else System.Media.SystemSounds.Asterisk.Play();
     }
 
     /// Aperçu rapide : l'île s'ouvre quelques secondes quand le morceau change.

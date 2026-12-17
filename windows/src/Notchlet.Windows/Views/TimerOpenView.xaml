@@ -1,0 +1,88 @@
+<UserControl x:Class="Notchlet.Windows.Views.TimerOpenView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Notchlet.Windows.Views">
+    <UserControl.Resources>
+        <!-- Pastille : gris foncé, texte blanc. -->
+        <Style x:Key="Pill" TargetType="Border">
+            <Setter Property="Background" Value="#2C2C2E" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+        <Style x:Key="PillText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource TextFont}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Rond des commandes du décompte (pause, +1 min, arrêt). -->
+        <Style x:Key="Round" TargetType="Border">
+            <Setter Property="Background" Value="#2C2C2E" />
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="CornerRadius" Value="19" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+
+        <!-- Choix d'une durée, comme le minuteur de l'iPhone : la règle des minutes (elle déborde jusqu'aux bords de
+             l'île, où elle s'efface), puis « Lancer le minuteur » et la durée choisie, en grand. -->
+        <StackPanel x:Name="ChoicePanel" VerticalAlignment="Center">
+            <local:MinuteRuler x:Name="Ruler" Margin="-18,0" />
+            <!-- Le temps rétrécit s'il manque de place (au-delà d'une heure, ou île étroite). -->
+            <DockPanel Margin="0,8,0,0">
+                <Button Style="{StaticResource IconButton}" Click="OnStart" DockPanel.Dock="Left" AutomationProperties.Name="Lancer le minuteur">
+                    <Border Background="#40FF9F0A" CornerRadius="15" Height="30" Padding="12,0">
+                        <TextBlock Style="{StaticResource PillText}" Text="Lancer le minuteur" FontSize="12" Foreground="#FF9F0A" Margin="0,0,0,1" />
+                    </Border>
+                </Button>
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Height="40" Margin="6,0,0,0">
+                    <TextBlock x:Name="ChosenText" FontSize="32" FontWeight="Light" FontFamily="{StaticResource DisplayFont}"
+                               Typography.NumeralAlignment="Tabular" Foreground="#FF9F0A" />
+                </Viewbox>
+            </DockPanel>
+        </StackPanel>
+
+
+
+        <!-- Décompte en cours, comme l'Horloge de l'iPhone : le temps en orange (chiffres de même largeur), puis
+             arrêt (rond gris, à gauche), +1 min, et pause / reprise (rond orangé, à droite). Icônes dessinées,
+             centrées dans leur rond. -->
+        <StackPanel x:Name="RunningPanel" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="RemainingText" FontSize="44" FontWeight="Light" FontFamily="{StaticResource DisplayFont}"
+                       Typography.NumeralAlignment="Tabular" Foreground="#FF9F0A" HorizontalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                <Button Style="{StaticResource IconButton}" Click="OnStop" AutomationProperties.Name="Arrêter">
+                    <Border Style="{StaticResource Round}">
+                        <Path Data="M 1,1 L 12,12 M 12,1 L 1,12" Stroke="White" StrokeThickness="2.2" Width="13" Height="13"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="None"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Click="OnAddMinute" Margin="14,0" AutomationProperties.Name="Une minute de plus">
+                    <Border Style="{StaticResource Round}" Width="64">
+                        <TextBlock Style="{StaticResource PillText}" Text="+1 min" Margin="0,0,0,3" />
+                    </Border>
+                </Button>
+                <Button x:Name="PauseButton" Style="{StaticResource IconButton}" Click="OnPauseResume" AutomationProperties.Name="Pause">
+                    <Border Style="{StaticResource Round}" Background="#40FF9F0A">
+                        <Grid>
+                            <StackPanel x:Name="PauseIcon" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Rectangle Width="4.5" Height="15" RadiusX="1.5" RadiusY="1.5" Fill="#FF9F0A" />
+                                <Rectangle Width="4.5" Height="15" RadiusX="1.5" RadiusY="1.5" Fill="#FF9F0A" Margin="4,0,0,0" />
+                            </StackPanel>
+                            <!-- Le triangle penche à gauche : décalé d'un point vers la droite pour paraître centré. -->
+                            <Path x:Name="PlayIcon" Data="M 2,1 L 14,8 L 2,15 Z" Fill="#FF9F0A" Stroke="#FF9F0A" StrokeThickness="2"
+                                  StrokeLineJoin="Round" Width="16" Height="16" Stretch="None" Margin="2,0,0,0"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                        </Grid>
+                    </Border>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+
+    </Grid>
+</UserControl>

@@ -289,6 +289,9 @@ public partial class IslandWindow : Window
     }
 
     /// Ferme l'île tout de suite ; elle ne se rouvre qu'après que la souris en est sortie.
+    /// Tant que c'est vrai, l'île ouverte ne se ferme pas quand la souris la quitte, seulement sur un clic en dehors.
+    public bool StaysOpen { get; set; }
+
     public void Dismiss()
     {
         peekEnd = DateTime.MinValue;
@@ -499,16 +502,63 @@ public partial class IslandWindow : Window
         Backdrop.Opacity = openness;
         // Le halo n'entoure que l'île fermée ; ouverte, il laisse la place à un fin contour, tracé à
         // l'intérieur du bord (la découpe du contenu couperait sa moitié extérieure).
-        Halo.Opacity = 1 - openness;
-        Outline.Opacity = openness * OutlineOpacity;
+        Halo.Opacity = TimerHaloPath.Opacity = 1 - openness;
+        Outline.Opacity = TimerOutline.Opacity = openness * OutlineOpacity;
         if (openness > 0)
         {
             var outline = new RectangleGeometry(new Rect(1, 1, w - 2, h - 2), Math.Max(r - 1, 0), Math.Max(r - 1, 0));
             outline.Freeze();
             Outline.Data = outline;
-            Outline.Width = w;
-            Outline.Height = h;
+            Outline.Width = TimerOutline.Width = w;
+            Outline.Height = TimerOutline.Height = h;
         }
+        UpdateTimerSweep(w, h, r);
+    }
+
+    double? timerElapsed;
+
+    /// Part écoulée du minuteur (0 à 1) : le halo et le contour passent de l'orange au gris, dans le sens des
+    /// aiguilles d'une montre depuis le haut au milieu. null : pas de minuteur, le halo reste d'une couleur.
+    public double? TimerElapsed
+    {
+        set
+        {
+            if (value == timerElapsed) return;
+            timerElapsed = value;
+            ApplyFrame();
+        }
+    }
+
+    void UpdateTimerSweep(double w, double h, double r)
+    {
+        TimerHaloPath.Visibility = TimerOutline.Visibility = timerElapsed is null ? Visibility.Collapsed : Visibility.Visible;
+        if (timerElapsed is not { } elapsed) return;
+        // Sur le trait (6 de haut), un halo épais déborderait de l'autre côté, sous le noir, là où le minuteur est
+        // déjà passé : le trait orange s'affine et se floute moins à mesure que l'île est basse.
+        var tall = Math.Clamp((h - IslandModel.CompactHeight) / (IslandModel.ClosedHeight - IslandModel.CompactHeight), 0, 1);
+        TimerHaloPath.StrokeThickness = 2.5 + 5.5 * tall;
+        TimerHaloBlur.Radius = 5 + 7 * tall;
+        // Le halo est dans la fenêtre entière (l'île centrée, 5 plus bas) ; le contour, dans l'île, 1 en retrait.
+        TimerHaloPath.Data = AlongEdge(w, h, r, elapsed, (Width - w) / 2, IslandModel.FloatingGap);
+        TimerOutline.Data = AlongEdge(w - 2, h - 2, Math.Max(r - 1, 0), elapsed, 1, 1);
+    }
+
+    /// Trait le long du bord de l'île, de `from` (part du tour depuis le haut au milieu) jusqu'au haut au milieu.
+    static Geometry AlongEdge(double w, double h, double r, double from, double x, double y)
+    {
+        var geometry = new StreamGeometry();
+        if (from < 1)
+        {
+            using var context = geometry.Open();
+            var steps = Math.Max(2, (int)Math.Ceiling((1 - from) * 240));
+            Point At(int i) { var p = IslandPerimeter.PointAt(w, h, r, from + (1 - from) * i / steps); return new(x + p.X, y + p.Y); }
+            context.BeginFigure(At(0), false, false);
+            var points = new List<Point>(steps);
+            for (var i = 1; i <= steps; i++) points.Add(At(i));
+            context.PolyLineTo(points, true, true);
+        }
+        geometry.Freeze();
+        return geometry;
     }
 
     /// Fermée, l'île n'a rien de cliquable : tous les clics traversent la fenêtre, halo gris compris.
@@ -569,6 +619,13 @@ public partial class IslandWindow : Window
                      || cursor.X >= Left + (Width - area.Width) / 2 && cursor.X <= Left + (Width + area.Width) / 2
                      && cursor.Y >= Top && cursor.Y <= Top + area.Height;
         var now = DateTime.Now;
+        // Île tenue ouverte (choix d'un minuteur) : seul un clic en dehors la ferme.
+        if (isOpen && StaysOpen)
+        {
+            const int LeftButton = 0x01;
+            if (!inside && (NativeMethods.GetAsyncKeyState(LeftButton) & 0x8000) != 0) Dismiss();
+            return;
+        }
 
         if (isOpen)
         {

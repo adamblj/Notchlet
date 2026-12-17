@@ -23,6 +23,10 @@ public sealed record AppSettings
     /// Niveau de batterie, en pourcentage, sous lequel le halo passe au rouge orangé.
     public int LowBatteryThreshold { get; init; } = 20;
 
+    /// Minuteur : son à la fin, et halo qui se vide pendant le décompte (sinon le halo reste normal).
+    public bool TimerSoundEnabled { get; init; } = true;
+    public bool TimerHaloEnabled { get; init; } = true;
+
     public bool LaunchAtLogin { get; init; }
 }
 

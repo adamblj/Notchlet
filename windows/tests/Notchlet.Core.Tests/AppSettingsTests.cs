@@ -19,6 +19,8 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal(0.2, s.HoverDelaySeconds);
         Assert.Equal(IslandModel.OpenWidth, s.IslandWidth);
         Assert.Equal(IslandModel.OpenHeight, s.IslandHeight);
+        Assert.True(s.TimerSoundEnabled);
+        Assert.True(s.TimerHaloEnabled);
         Assert.True(s.QuickPeekEnabled);
         Assert.Equal(2, s.QuickPeekSeconds);
         Assert.True(s.ChargeAlertEnabled);

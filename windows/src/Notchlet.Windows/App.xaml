@@ -4,6 +4,19 @@
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <!-- Chronomètre du minuteur, dessiné (comme le symbole « timer » d'Apple) : un cadran, son bouton en haut,
+             l'aiguille et une petite couronne. Boîte de 18 × 19, le cadran centré. Couleur : Stroke. -->
+        <Style x:Key="StopwatchIcon" TargetType="Path">
+            <Setter Property="Data" Value="M 2.2,11 A 6.8,6.8 0 1 1 15.8,11 A 6.8,6.8 0 1 1 2.2,11 M 7,1.4 L 11,1.4 M 9,1.4 L 9,4.2 M 9,11 L 9,7.4 M 14,5.6 L 15.4,4.2" />
+            <Setter Property="StrokeThickness" Value="1.8" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="19" />
+            <Setter Property="Stretch" Value="None" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <!-- Inter (licence SIL OFL, voir Fonts/Inter-LICENSE.txt) : proche de la police d'Apple, qu'on ne peut pas
              embarquer hors des appareils Apple. Intégrée à l'app ; la version Display sert aux grands textes. -->
         <FontFamily x:Key="TextFont">/Fonts/#Inter, Segoe UI Variable Text, Segoe UI</FontFamily>

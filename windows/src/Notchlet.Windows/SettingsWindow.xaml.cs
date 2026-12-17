@@ -21,6 +21,8 @@ public partial class SettingsWindow : Window
 
         HoverDelay.Value = settings.HoverDelaySeconds;
         LaunchAtLogin.IsChecked = settings.LaunchAtLogin;
+        TimerSound.IsChecked = settings.TimerSoundEnabled;
+        TimerHalo.IsChecked = settings.TimerHaloEnabled;
         StyleColored.IsChecked = settings.MusicColorStyle == MusicColorStyle.Colored;
         StyleGradient.IsChecked = settings.MusicColorStyle == MusicColorStyle.Gradient;
         StyleMonochrome.IsChecked = settings.MusicColorStyle == MusicColorStyle.Monochrome;
@@ -43,6 +45,8 @@ public partial class SettingsWindow : Window
         {
             HoverDelaySeconds = Math.Round(HoverDelay.Value, 1),
             LaunchAtLogin = LaunchAtLogin.IsChecked == true,
+            TimerSoundEnabled = TimerSound.IsChecked == true,
+            TimerHaloEnabled = TimerHalo.IsChecked == true,
             MusicColorStyle = StyleColored.IsChecked == true ? MusicColorStyle.Colored
                 : StyleGradient.IsChecked == true ? MusicColorStyle.Gradient
                 : StyleMonochrome.IsChecked == true ? MusicColorStyle.Monochrome

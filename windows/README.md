@@ -69,6 +69,12 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   arrivent en fondu une fois la pilule formée), et son halo change de couleur (le contour, île ouverte). Au branchement
   du chargeur, il passe au vert un instant en fondu. Sous 20 % (réglable), il passe au rouge
   orangé et le reste jusqu'au branchement (avec un son), et la pile de l'alerte est rouge (verte, sans éclair, au branchement). Rien sur un PC sans batterie.
+- **Minuteur** : le bouton ⏲ (à gauche du lecteur, ou en haut à droite de l'heure) ouvre une page comme le
+  minuteur de l'iPhone : une règle des minutes qu'on fait glisser (elle garde son élan), ou molette, ou clic.
+  Tant qu'on choisit, l'île reste ouverte ; un clic en dehors la ferme. « Lancer le minuteur » referme l'île :
+  elle reste un simple trait, et un halo orange en fait le tour dans le sens des aiguilles d'une montre en
+  se vidant. Le bouton ⏲ rouvre la page pour mettre en pause, ajouter une minute ou arrêter. À la fin : une
+  pilule « Terminé », un son et un halo orange. Réglages : son à la fin, halo qui se vide.
 - **Icône près de l'horloge** : un clic ouvre les réglages ; clic droit pour quitter.
 
 À venir : le calendrier de l'iPhone (iCloud), le HUD volume, les appareils Bluetooth.

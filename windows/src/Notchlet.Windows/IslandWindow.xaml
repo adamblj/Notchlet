@@ -11,11 +11,17 @@
     <Grid>
         <!-- Halo gris flou autour de l'île : le noir se fond dans ce qu'il y a à l'écran. Découpé
              autour de l'île (HaloHost.Clip), sinon il se verrait à travers le noir transparent. -->
+        <!-- Pendant un minuteur, un trait orange flou longe le bord là où il reste du temps : il raccourcit dans le
+             sens des aiguilles d'une montre depuis le haut au milieu, et le gris réapparaît derrière (tracé par le code). -->
         <Grid x:Name="HaloHost">
             <Path x:Name="IslandPath" Fill="Black" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <Path.Effect>
                     <DropShadowEffect x:Name="Halo" Color="#B8B8B8" ShadowDepth="0" BlurRadius="12" Opacity="1" />
                 </Path.Effect>
+            </Path>
+            <Path x:Name="TimerHaloPath" Stroke="#FF9F0A" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  StrokeLineJoin="Round" Visibility="Collapsed">
+                <Path.Effect><BlurEffect x:Name="TimerHaloBlur" Radius="12" /></Path.Effect>
             </Path>
         </Grid>
         <!-- L'île elle-même : noir un peu transparent, on devine ce qu'il y a derrière. -->
@@ -58,6 +64,9 @@
               IsHitTestVisible="False" Opacity="0">
             <Path.Stroke><SolidColorBrush x:Name="OutlineBrush" Color="#B8B8B8" /></Path.Stroke>
         </Path>
+        <!-- Même contour en orange : la part du minuteur qui reste. -->
+        <Path x:Name="TimerOutline" StrokeThickness="2" Stroke="#FF9F0A" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Top"
+              IsHitTestVisible="False" Opacity="0" Visibility="Collapsed" />
         </Grid>
         <!-- Poignées de redimensionnement, comme celles des widgets de l'iPhone : un arc épais de verre posé à
              cheval sur le coin arrondi, qui déborde de l'île. Le verre est fait de couches : corps blanc

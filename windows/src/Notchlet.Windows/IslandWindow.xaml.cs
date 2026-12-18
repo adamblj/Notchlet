@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -173,7 +173,6 @@ public partial class IslandWindow : Window
     bool dragging;
     Point dragStart;
     Size2 dragStartSize;
-    int dragSide;
     // Taille sous la souris ; l'île la rejoint en douceur, comme la barre de progression.
     Size2 resizeTarget;
     TimeSpan? lastResizeFrame;
@@ -184,7 +183,7 @@ public partial class IslandWindow : Window
     void OnGripDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        PressHandle(sender, true);
+        PressHandle(true);
         // Double-clic : retour en douceur à la taille d'origine.
         if (e.ClickCount == 2)
         {
@@ -194,18 +193,17 @@ public partial class IslandWindow : Window
         dragging = true;
         dragStart = e.GetPosition(this);
         dragStartSize = model.OpenSize;
-        dragSide = ReferenceEquals(sender, GripLeft) ? -1 : 1;
         StartResize(dragStartSize);
         ((UIElement)sender).CaptureMouse();
     }
 
-    /// L'île est centrée : tirer un coin vers l'extérieur l'élargit des deux côtés, d'où le × 2.
+    /// L'île est centrée : tirer le coin vers la droite l'élargit des deux côtés, d'où le × 2.
     /// La largeur suit le geste de côté, la hauteur le geste vers le bas, chacune de son côté.
     void OnGripMove(object sender, MouseEventArgs e)
     {
         if (!dragging) return;
         var d = e.GetPosition(this) - dragStart;
-        resizeTarget = new(Math.Clamp(dragStartSize.Width + 2 * dragSide * d.X, IslandModel.MinOpenWidth, IslandModel.MaxOpenWidth),
+        resizeTarget = new(Math.Clamp(dragStartSize.Width + 2 * d.X, IslandModel.MinOpenWidth, IslandModel.MaxOpenWidth),
             Math.Clamp(dragStartSize.Height + d.Y, IslandModel.MinOpenHeight, IslandModel.MaxOpenHeight));
     }
 
@@ -219,35 +217,36 @@ public partial class IslandWindow : Window
     void OnGripReleased(object sender, MouseEventArgs e)
     {
         dragging = false;
-        PressHandle(sender, false);
-        OnGripHover(sender, e);
+        PressHandle(false);
+        UpdateHandles();
     }
 
-    /// La poignée d'un coin apparaît au survol de ce coin et reste pendant qu'on le tire.
-    void OnGripHover(object sender, MouseEventArgs e)
+    /// La poignée (coin bas droit) n'apparaît, et le coin ne se tire, que tant que Ctrl est maintenu, île ouverte ;
+    /// une fois le coin attrapé, on peut lâcher Ctrl : la poignée reste jusqu'à la fin du geste.
+    void UpdateHandles()
     {
-        var grip = (UIElement)sender;
-        ShowHandle(ReferenceEquals(grip, GripLeft), grip.IsMouseOver || grip.IsMouseCaptured);
+        const int Control = 0x11;
+        var show = model.State == IslandState.Open && (dragging || (NativeMethods.GetAsyncKeyState(Control) & 0x8000) != 0);
+        Grips.IsHitTestVisible = show;
+        ShowHandle(show);
     }
 
     // Les poignées débordent de l'île de 7 sur les côtés et en bas (voir IslandWindow.xaml).
     const double HandleOverhang = 7;
 
     /// Comme sur l'iPhone, la poignée grossit un peu avec un petit rebond quand on appuie, et revient en douceur.
-    void PressHandle(object grip, bool pressed)
+    void PressHandle(bool pressed)
     {
-        var scale = ReferenceEquals(grip, GripLeft) ? HandleLeftScale : HandleRightScale;
-        ScaleHandle(scale, pressed ? 1.15 : 1, pressed ? 0.3 : 0.35, new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = pressed ? 0.6 : 0.3 });
+        ScaleHandle(HandleRightScale, pressed ? 1.15 : 1, pressed ? 0.3 : 0.35, new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = pressed ? 0.6 : 0.3 });
     }
 
-    /// Au survol du coin, la poignée surgit en rebondissant (petite puis à sa taille, avec un léger dépassement,
+    /// Ctrl enfoncé, la poignée surgit en rebondissant (petite puis à sa taille, avec un léger dépassement,
     /// comme un ressort) ; elle repart en rapetissant et en s'effaçant.
-    void ShowHandle(bool left, bool show)
+    void ShowHandle(bool show)
     {
-        var (handle, scale) = left ? (HandleLeft, HandleLeftScale) : (HandleRight, HandleRightScale);
-        var i = left ? 0 : 1;
-        if (handleShown[i] == show) return;
-        handleShown[i] = show;
+        var (handle, scale) = (HandleRight, HandleRightScale);
+        if (handleShown == show) return;
+        handleShown = show;
         // Repart de petit, sauf si elle était encore en train de s'effacer.
         if (show && handle.Opacity == 0) { scale.BeginAnimation(ScaleTransform.ScaleXProperty, null); scale.BeginAnimation(ScaleTransform.ScaleYProperty, null); scale.ScaleX = scale.ScaleY = 0.5; }
         handle.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromSeconds(show ? 0.12 : 0.2)));
@@ -255,7 +254,7 @@ public partial class IslandWindow : Window
         else ScaleHandle(scale, 0.7, 0.2, new CubicEase { EasingMode = EasingMode.EaseIn });
     }
 
-    readonly bool[] handleShown = new bool[2];
+    bool handleShown;
 
     static void ScaleHandle(ScaleTransform scale, double to, double seconds, IEasingFunction ease)
     {
@@ -576,15 +575,14 @@ public partial class IslandWindow : Window
         Handles.Width = shape.Width + 2 * HandleOverhang;
         Handles.Height = shape.Height + HandleOverhang;
         // Les poignées rentrent un peu, pour rester dans les coins arrondis.
-        GripLeft.Margin = GripRight.Margin = new Thickness(shape.Radius * 0.2);
+        GripRight.Margin = new Thickness(shape.Radius * 0.2);
         var isOpen = model.State == IslandState.Open;
         // Le contenu ouvert suit la hauteur de l'île (ligne de volume dépliée ou non), même marge en bas qu'en haut.
         // Il grandit tout de suite mais ne rapetisse pas : la ligne repliée s'efface pendant que l'île rentre,
         // la découpe à la forme de l'île cache le reste.
         if (isOpen && (!wasOpen || resizing || OpenLayerHeight > OpenLayer.Height)) OpenLayer.Height = OpenLayerHeight;
         OpenLayer.IsHitTestVisible = isOpen;
-        Grips.IsHitTestVisible = isOpen;
-        if (!isOpen) { ShowHandle(true, false); ShowHandle(false, false); }
+        UpdateHandles();
         SetClickThrough(!isOpen);
         if (isOpen != wasOpen) AnimateOpenContent(isOpen);
         wasOpen = isOpen;
@@ -872,6 +870,7 @@ public partial class IslandWindow : Window
         if (!IsLoaded) return;
         CheckFullscreen();
         if (hiddenForFullscreen || !NativeMethods.GetCursorPos(out var p)) return;
+        UpdateHandles();
 
         var isOpen = model.State == IslandState.Open;
         // Un menu ouvert ou un glissement en cours tient la souris : l'île reste ouverte même si elle en sort.

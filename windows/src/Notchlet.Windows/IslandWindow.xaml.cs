@@ -43,7 +43,8 @@ public partial class IslandWindow : Window
         width.SnapTo(shape.Width);
         height.SnapTo(shape.Height);
         radius.SnapTo(shape.Radius);
-        IslandPath.Margin = IslandFill.Margin = ContentHost.Margin = Handles.Margin = new Thickness(0, IslandModel.FloatingGap, 0, 0);
+        PlaceBelowGap();
+        DpiChanged += (_, _) => PlaceBelowGap();
         BackdropBrush.EndPoint = new Point(0, IslandModel.OpenHeight);
         OpenLayer.Width = model.OpenSize.Width - 2 * OpenSideInset;
         for (var i = 0; i < BackdropSteps; i++) BackdropBrush.GradientStops.Add(new GradientStop());
@@ -61,6 +62,7 @@ public partial class IslandWindow : Window
         Loaded += (_, _) =>
         {
             PlaceOnPrimaryScreen();
+            UpdateGlass();
             UpdateClosedContent();
             mouseTimer.Start();
         };
@@ -289,12 +291,18 @@ public partial class IslandWindow : Window
         shownBackdrop = key;
 
         // Sans musique, le gris monte vers le bas ; avec la couleur du morceau, elle descend du haut.
-        var fromTop = style == MusicColorStyle.Gradient;
-        var tint = style switch
+        // Style Couleur : la couleur choisie monte du bas, pleine ; Verre : rien, le flou se voit.
+        var fromTop = style == MusicColorStyle.Gradient && islandStyle is not IslandStyle.Solid;
+        var tint = islandStyle switch
         {
-            null => (Color: NeutralAccent, Alpha: TintAlpha),
-            MusicColorStyle.Gradient => (Color: accent ?? NeutralAccent, Alpha: TintAlpha),
-            _ => (Color: accent ?? NeutralAccent, Alpha: (byte)0),
+            IslandStyle.Solid => (Color: islandColor, Alpha: (byte)0xFF),
+            IslandStyle.Glass => (Color: NeutralAccent, Alpha: (byte)0),
+            _ => style switch
+            {
+                null => (Color: NeutralAccent, Alpha: TintAlpha),
+                MusicColorStyle.Gradient => (Color: accent ?? NeutralAccent, Alpha: TintAlpha),
+                _ => (Color: accent ?? NeutralAccent, Alpha: (byte)0),
+            },
         };
         // Changement de morceau ou de style : les couleurs glissent vers les nouvelles au lieu de sauter.
         var duration = TimeSpan.FromSeconds(SystemParameters.ClientAreaAnimation ? 0.6 : 0);
@@ -308,6 +316,128 @@ public partial class IslandWindow : Window
                 Color.FromArgb((byte)Math.Round(tint.Alpha * strength), tint.Color.R, tint.Color.G, tint.Color.B), duration));
             stop.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(offset, duration));
         }
+    }
+
+    IslandStyle islandStyle = IslandStyle.Black;
+    Color islandColor;
+    double glassShade = 0.25;
+    bool transparentWhenClosed;
+    // Multicolore : le dégradé tourne sur lui-même, un tour en 4 secondes, comme chez Sami.
+    readonly RotateTransform rainbowTurn = new() { CenterX = 0.5, CenterY = 0.5 };
+    static readonly Color[] RainbowColors = [Colors.Red, Colors.Orange, Colors.Yellow, Color.FromRgb(0x30, 0xD1, 0x58),
+        Colors.Cyan, Color.FromRgb(0x0A, 0x84, 0xFF), Color.FromRgb(0xBF, 0x5A, 0xF2), Color.FromRgb(0xFF, 0x37, 0x5F), Colors.Red];
+    bool glassOn;
+
+    /// Apparence de l'île ouverte (réglage Général) et fond transparent au repos.
+    public void SetAppearance(IslandStyle style, Color color, double shade, bool transparent)
+    {
+        glassShade = shade;
+        transparentWhenClosed = transparent;
+        if (style != islandStyle || color != islandColor)
+        {
+            islandStyle = style;
+            islandColor = color;
+            Brush? border = style switch
+            {
+                IslandStyle.Neon => new SolidColorBrush(color),
+                IslandStyle.Rainbow => RainbowBrush(),
+                _ => null,
+            };
+            StyleGlow.Stroke = StyleBorder.Stroke = border;
+            StyleGlow.Visibility = StyleBorder.Visibility = border is null ? Visibility.Collapsed : Visibility.Visible;
+            // Le fond suit le nouveau style.
+            if (shownBackdrop is { } shown) { shownBackdrop = null; SetBackdrop(shown.Style, shown.Accent); }
+        }
+        UpdateRainbowSpin();
+        UpdateGlass();
+        ApplyFrame();
+    }
+
+    Brush RainbowBrush()
+    {
+        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1), RelativeTransform = rainbowTurn };
+        for (var i = 0; i < RainbowColors.Length; i++) brush.GradientStops.Add(new GradientStop(RainbowColors[i], i / (RainbowColors.Length - 1.0)));
+        return brush;
+    }
+
+    /// L'arc-en-ciel ne tourne que dans l'île ouverte, et reste fixe si Windows réduit les animations. Il ne se met à
+    /// tourner qu'une fois l'île arrêtée : redessiner son halo à chaque image pendant l'ouverture fait sauter des images
+    /// à Windows, et le rebond de l'île passait entre elles.
+    void UpdateRainbowSpin()
+    {
+        var spin = islandStyle == IslandStyle.Rainbow && model.State == IslandState.Open && SystemParameters.ClientAreaAnimation;
+        if (spin == rainbowTurn.HasAnimatedProperties || spin && isAnimating) return;
+        rainbowTurn.BeginAnimation(RotateTransform.AngleProperty,
+            spin ? new DoubleAnimation(0, 360, TimeSpan.FromSeconds(4)) { RepeatBehavior = RepeatBehavior.Forever } : null);
+    }
+
+    GlassWindow? glass;
+    // 0 : verre caché sous le noir de l'île ; 1 : verre visible (voir OnRendering).
+    double glassClarity;
+
+    /// Verre : flou de ce qu'il y a derrière l'île (fenêtre à part, voir GlassWindow). Il reste là tant que le style est
+    /// choisi, même île fermée (caché par son noir) : il n'apparaît pas en retard au début de l'ouverture.
+    void UpdateGlass()
+    {
+        var on = islandStyle == IslandStyle.Glass && IsLoaded;
+        if (on == glassOn) return;
+        glassOn = on;
+        if (!on) { glass?.Hide(); glassClarity = 0; return; }
+        glass ??= new GlassWindow();
+        glass.Show();
+        CoverWithGlass();
+        StartAnimation();
+    }
+
+    /// Le verre couvre toute la fenêtre de l'île, en pixels de l'écran.
+    void CoverWithGlass()
+    {
+        if (!glassOn || glass is null) return;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        glass.Cover(new WindowInteropHelper(this).Handle, new Int32Rect((int)Math.Round(Left * dpi.DpiScaleX), (int)Math.Round(Top * dpi.DpiScaleY),
+            (int)Math.Round(Width * dpi.DpiScaleX), (int)Math.Round(Height * dpi.DpiScaleY)));
+    }
+
+    /// Écart sous le haut de l'écran, arrondi au pixel : 5 points font 6,25 pixels à 125 %, et le haut et le bas de
+    /// l'île tombaient entre deux pixels (un liseré sombre entre l'île et le halo, absent sur les côtés).
+    double Gap
+    {
+        get
+        {
+            var scale = VisualTreeHelper.GetDpi(this).DpiScaleY;
+            return Math.Round(IslandModel.FloatingGap * scale) / scale;
+        }
+    }
+
+    void PlaceBelowGap()
+    {
+        IslandPath.Margin = IslandFill.Margin = StyleBorder.Margin = ContentHost.Margin = Handles.Margin = new Thickness(0, Gap, 0, 0);
+        // Bord Néon / Multicolore : un nombre pair de pixels, à cheval sur le bord (2 points font 2,5 pixels à 125 %,
+        // et le demi-pixel dessinait une rangée sombre).
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleY;
+        StyleBorder.StrokeThickness = Math.Max(1, Math.Round(scale)) * 2 / scale;
+    }
+
+    double lastBody = 1;
+    (double W, double H, double R) lastShape;
+
+    /// Opacité du noir de l'île et du verre (voir OnRendering), sur la dernière forme dessinée.
+    void ApplyGlassFade()
+    {
+        // Courbe adoucie aux deux bouts : le noir commence et finit de s'éclaircir en douceur.
+        var clarity = glassClarity * glassClarity * (3 - 2 * glassClarity);
+        // Verre : le noir de l'île s'éclaircit jusqu'au voile choisi (0,95 : le noir de IslandFill).
+        IslandFill.Opacity = lastBody * (islandStyle == IslandStyle.Glass ? 1 + (glassShade / 0.95 - 1) * clarity : 1);
+        // Le verre apparaît d'un coup, encore caché sous le noir : un fondu du verre laisserait voir le fond net à travers.
+        if (glassOn) ShapeGlass(lastShape.W, lastShape.H, lastShape.R, hiddenForFullscreen || glassClarity == 0 ? 0 : lastBody);
+    }
+
+    /// La découpe du verre suit la forme de l'île, à chaque image.
+    void ShapeGlass(double w, double h, double r, double opacity)
+    {
+        var dpi = VisualTreeHelper.GetDpi(this);
+        glass?.SetShape(new Rect((Width - w) / 2 * dpi.DpiScaleX, Gap * dpi.DpiScaleY, w * dpi.DpiScaleX, h * dpi.DpiScaleY),
+            r * dpi.DpiScaleX, opacity);
     }
 
     Color haloRest;
@@ -361,6 +491,7 @@ public partial class IslandWindow : Window
     {
         Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
         Top = 0;
+        CoverWithGlass();
     }
 
     /// Absente d'Alt+Tab, et ne prend pas le focus quand on clique dessus.
@@ -408,7 +539,9 @@ public partial class IslandWindow : Window
         SetClickThrough(!isOpen);
         if (isOpen != wasOpen) AnimateOpenContent(isOpen);
         wasOpen = isOpen;
+        UpdateGlass();
         StartAnimation();
+        UpdateRainbowSpin();
     }
 
     /// Comme sur iPhone : le contenu ouvert apparaît flou et transparent, puis se précise. Il est
@@ -499,15 +632,29 @@ public partial class IslandWindow : Window
         lastFrame = now;
         if (dt <= 0) return;
 
+        var wasSettled = width.IsSettled && height.IsSettled && radius.IsSettled;
+        var (lastW, lastH) = (width.Value, height.Value);
         width.Step(dt);
         height.Step(dt);
         radius.Step(dt);
-        ApplyFrame();
+        // Verre : le flou se met à jour avant le dessin de l'île, il déborderait pendant qu'elle bouge. Il s'éclaircit
+        // donc en 0,3 s une fois l'île arrêtée, ouverte, et redevient noir en 0,1 s dès qu'elle bouge.
+        // « Arrêtée » : à 1,5 près de sa taille et presque immobile (sinon on la figerait en plein rebond, quand elle
+        // repasse par sa taille) ; la fin du rebond est sautée, pour que le fondu ne redessine pas l'île.
+        var nearlyStill = Math.Abs(width.Target - width.Value) < 1.5 && Math.Abs(height.Target - height.Value) < 1.5
+            && Math.Abs(width.Value - lastW) < 0.15 && Math.Abs(height.Value - lastH) < 0.15;
+        var clear = glassOn && nearlyStill && !resizing && model.State == IslandState.Open ? 1 : 0;
+        if (clear == 1) { width.SnapTo(width.Target); height.SnapTo(height.Target); radius.SnapTo(radius.Target); }
+        var settled = width.IsSettled && height.IsSettled && radius.IsSettled;
+        glassClarity = clear > glassClarity ? Math.Min(1, glassClarity + dt / 0.3) : Math.Max(0, glassClarity - dt / 0.1);
+        // Ressort arrêté : on ne redessine l'île que si sa taille a bougé (coin tiré), sinon seul le fondu du verre change.
+        ApplyFrame(onlyIfMoved: wasSettled && settled);
 
-        if (width.IsSettled && height.IsSettled && radius.IsSettled)
+        if (settled && glassClarity == clear)
         {
             CompositionTarget.Rendering -= OnRendering;
             isAnimating = false;
+            UpdateRainbowSpin();
         }
     }
 
@@ -515,12 +662,21 @@ public partial class IslandWindow : Window
     // Contour discret : un trait, pas une lumière.
     const double OutlineOpacity = 0.35;
 
-    void ApplyFrame()
+    void ApplyFrame(bool onlyIfMoved = false)
     {
-        var w = Math.Max(width.Value, 1);
-        var h = Math.Max(height.Value, 1);
+        // Pixels entiers de l'écran (largeur paire : l'île reste centrée sur un pixel) : sinon, à la fin du rebond, le
+        // bord tombe entre deux pixels et dessine une ligne floue qui disparaît quand le ressort s'arrête.
+        // On arrondit l'écart à la taille finale, pas la taille : la lente fin du ressort (moins d'un demi-pixel) ne
+        // fait plus passer le bord d'une ligne à l'autre une fois le rebond fini.
+        var dpi = VisualTreeHelper.GetDpi(this);
+        static double Snap(Spring s, double scale, double step) =>
+            (Math.Round(s.Target * scale / step) + Math.Round((s.Value - s.Target) * scale / step)) * step / scale;
+        var w = Math.Max(Snap(width, dpi.DpiScaleX, 2), 1);
+        var h = Math.Max(Snap(height, dpi.DpiScaleY, 1), 1);
         // Pendant le ressort, le rayon peut dépasser la moitié de la hauteur : on le borne.
         var r = Math.Clamp(radius.Value, 0, Math.Min(w, h) / 2);
+        // Même forme qu'à l'image précédente : seule l'opacité du noir change (redessiner l'île et son halo saccade).
+        if (onlyIfMoved && lastShape == (w, h, r)) { ApplyGlassFade(); return; }
         var shape = new RectangleGeometry(new Rect(0, 0, w, h), r, r);
         shape.Freeze();
         IslandPath.Data = shape;
@@ -536,7 +692,7 @@ public partial class IslandWindow : Window
         IslandFill.Width = w;
         IslandFill.Height = h;
         // Le halo est dans la fenêtre entière, l'île 5 plus bas (écart du haut).
-        var island = new RectangleGeometry(new Rect((Width - w) / 2, IslandModel.FloatingGap, w, h), r, r);
+        var island = new RectangleGeometry(new Rect((Width - w) / 2, Gap, w, h), r, r);
         var halo = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(0, 0, Width, Height)), island);
         halo.Freeze();
         HaloHost.Clip = halo;
@@ -548,18 +704,31 @@ public partial class IslandWindow : Window
         ClosedLayer.Opacity = h <= IslandModel.ClosedHeight ? pillness : Math.Clamp(1 - openness * 3, 0, 1);
         // Le fond coloré n'existe que dans l'île ouverte : il apparaît à mesure qu'elle s'ouvre.
         Backdrop.Opacity = openness;
+        // Fond transparent au repos : le trait et son halo n'apparaissent qu'en s'ouvrant, sauf pour une alerte ou un minuteur.
+        var body = transparentWhenClosed && model.Displayed is not IClosedContent && timerElapsed is null ? openness : 1;
+        lastBody = body;
+        lastShape = (w, h, r);
+        ApplyGlassFade();
         // Le halo n'entoure que l'île fermée ; ouverte, il laisse la place à un fin contour, tracé à
         // l'intérieur du bord (la découpe du contenu couperait sa moitié extérieure).
-        Halo.Opacity = TimerHaloPath.Opacity = 1 - openness;
-        Outline.Opacity = TimerOutline.Opacity = openness * OutlineOpacity;
+        Halo.Opacity = (1 - openness) * body;
+        TimerHaloPath.Opacity = 1 - openness;
+        TimerOutline.Opacity = openness * OutlineOpacity;
+        // Couleur, Néon et Multicolore ont leur propre bord ou fond : pas de contour gris par-dessus.
+        Outline.Opacity = islandStyle is IslandStyle.Solid or IslandStyle.Neon or IslandStyle.Rainbow ? 0 : openness * OutlineOpacity;
+        // Néon et Multicolore : bord net et halo de couleur, qui apparaissent avec l'île ouverte.
+        StyleBorder.Opacity = StyleGlow.Opacity = openness;
         if (openness > 0)
         {
             var outline = new RectangleGeometry(new Rect(1, 1, w - 2, h - 2), Math.Max(r - 1, 0), Math.Max(r - 1, 0));
             outline.Freeze();
             Outline.Data = outline;
-            Outline.Width = TimerOutline.Width = w;
-            Outline.Height = TimerOutline.Height = h;
+            StyleBorder.Data = shape;
+            Outline.Width = TimerOutline.Width = StyleBorder.Width = w;
+            Outline.Height = TimerOutline.Height = StyleBorder.Height = h;
+            if (StyleGlow.Visibility == Visibility.Visible) StyleGlow.Data = island;
         }
+        // Plein écran : le verre disparaît avec l'île.
         UpdateTimerSweep(w, h, r);
     }
 
@@ -587,7 +756,7 @@ public partial class IslandWindow : Window
         TimerHaloPath.StrokeThickness = 2.5 + 5.5 * tall;
         TimerHaloBlur.Radius = 5 + 7 * tall;
         // Le halo est dans la fenêtre entière (l'île centrée, 5 plus bas) ; le contour, dans l'île, 1 en retrait.
-        TimerHaloPath.Data = AlongEdge(w, h, r, elapsed, (Width - w) / 2, IslandModel.FloatingGap);
+        TimerHaloPath.Data = AlongEdge(w, h, r, elapsed, (Width - w) / 2, Gap);
         TimerOutline.Data = AlongEdge(w - 2, h - 2, Math.Max(r - 1, 0), elapsed, 1, 1);
     }
 
@@ -632,6 +801,7 @@ public partial class IslandWindow : Window
         var hide = FullscreenPolicy.ShouldHideIsland((UserNotificationState)state);
         if (hide == hiddenForFullscreen) return;
         hiddenForFullscreen = hide;
+        ApplyFrame();
         if (hide)
         {
             peekEnd = DateTime.MinValue;

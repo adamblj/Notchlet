@@ -3,6 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
+        <!-- Couleur d'accent (réglage Général) : remplacées par l'app au démarrage et à chaque changement,
+             d'où DynamicResource partout. AccentSoft : la même à 25 %, pour le fond des boutons. -->
+        <SolidColorBrush x:Key="Accent" Color="#FAA633" />
+        <SolidColorBrush x:Key="AccentSoft" Color="#40FAA633" />
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
         <!-- Chronomètre du minuteur, dessiné (comme le symbole « timer » d'Apple) : un cadran, son bouton en haut,
              l'aiguille et une petite couronne. Boîte de 18 × 19, le cadran centré. Couleur : Stroke. -->

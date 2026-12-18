@@ -48,7 +48,10 @@ public partial class TimerOpenView : UserControl
 
     void RefreshTime() => RemainingText.Text = Countdown.Format(countdown.Remaining(DateTime.Now));
 
-    void ShowChosen() => ChosenText.Text = Countdown.Format(TimeSpan.FromMinutes(Ruler.Value));
+    void ShowChosen()
+    {
+        ChosenText.Text = Countdown.Format(TimeSpan.FromMinutes(Ruler.Value));
+    }
 
     void OnStart(object sender, RoutedEventArgs e)
     {

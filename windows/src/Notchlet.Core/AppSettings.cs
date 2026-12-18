@@ -28,6 +28,18 @@ public sealed record AppSettings
     public bool TimerHaloEnabled { get; init; } = true;
 
     public bool LaunchAtLogin { get; init; }
+
+    /// Couleur d'accent ("#RRGGBB") : boutons, curseurs et contours de l'île, minuteur.
+    public string AccentColor { get; init; } = HexColor.DefaultAccent;
+
+    /// Apparence de l'île ouverte, sa couleur (styles Couleur et Néon), et l'opacité du voile du verre.
+    public IslandStyle IslandStyle { get; init; } = IslandStyle.Black;
+    public string IslandColor { get; init; } = HexColor.DefaultIsland;
+    public bool IslandColorFollowsArtwork { get; init; }
+    public double GlassShade { get; init; } = 0.25;
+
+    /// Au repos, sans alerte ni minuteur, le trait et son halo disparaissent.
+    public bool TransparentWhenClosed { get; init; }
 }
 
 /// Lit et écrit les réglages dans un fichier JSON.

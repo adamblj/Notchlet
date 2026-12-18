@@ -19,9 +19,13 @@
                     <DropShadowEffect x:Name="Halo" Color="#B8B8B8" ShadowDepth="0" BlurRadius="12" Opacity="1" />
                 </Path.Effect>
             </Path>
-            <Path x:Name="TimerHaloPath" Stroke="#FF9F0A" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+            <Path x:Name="TimerHaloPath" Stroke="{DynamicResource Accent}" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                   StrokeLineJoin="Round" Visibility="Collapsed">
                 <Path.Effect><BlurEffect x:Name="TimerHaloBlur" Radius="12" /></Path.Effect>
+            </Path>
+            <!-- Styles Néon et Multicolore : halo flou de la couleur du bord, autour de l'île ouverte. -->
+            <Path x:Name="StyleGlow" StrokeThickness="5" Opacity="0" Visibility="Collapsed">
+                <Path.Effect><BlurEffect Radius="8" /></Path.Effect>
             </Path>
         </Grid>
         <!-- L'île elle-même : noir un peu transparent, on devine ce qu'il y a derrière. -->
@@ -65,9 +69,13 @@
             <Path.Stroke><SolidColorBrush x:Name="OutlineBrush" Color="#B8B8B8" /></Path.Stroke>
         </Path>
         <!-- Même contour en orange : la part du minuteur qui reste. -->
-        <Path x:Name="TimerOutline" StrokeThickness="2" Stroke="#FF9F0A" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Top"
+        <Path x:Name="TimerOutline" StrokeThickness="2" Stroke="{DynamicResource Accent}" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Top"
               IsHitTestVisible="False" Opacity="0" Visibility="Collapsed" />
         </Grid>
+        <!-- Styles Néon et Multicolore : le bord net, à cheval sur le bord de l'île (hors de la découpe du contenu) : il
+             recouvre le liseré noir que laisseraient sinon le bord lissé de l'île et celui du halo. -->
+        <Path x:Name="StyleBorder" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Top"
+              IsHitTestVisible="False" Opacity="0" Visibility="Collapsed" />
         <!-- Poignées de redimensionnement, comme celles des widgets de l'iPhone : un arc épais de verre posé à
              cheval sur le coin arrondi, qui déborde de l'île. Le verre est fait de couches : corps blanc
              translucide, bord extérieur éclairé (plus vif en haut), bord intérieur discret, reflet brillant

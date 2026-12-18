@@ -51,10 +51,10 @@ public partial class IdleOpenView : UserControl
         DateText.Text = char.ToUpper(date[0], French) + date[1..];
     }
 
-    /// Décompte en cours : le bouton ⏲ passe à l'orange.
+    /// Décompte en cours : le bouton ⏲ prend la couleur d'accent.
     public bool TimerRunning
     {
-        set => TimerGlyph.Stroke = value ? new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x0A)) : new SolidColorBrush(Color.FromRgb(0xD9, 0xD9, 0xD9));
+        set => TimerGlyph.Stroke = value ? new SolidColorBrush(App.Accent) : new SolidColorBrush(Color.FromRgb(0xD9, 0xD9, 0xD9));
     }
 
     void RefreshBattery()

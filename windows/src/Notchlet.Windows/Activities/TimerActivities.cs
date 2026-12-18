@@ -6,14 +6,13 @@ using Notchlet.Core;
 
 namespace Notchlet.Windows.Activities;
 
-/// Fin du minuteur : l'île devient une pilule quelques secondes, chronomètre et « Terminé » en orange, halo orange.
+/// Fin du minuteur : l'île devient une pilule quelques secondes, chronomètre et « Terminé » et halo à la couleur d'accent.
 sealed class TimerDoneActivity : IActivity, IClosedContent
 {
-    public static readonly Color Orange = Color.FromRgb(0xFF, 0x9F, 0x0A);
 
     public TimerDoneActivity()
     {
-        var orange = new SolidColorBrush(Orange);
+        var orange = new SolidColorBrush(App.Accent);
         Left = new Path { Style = (Style)Application.Current.FindResource("StopwatchIcon"), Stroke = orange };
         Right = new TextBlock
         {
@@ -31,5 +30,5 @@ sealed class TimerDoneActivity : IActivity, IClosedContent
 
     public object? Left { get; }
     public object? Right { get; }
-    public Color? Halo => Orange;
+    public Color? Halo { get; } = App.Accent;
 }

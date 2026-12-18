@@ -50,6 +50,7 @@ public partial class App : Application
 
         store = new SettingsStore(SettingsStore.DefaultPath);
         settings = store.Load();
+        ApplyAppearance();
         store.Saved += s =>
         {
             settings = s;
@@ -125,6 +126,29 @@ public partial class App : Application
         tray = new TrayIcon(OpenSettings, Quit);
     }
 
+    /// Couleur d'accent en cours (ressource « Accent »), pour ce qui est dessiné par le code.
+    internal static System.Windows.Media.Color Accent =>
+        ((System.Windows.Media.SolidColorBrush)Current.Resources["Accent"]).Color;
+
+    internal static System.Windows.Media.Color ToColor(string? hex, string fallback)
+    {
+        var (r, g, b) = HexColor.Parse(hex, fallback);
+        return System.Windows.Media.Color.FromRgb(r, g, b);
+    }
+
+    /// Couleur d'accent et apparence de l'île, au démarrage et à chaque changement de réglage.
+    void ApplyAppearance()
+    {
+        var accent = ToColor(settings.AccentColor, HexColor.DefaultAccent);
+        // Nouvelles brosses : les DynamicResource se mettent à jour d'eux-mêmes.
+        Resources["Accent"] = new System.Windows.Media.SolidColorBrush(accent);
+        Resources["AccentSoft"] = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x40, accent.R, accent.G, accent.B));
+        var artwork = media?.Track?.Accent is { } c ? System.Windows.Media.Color.FromRgb(c.R, c.G, c.B) : (System.Windows.Media.Color?)null;
+        // « Prendre la couleur de la pochette » : sans pochette, la couleur choisie reste.
+        var color = settings.IslandColorFollowsArtwork && artwork is { } a ? a : ToColor(settings.IslandColor, HexColor.DefaultIsland);
+        island?.SetAppearance(settings.IslandStyle, color, settings.GlassShade, settings.TransparentWhenClosed);
+    }
+
     /// Activité de fond et contenu de l'île ouverte selon qu'un morceau est en cours.
     void UpdateContent()
     {
@@ -148,6 +172,7 @@ public partial class App : Application
     /// présente, ou noir. Sans musique : gris léger en bas.
     void UpdateBackdrop()
     {
+        ApplyAppearance();
         musicView.ColorStyle = settings.MusicColorStyle;
         // Pages du minuteur : fond tout noir (le style « Colorée » n'ajoute aucune teinte au fond).
         if (ReferenceEquals(island.OpenContent, timerView))

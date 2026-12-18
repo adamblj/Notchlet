@@ -15,29 +15,29 @@ namespace Notchlet.Windows.Views;
 /// Les bords pâlissent et deviennent flous : la règle est dessinée deux fois, nette au milieu et floue sur les bords.
 sealed class MinuteRuler : Grid
 {
-    public const int MaxMinutes = 180;
+    // Une minute au moins : rien à lancer à 0 (le trait 0 reste dessiné, on ne peut pas s'y arrêter).
+    public const int MinMinutes = 1, MaxMinutes = 180;
     // Écart entre deux minutes ; les nombres, toutes les cinq, tiennent largement.
     const double Spacing = 8;
     const double LabelHeight = 14, TickTop = 19, TickHeight = 20, PointerHeight = 6, TickWidth = 2.2;
 
-    static readonly Color Orange = Color.FromRgb(0xFF, 0x9F, 0x0A);
-    static readonly Color Dim = Color.FromArgb(0x5C, Orange.R, Orange.G, Orange.B);
+    // Couleur d'accent, relue à chaque dessin : un changement de réglage se voit au prochain affichage.
+    static Color Orange => App.Accent;
+    static Color Dim => Color.FromArgb(0x5C, Orange.R, Orange.G, Orange.B);
     static readonly Color Lit = Color.FromRgb(0xFF, 0xF1, 0xDC);
-    static readonly Brush Bright = Frozen(new SolidColorBrush(Orange));
-    static readonly Pen PointerPen = Frozen(new Pen(Bright, 2) { LineJoin = PenLineJoin.Round });
 
-    double offset = 20, target = 20, glideVelocity, dragVelocity, activity;
+    double offset = MinMinutes, target = MinMinutes, glideVelocity, dragVelocity, activity;
     double dragStartX, dragStartOffset, lastX;
     long lastMoveTicks;
     TimeSpan? lastFrame;
     bool dragging, moved, gliding, looping;
-    int value = 20;
+    int value = MinMinutes;
 
     /// Minutes choisies : la minute entière sous le triangle.
     public int Value
     {
         get => value;
-        set { target = Math.Clamp(value, 1, MaxMinutes); gliding = false; StartLoop(); }
+        set { target = Math.Clamp(value, MinMinutes, MaxMinutes); gliding = false; StartLoop(); }
     }
 
     public event Action? ValueChanged;
@@ -53,6 +53,7 @@ sealed class MinuteRuler : Grid
         blurred = new Layer(this) { OpacityMask = Band(Colors.Black, Colors.Transparent), Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 4 } };
         Children.Add(blurred);
         Children.Add(sharp);
+        IsVisibleChanged += (_, _) => Redraw();
     }
 
     /// Dégradé horizontal : `edges` sur les bords, `middle` au milieu.
@@ -86,7 +87,7 @@ sealed class MinuteRuler : Grid
     void SetOffset(double next)
     {
         offset = next;
-        var v = Math.Clamp((int)Math.Round(offset), 1, MaxMinutes);
+        var v = Math.Clamp((int)Math.Round(offset), MinMinutes, MaxMinutes);
         if (v != value) { value = v; ValueChanged?.Invoke(); }
         Redraw();
     }
@@ -113,10 +114,10 @@ sealed class MinuteRuler : Grid
         {
             target += glideVelocity * dt;
             glideVelocity *= Math.Exp(-3.5 * dt);
-            if (target <= 1 || target >= MaxMinutes || Math.Abs(glideVelocity) < 4)
+            if (target <= MinMinutes || target >= MaxMinutes || Math.Abs(glideVelocity) < 4)
             {
                 gliding = false;
-                target = Math.Clamp(Math.Round(target), 1, MaxMinutes);
+                target = Math.Clamp(Math.Round(target), MinMinutes, MaxMinutes);
             }
         }
         var follow = 1 - Math.Exp(-(dragging ? 30 : 14) * dt);
@@ -153,7 +154,7 @@ sealed class MinuteRuler : Grid
         if (Math.Abs(x - dragStartX) > 3) moved = true;
         if (!moved) return;
         // Tirer vers la gauche fait venir les minutes suivantes, comme sur iPhone.
-        target = Math.Clamp(dragStartOffset - (x - dragStartX) / Spacing, 1, MaxMinutes);
+        target = Math.Clamp(dragStartOffset - (x - dragStartX) / Spacing, MinMinutes, MaxMinutes);
         var ticks = Stopwatch.GetTimestamp();
         var seconds = (ticks - lastMoveTicks) / (double)Stopwatch.Frequency;
         if (seconds > 0) dragVelocity = dragVelocity * 0.6 + (-(x - lastX) / Spacing / seconds) * 0.4;
@@ -169,7 +170,7 @@ sealed class MinuteRuler : Grid
         if (!moved)
         {
             // Un simple clic va à la minute cliquée.
-            target = Math.Clamp(Math.Round(offset + (e.GetPosition(this).X - ActualWidth / 2) / Spacing), 1, MaxMinutes);
+            target = Math.Clamp(Math.Round(offset + (e.GetPosition(this).X - ActualWidth / 2) / Spacing), MinMinutes, MaxMinutes);
         }
         else
         {
@@ -177,7 +178,7 @@ sealed class MinuteRuler : Grid
             var still = (Stopwatch.GetTimestamp() - lastMoveTicks) / (double)Stopwatch.Frequency > 0.08;
             glideVelocity = still ? 0 : Math.Clamp(dragVelocity, -150, 150);
             gliding = Math.Abs(glideVelocity) > 8;
-            if (!gliding) target = Math.Clamp(Math.Round(target), 1, MaxMinutes);
+            if (!gliding) target = Math.Clamp(Math.Round(target), MinMinutes, MaxMinutes);
         }
         StartLoop();
         e.Handled = true;
@@ -187,14 +188,14 @@ sealed class MinuteRuler : Grid
     {
         if (!dragging) return;
         dragging = false;
-        target = Math.Clamp(Math.Round(target), 1, MaxMinutes);
+        target = Math.Clamp(Math.Round(target), MinMinutes, MaxMinutes);
         StartLoop();
     }
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
         gliding = false;
-        target = Math.Clamp(Math.Round(target) + (e.Delta > 0 ? 1 : -1), 1, MaxMinutes);
+        target = Math.Clamp(Math.Round(target) + (e.Delta > 0 ? 1 : -1), MinMinutes, MaxMinutes);
         StartLoop();
         e.Handled = true;
     }
@@ -229,13 +230,16 @@ sealed class MinuteRuler : Grid
             // Les traits proches du triangle s'allument, de plus en plus fort vers lui : presque blanc dessous,
             // à moitié pour ses voisins, un peu pour les suivants.
             var near = Math.Pow(Math.Max(0, 1 - Math.Abs(m - offset) / 2.4), 1.5) * activity;
-            var color = Fade(Mix(Mix(Dim, Orange, chosen), Lit, near * 0.9), edge);
-            var pen = new Pen(new SolidColorBrush(color), TickWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            // La minute choisie reste allumée en blanc, plus épaisse, comme chez Sami.
+            var isValue = m == value;
+            var color = Fade(isValue ? Colors.White : Mix(Mix(Dim, Orange, chosen), Lit, near * 0.9), edge);
+            var pen = new Pen(new SolidColorBrush(color), isValue ? TickWidth + 1 : TickWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             dc.DrawLine(pen, new Point(x, TickTop), new Point(x, TickTop + TickHeight));
 
             if (m % 5 != 0) continue;
             var labelNear = Math.Max(0, 1 - Math.Abs(m - offset) / 3) * activity;
-            var labelColor = Fade(Mix(Mix(Dim, Orange, chosen), Lit, labelNear * 0.9), edge);
+            // Le nombre proche du curseur s'éclaire en couleur d'accent, jamais en blanc.
+            var labelColor = Fade(Mix(Dim, Orange, Math.Max(chosen, labelNear)), edge);
             var label = new FormattedText(m.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture,
                 FlowDirection.LeftToRight, typeface, 11, new SolidColorBrush(labelColor), dip);
             dc.DrawText(label, new Point(x - label.Width / 2, LabelHeight - label.Height));
@@ -250,17 +254,12 @@ sealed class MinuteRuler : Grid
             context.LineTo(new Point(center - 4.5, bottom), true, true);
         }
         pointer.Freeze();
-        dc.DrawGeometry(Bright, PointerPen, pointer);
+        var bright = new SolidColorBrush(Orange);
+        dc.DrawGeometry(bright, new Pen(bright, 2) { LineJoin = PenLineJoin.Round }, pointer);
     }
 
     static Color Mix(Color a, Color b, double t) => Color.FromArgb(
         (byte)(a.A + (b.A - a.A) * t), (byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 
     static Color Fade(Color c, double opacity) => Color.FromArgb((byte)(c.A * opacity), c.R, c.G, c.B);
-
-    static T Frozen<T>(T freezable) where T : Freezable
-    {
-        freezable.Freeze();
-        return freezable;
-    }
 }

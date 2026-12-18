@@ -71,10 +71,16 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   orangé et le reste jusqu'au branchement (avec un son), et la pile de l'alerte est rouge (verte, sans éclair, au branchement). Rien sur un PC sans batterie.
 - **Minuteur** : le bouton ⏲ (à gauche du lecteur, ou en haut à droite de l'heure) ouvre une page comme le
   minuteur de l'iPhone : une règle des minutes qu'on fait glisser (elle garde son élan), ou molette, ou clic.
+  Elle part d'une minute et la minute choisie s'allume en blanc.
   Tant qu'on choisit, l'île reste ouverte ; un clic en dehors la ferme. « Lancer le minuteur » referme l'île :
-  elle reste un simple trait, et un halo orange en fait le tour dans le sens des aiguilles d'une montre en
+  elle reste un simple trait, et un halo de la couleur d'accent en fait le tour dans le sens des aiguilles d'une montre en
   se vidant. Le bouton ⏲ rouvre la page pour mettre en pause, ajouter une minute ou arrêter. À la fin : une
-  pilule « Terminé », un son et un halo orange. Réglages : son à la fin, halo qui se vide.
+  pilule « Terminé », un son et un halo. Réglages : son à la fin, halo qui se vide.
+- **Apparence** (réglages, comme chez Sami) : couleur d'accent (Ambre, Bleu, Vert, Rose, Violet ou n'importe
+  quelle couleur du nuancier) pour le minuteur, le bouton ⏲ et les réglages ; style de l'île ouverte : Noir,
+  Couleur (la couleur choisie monte du bas), Néon (bord lumineux), Multicolore (arc-en-ciel qui tourne sur le bord)
+  ou Verre (ce qu'il y a derrière l'île, flouté, avec l'opacité du voile sombre). Couleur et Néon peuvent prendre la couleur
+  de la pochette. « Fond transparent au repos » cache le trait et son halo tant que la souris n'est pas dessus.
 - **Icône près de l'horloge** : un clic ouvre les réglages ; clic droit pour quitter.
 
 À venir : le calendrier de l'iPhone (iCloud), le HUD volume, les appareils Bluetooth.
@@ -125,6 +131,7 @@ windows/
 │   ├── PlaybackProgress.cs   position estimée entre deux relevés, temps restant
 │   ├── AudioOutputIcon.cs    casque ou haut-parleur d'après le type ou le nom de la sortie
 │   ├── AudioOutputLabel.cs   nom de la sortie en titre et carte son
+│   ├── IslandStyle.cs        styles de l'île ouverte, couleurs "#RRGGBB", préréglages d'accent
 │   └── AppSettings.cs        réglages et leur fichier JSON
 ├── src/Notchlet.Windows/     app WPF
 │   ├── IslandWindow.xaml     fenêtre transparente, forme, animation, survol

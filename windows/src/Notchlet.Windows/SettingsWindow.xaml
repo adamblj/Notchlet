@@ -21,7 +21,7 @@
             <Setter Property="IsSnapToTickEnabled" Value="True" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <!-- Une vignette de style : un aperçu en haut, le nom dessous ; bord bleu quand elle est choisie. -->
+        <!-- Une vignette de style : un aperçu en haut, le nom dessous ; bord à la couleur d'accent quand elle est choisie. -->
         <Style x:Key="StyleTile" TargetType="RadioButton">
             <Setter Property="Margin" Value="3,4" />
             <Setter Property="Cursor" Value="Hand" />
@@ -41,8 +41,24 @@
                                 <Setter TargetName="Frame" Property="Background" Value="#3A3A3C" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="#0A84FF" />
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Pastille de couleur : un clic ouvre le nuancier de Windows. -->
+        <Style x:Key="Swatch" TargetType="Button">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Swatch" Width="44" Height="22" CornerRadius="6" BorderThickness="1" BorderBrush="#40FFFFFF"
+                                Background="{TemplateBinding Background}" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Swatch" Property="Opacity" Value="0.4" /></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -70,6 +86,82 @@
             <Slider x:Name="HoverDelay" Minimum="0" Maximum="1" TickFrequency="0.1" ValueChanged="OnChanged" />
         </DockPanel>
         <CheckBox x:Name="LaunchAtLogin" Content="Ouvrir Notchlet au démarrage de Windows" Click="OnChanged" />
+        <CheckBox x:Name="TransparentWhenClosed" Content="Fond transparent au repos" Click="OnChanged" />
+        <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
+                   Text="Fond transparent : sans le curseur dessus, le trait et son halo disparaissent ; seuls une alerte ou le minuteur restent visibles." />
+
+        <TextBlock Style="{StaticResource Section}" Text="APPARENCE DE L'ÎLE OUVERTE" />
+        <UniformGrid Columns="5" Margin="-3,0">
+            <RadioButton x:Name="IslandBlack" Style="{StaticResource StyleTile}" Tag="Noir" Click="OnChanged">
+                <Border Width="48" Height="26" CornerRadius="7" Background="Black" />
+            </RadioButton>
+            <RadioButton x:Name="IslandSolid" Style="{StaticResource StyleTile}" Tag="Couleur" Click="OnChanged">
+                <Border Width="48" Height="26" CornerRadius="7">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                            <GradientStop Color="Black" Offset="0" />
+                            <GradientStop x:Name="SolidPreviewStop" Color="#FF9F0A" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+            </RadioButton>
+            <RadioButton x:Name="IslandNeon" Style="{StaticResource StyleTile}" Tag="Néon" Click="OnChanged">
+                <Border x:Name="NeonPreview" Width="48" Height="26" CornerRadius="7" Background="Black" BorderThickness="1.5" BorderBrush="#FF9F0A">
+                    <Border.Effect><DropShadowEffect x:Name="NeonPreviewGlow" Color="#FF9F0A" ShadowDepth="0" BlurRadius="6" /></Border.Effect>
+                </Border>
+            </RadioButton>
+            <RadioButton x:Name="IslandRainbow" Style="{StaticResource StyleTile}" Tag="Multicolore" Click="OnChanged">
+                <Border Width="48" Height="26" CornerRadius="7" Background="Black" BorderThickness="1.5">
+                    <Border.BorderBrush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="Red" Offset="0" />
+                            <GradientStop Color="Yellow" Offset="0.25" />
+                            <GradientStop Color="#30D158" Offset="0.4" />
+                            <GradientStop Color="#0A84FF" Offset="0.6" />
+                            <GradientStop Color="#BF5AF2" Offset="0.8" />
+                            <GradientStop Color="Red" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.BorderBrush>
+                </Border>
+            </RadioButton>
+            <RadioButton x:Name="IslandGlass" Style="{StaticResource StyleTile}" Tag="Verre" Click="OnChanged">
+                <Border Width="48" Height="26" CornerRadius="7" Background="#2EFFFFFF" />
+            </RadioButton>
+        </UniformGrid>
+        <StackPanel x:Name="IslandColorRows">
+            <DockPanel Margin="0,8,0,4">
+                <TextBlock Text="Couleur" VerticalAlignment="Center" />
+                <Button x:Name="IslandColorButton" Style="{StaticResource Swatch}" Click="OnPickIslandColor"
+                        AutomationProperties.Name="Choisir la couleur de l'île" />
+            </DockPanel>
+            <CheckBox x:Name="ColorFollowsArtwork" Content="Prendre la couleur de la pochette" Click="OnChanged" />
+        </StackPanel>
+        <DockPanel x:Name="GlassRow" Margin="0,8,0,4">
+            <TextBlock Style="{StaticResource SliderLabel}" Text="Opacité du verre" />
+            <TextBlock x:Name="GlassShadeValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+            <Slider x:Name="GlassShade" Minimum="0" Maximum="0.8" TickFrequency="0.05" ValueChanged="OnChanged" />
+        </DockPanel>
+        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
+                   Text="« Verre » floute ce qu'il y a derrière l'île, et l'opacité règle le voile sombre qui garde le texte lisible. « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si les animations sont désactivées dans Windows." />
+
+        <TextBlock Style="{StaticResource Section}" Text="COULEUR D'ACCENT" />
+        <UniformGrid x:Name="AccentTiles" Columns="6" Margin="-3,0">
+            <RadioButton Style="{StaticResource StyleTile}" Tag="Ambre" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#FAA633" /></RadioButton>
+            <RadioButton Style="{StaticResource StyleTile}" Tag="Bleu" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#0A84FF" /></RadioButton>
+            <RadioButton Style="{StaticResource StyleTile}" Tag="Vert" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#30D158" /></RadioButton>
+            <RadioButton Style="{StaticResource StyleTile}" Tag="Rose" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#FF375F" /></RadioButton>
+            <RadioButton Style="{StaticResource StyleTile}" Tag="Violet" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#BF5AF2" /></RadioButton>
+            <RadioButton x:Name="AccentCustomTile" Style="{StaticResource StyleTile}" Tag="Autre" Click="OnPickAccent">
+                <Ellipse x:Name="AccentCustomDot" Width="18" Height="18" />
+            </RadioButton>
+        </UniformGrid>
+        <DockPanel Margin="0,8,0,4">
+            <TextBlock Text="Couleur personnalisée" VerticalAlignment="Center" />
+            <Button x:Name="AccentButton" Style="{StaticResource Swatch}" Click="OnPickAccent"
+                    AutomationProperties.Name="Choisir la couleur d'accent" />
+        </DockPanel>
+        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
+                   Text="Boutons de l'île ouverte, règle et halo du minuteur, et choix de ces réglages prennent cette couleur." />
 
         <TextBlock Style="{StaticResource Section}" Text="LECTURE EN COURS" />
         <CheckBox x:Name="QuickPeek" Content="Ouvrir l'île quand le morceau change" Click="OnChanged" />

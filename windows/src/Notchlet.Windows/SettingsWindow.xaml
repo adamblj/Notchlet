@@ -1,25 +1,148 @@
 <Window x:Class="Notchlet.Windows.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Réglages de Notchlet" Width="440" SizeToContent="Height"
-        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+        xmlns:views="clr-namespace:Notchlet.Windows.Views"
+        Title="Réglages de Notchlet" Width="760" Height="580"
         ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
-        Background="#1C1C1E" Foreground="White" FontFamily="{StaticResource TextFont}" FontSize="13"
+        Background="#212121" Foreground="White" FontFamily="{StaticResource TextFont}" FontSize="13"
         Icon="pack://application:,,,/Assets/Notchlet.ico">
     <Window.Resources>
         <Style x:Key="Section" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#A0FFFFFF" />
-            <Setter Property="Margin" Value="0,18,0,8" />
+            <Setter Property="Foreground" Value="#8CFFFFFF" />
+            <Setter Property="Margin" Value="4,16,0,6" />
         </Style>
+        <!-- Carte qui regroupe des lignes de réglages, comme chez Sami. -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="#0DFFFFFF" />
+            <Setter Property="BorderBrush" Value="#12FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="14,8" />
+        </Style>
+        <Style x:Key="Note" TargetType="TextBlock">
+            <Setter Property="Margin" Value="4,6,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#A0FFFFFF" />
+        </Style>
+        <!-- Ressort léger des contrôles : un petit dépassement, comme les interrupteurs d'Apple. -->
+        <BackEase x:Key="Spring" EasingMode="EaseOut" Amplitude="0.35" />
+        <CubicEase x:Key="Smooth" EasingMode="EaseOut" />
+
+        <!-- Interrupteur comme chez Sami : le texte à gauche, l'interrupteur à droite.
+             Le bouton glisse avec un ressort et le fond passe en fondu à la couleur d'accent ;
+             tant qu'on appuie, le bouton s'étire un peu. -->
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="White" />
-            <Setter Property="Margin" Value="0,4" />
+            <Setter Property="Margin" Value="0,7" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <DockPanel Background="Transparent">
+                            <Grid DockPanel.Dock="Right" Width="44" Height="26">
+                                <Border CornerRadius="13" Background="#3DFFFFFF" />
+                                <Border x:Name="On" CornerRadius="13" Background="{DynamicResource Accent}" Opacity="0" />
+                                <Grid x:Name="Knob" Width="22" Height="22" Margin="2,0" HorizontalAlignment="Left" RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform />
+                                            <TranslateTransform />
+                                        </TransformGroup>
+                                    </Grid.RenderTransform>
+                                    <Border CornerRadius="11" Background="White">
+                                        <Border.Effect><DropShadowEffect ShadowDepth="1" BlurRadius="4" Opacity="0.3" /></Border.Effect>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                            <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0" />
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <!-- L'état se pose sans animation (à l'ouverture de la fenêtre) ; un clic le fait glisser
+                                 depuis l'ancienne place (SettingsWindow.AnimateToggle). -->
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="On" Property="Opacity" Value="1" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.25" Duration="0:0:0.18" EasingFunction="{StaticResource Spring}" />
+                                            <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.05" Duration="0:0:0.18" EasingFunction="{StaticResource Spring}" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.3" EasingFunction="{StaticResource Spring}" />
+                                            <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.3" EasingFunction="{StaticResource Spring}" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
-        <Style TargetType="Slider">
-            <Setter Property="IsSnapToTickEnabled" Value="True" />
+        <!-- Trait entre deux lignes d'une carte. -->
+        <Style x:Key="Divider" TargetType="Rectangle">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Fill" Value="#12FFFFFF" />
+            <Setter Property="Margin" Value="0,2" />
+        </Style>
+
+        <!-- Icône d'une rubrique : un symbole blanc sur un carré arrondi en dégradé. -->
+        <Style x:Key="PageIcon" TargetType="Border">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style x:Key="PageGlyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="GroupTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#73FFFFFF" />
+            <Setter Property="Margin" Value="10,12,0,4" />
+        </Style>
+        <!-- Une rubrique de la barre latérale : l'icône, puis son nom (Tag). -->
+        <Style x:Key="NavItem" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="Page" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Row" Height="30" CornerRadius="8" Padding="8,0" Background="Transparent">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ContentPresenter />
+                                <TextBlock Text="{TemplateBinding Tag}" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="White" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#0DFFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#1AFFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <!-- Une vignette de style : un aperçu en haut, le nom dessous ; bord à la couleur d'accent quand elle est choisie. -->
         <Style x:Key="StyleTile" TargetType="RadioButton">
@@ -74,139 +197,244 @@
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="Foreground" Value="#A0FFFFFF" />
         </Style>
+        <Style x:Key="Page" TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
     </Window.Resources>
 
-    <!-- Plus haut que l'écran : les réglages défilent. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="24,6,24,24">
-        <TextBlock Style="{StaticResource Section}" Text="GÉNÉRAL" />
-        <DockPanel Margin="0,4">
-            <TextBlock Style="{StaticResource SliderLabel}" Text="Délai avant l'ouverture" />
-            <TextBlock x:Name="HoverDelayValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
-            <Slider x:Name="HoverDelay" Minimum="0" Maximum="1" TickFrequency="0.1" ValueChanged="OnChanged" />
-        </DockPanel>
-        <CheckBox x:Name="LaunchAtLogin" Content="Ouvrir Notchlet au démarrage de Windows" Click="OnChanged" />
-        <CheckBox x:Name="TransparentWhenClosed" Content="Fond transparent au repos" Click="OnChanged" />
-        <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
-                   Text="Fond transparent : sans le curseur dessus, le trait et son halo disparaissent ; seuls une alerte ou le minuteur restent visibles." />
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="210" />
+            <ColumnDefinition Width="1" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Style="{StaticResource Section}" Text="APPARENCE DE L'ÎLE OUVERTE" />
-        <UniformGrid Columns="5" Margin="-3,0">
-            <RadioButton x:Name="IslandBlack" Style="{StaticResource StyleTile}" Tag="Noir" Click="OnChanged">
-                <Border Width="48" Height="26" CornerRadius="7" Background="Black" />
-            </RadioButton>
-            <RadioButton x:Name="IslandSolid" Style="{StaticResource StyleTile}" Tag="Couleur" Click="OnChanged">
-                <Border Width="48" Height="26" CornerRadius="7">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                            <GradientStop Color="Black" Offset="0" />
-                            <GradientStop x:Name="SolidPreviewStop" Color="#FF9F0A" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
+        <!-- Barre latérale : les rubriques, groupées comme chez Sami. Tag = titre, Uid = page affichée. -->
+        <Border Background="#1A1A1A" />
+        <StackPanel x:Name="Sidebar" Margin="10,14,10,0">
+            <RadioButton x:Uid="GeneralPage" Style="{StaticResource NavItem}" Tag="Général" Click="OnPage" IsChecked="True">
+                <Border Style="{StaticResource PageIcon}">
+                    <Border.Background><LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1"><GradientStop Color="#8C8C8C" /><GradientStop Color="#616161" Offset="1" /></LinearGradientBrush></Border.Background>
+                    <TextBlock Style="{StaticResource PageGlyph}" Text="&#xE713;" />
                 </Border>
             </RadioButton>
-            <RadioButton x:Name="IslandNeon" Style="{StaticResource StyleTile}" Tag="Néon" Click="OnChanged">
-                <Border x:Name="NeonPreview" Width="48" Height="26" CornerRadius="7" Background="Black" BorderThickness="1.5" BorderBrush="#FF9F0A">
-                    <Border.Effect><DropShadowEffect x:Name="NeonPreviewGlow" Color="#FF9F0A" ShadowDepth="0" BlurRadius="6" /></Border.Effect>
+
+            <TextBlock Style="{StaticResource GroupTitle}" Text="Notifications" />
+            <RadioButton x:Uid="BatteryPage" Style="{StaticResource NavItem}" Tag="Batterie" Click="OnPage">
+                <Border Style="{StaticResource PageIcon}">
+                    <Border.Background><LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1"><GradientStop Color="#6BD973" /><GradientStop Color="#33A852" Offset="1" /></LinearGradientBrush></Border.Background>
+                    <TextBlock Style="{StaticResource PageGlyph}" Text="&#xE945;" />
                 </Border>
             </RadioButton>
-            <RadioButton x:Name="IslandRainbow" Style="{StaticResource StyleTile}" Tag="Multicolore" Click="OnChanged">
-                <Border Width="48" Height="26" CornerRadius="7" Background="Black" BorderThickness="1.5">
-                    <Border.BorderBrush>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="Red" Offset="0" />
-                            <GradientStop Color="Yellow" Offset="0.25" />
-                            <GradientStop Color="#30D158" Offset="0.4" />
-                            <GradientStop Color="#0A84FF" Offset="0.6" />
-                            <GradientStop Color="#BF5AF2" Offset="0.8" />
-                            <GradientStop Color="Red" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.BorderBrush>
+
+            <TextBlock Style="{StaticResource GroupTitle}" Text="Activités" />
+            <RadioButton x:Uid="NowPlayingPage" Style="{StaticResource NavItem}" Tag="Lecture en cours" Click="OnPage">
+                <Border Style="{StaticResource PageIcon}">
+                    <Border.Background><LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1"><GradientStop Color="#FF7373" /><GradientStop Color="#E03852" Offset="1" /></LinearGradientBrush></Border.Background>
+                    <TextBlock Style="{StaticResource PageGlyph}" Text="&#xE768;" />
                 </Border>
             </RadioButton>
-            <RadioButton x:Name="IslandGlass" Style="{StaticResource StyleTile}" Tag="Verre" Click="OnChanged">
-                <Border Width="48" Height="26" CornerRadius="7" Background="#2EFFFFFF" />
+            <RadioButton x:Uid="TimerPage" Style="{StaticResource NavItem}" Tag="Minuteur" Click="OnPage">
+                <Border Style="{StaticResource PageIcon}">
+                    <Border.Background><LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1"><GradientStop Color="#FF9E4D" /><GradientStop Color="#EB6629" Offset="1" /></LinearGradientBrush></Border.Background>
+                    <TextBlock Style="{StaticResource PageGlyph}" Text="&#xE916;" />
+                </Border>
             </RadioButton>
-        </UniformGrid>
-        <StackPanel x:Name="IslandColorRows">
-            <DockPanel Margin="0,8,0,4">
-                <TextBlock Text="Couleur" VerticalAlignment="Center" />
-                <Button x:Name="IslandColorButton" Style="{StaticResource Swatch}" Click="OnPickIslandColor"
-                        AutomationProperties.Name="Choisir la couleur de l'île" />
-            </DockPanel>
-            <CheckBox x:Name="ColorFollowsArtwork" Content="Prendre la couleur de la pochette" Click="OnChanged" />
         </StackPanel>
-        <DockPanel x:Name="GlassRow" Margin="0,8,0,4">
-            <TextBlock Style="{StaticResource SliderLabel}" Text="Opacité du verre" />
-            <TextBlock x:Name="GlassShadeValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
-            <Slider x:Name="GlassShade" Minimum="0" Maximum="0.8" TickFrequency="0.05" ValueChanged="OnChanged" />
-        </DockPanel>
-        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
-                   Text="« Verre » floute ce qu'il y a derrière l'île, et l'opacité règle le voile sombre qui garde le texte lisible. « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si les animations sont désactivées dans Windows." />
 
-        <TextBlock Style="{StaticResource Section}" Text="COULEUR D'ACCENT" />
-        <UniformGrid x:Name="AccentTiles" Columns="6" Margin="-3,0">
-            <RadioButton Style="{StaticResource StyleTile}" Tag="Ambre" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#FAA633" /></RadioButton>
-            <RadioButton Style="{StaticResource StyleTile}" Tag="Bleu" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#0A84FF" /></RadioButton>
-            <RadioButton Style="{StaticResource StyleTile}" Tag="Vert" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#30D158" /></RadioButton>
-            <RadioButton Style="{StaticResource StyleTile}" Tag="Rose" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#FF375F" /></RadioButton>
-            <RadioButton Style="{StaticResource StyleTile}" Tag="Violet" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#BF5AF2" /></RadioButton>
-            <RadioButton x:Name="AccentCustomTile" Style="{StaticResource StyleTile}" Tag="Autre" Click="OnPickAccent">
-                <Ellipse x:Name="AccentCustomDot" Width="18" Height="18" />
-            </RadioButton>
-        </UniformGrid>
-        <DockPanel Margin="0,8,0,4">
-            <TextBlock Text="Couleur personnalisée" VerticalAlignment="Center" />
-            <Button x:Name="AccentButton" Style="{StaticResource Swatch}" Click="OnPickAccent"
-                    AutomationProperties.Name="Choisir la couleur d'accent" />
-        </DockPanel>
-        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
-                   Text="Boutons de l'île ouverte, règle et halo du minuteur, et choix de ces réglages prennent cette couleur." />
+        <Rectangle Grid.Column="1" Fill="#12FFFFFF" />
 
-        <TextBlock Style="{StaticResource Section}" Text="LECTURE EN COURS" />
-        <CheckBox x:Name="QuickPeek" Content="Ouvrir l'île quand le morceau change" Click="OnChanged" />
-        <DockPanel Margin="0,4">
-            <TextBlock Style="{StaticResource SliderLabel}" Text="Durée de l'aperçu" />
-            <TextBlock x:Name="QuickPeekValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
-            <Slider x:Name="QuickPeekSeconds" Minimum="1" Maximum="5" TickFrequency="0.5" ValueChanged="OnChanged" />
-        </DockPanel>
-
-        <TextBlock Style="{StaticResource Section}" Text="STYLE DE COULEUR" />
-        <UniformGrid Columns="3" Margin="-3,0">
-            <RadioButton x:Name="StyleColored" Style="{StaticResource StyleTile}" Tag="Coloré" Click="OnChanged">
-                <Border Width="56" Height="26" CornerRadius="6" Background="#0A84FF" />
-            </RadioButton>
-            <RadioButton x:Name="StyleGradient" Style="{StaticResource StyleTile}" Tag="Dégradé" Click="OnChanged">
-                <Border Width="56" Height="26" CornerRadius="6">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                            <GradientStop Color="Black" Offset="0" />
-                            <GradientStop Color="#0A84FF" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
+        <DockPanel Grid.Column="2">
+            <!-- En-tête : icône et titre de la rubrique choisie. -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="52" Margin="20,0">
+                <Border x:Name="HeaderIcon" Style="{StaticResource PageIcon}" Width="24" Height="24" CornerRadius="7" VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderGlyph" Style="{StaticResource PageGlyph}" FontSize="13" />
                 </Border>
-            </RadioButton>
-            <RadioButton x:Name="StyleMonochrome" Style="{StaticResource StyleTile}" Tag="Monochrome" Click="OnChanged">
-                <Border Width="56" Height="26" CornerRadius="6" Background="#B3B3B3" />
-            </RadioButton>
-        </UniformGrid>
+                <TextBlock x:Name="HeaderTitle" Margin="10,0,0,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
 
-        <TextBlock Style="{StaticResource Section}" Text="MINUTEUR" />
-        <CheckBox x:Name="TimerSound" Content="Son à la fin" Click="OnChanged" />
-        <CheckBox x:Name="TimerHalo" Content="Halo qui se vide pendant le décompte" Click="OnChanged" />
-        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
-                   Text="Le bouton ⏲ de l'île ouverte lance un minuteur. Fermée, l'île montre le temps restant, et son halo orange redevient gris peu à peu, dans le sens des aiguilles d'une montre." />
+            <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto">
+            <Grid x:Name="PageHost" Margin="20,0,20,20">
 
-        <TextBlock Style="{StaticResource Section}" Text="BATTERIE" />
-        <CheckBox x:Name="ChargeAlert" Content="Alerte au branchement du chargeur" Click="OnChanged" />
-        <CheckBox x:Name="LowBatteryAlert" Content="Alerte de batterie faible" Click="OnChanged" />
-        <DockPanel Margin="0,4">
-            <TextBlock Style="{StaticResource SliderLabel}" Text="Seuil de batterie faible" />
-            <TextBlock x:Name="ThresholdValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
-            <Slider x:Name="Threshold" Minimum="5" Maximum="50" TickFrequency="5" ValueChanged="OnChanged" />
+        <!-- GÉNÉRAL -->
+        <StackPanel x:Name="GeneralPage" Style="{StaticResource Page}">
+            <TextBlock Style="{StaticResource Section}" Text="Démarrage" Margin="4,0,0,6" />
+            <Border Style="{StaticResource Card}">
+                <CheckBox x:Name="LaunchAtLogin" Content="Ouvrir Notchlet au démarrage de Windows" Click="OnChanged" />
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Au repos" />
+            <Border Style="{StaticResource Card}">
+                <CheckBox x:Name="TransparentWhenClosed" Content="Fond transparent au repos" Click="OnChanged" />
+            </Border>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Fond transparent : sans le curseur dessus, le trait et son halo disparaissent ; seuls une alerte ou le minuteur restent visibles." />
+
+            <TextBlock Style="{StaticResource Section}" Text="Apparence de l'île ouverte" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <UniformGrid Columns="5" Margin="-3,0">
+                        <RadioButton x:Name="IslandBlack" Style="{StaticResource StyleTile}" Tag="Noir" Click="OnChanged">
+                            <Border Width="48" Height="26" CornerRadius="7" Background="Black" />
+                        </RadioButton>
+                        <RadioButton x:Name="IslandSolid" Style="{StaticResource StyleTile}" Tag="Couleur" Click="OnChanged">
+                            <Border Width="48" Height="26" CornerRadius="7">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                        <GradientStop Color="Black" Offset="0" />
+                                        <GradientStop x:Name="SolidPreviewStop" Color="#FF9F0A" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                        </RadioButton>
+                        <RadioButton x:Name="IslandNeon" Style="{StaticResource StyleTile}" Tag="Néon" Click="OnChanged">
+                            <Border x:Name="NeonPreview" Width="48" Height="26" CornerRadius="7" Background="Black" BorderThickness="1.5" BorderBrush="#FF9F0A">
+                                <Border.Effect><DropShadowEffect x:Name="NeonPreviewGlow" Color="#FF9F0A" ShadowDepth="0" BlurRadius="6" /></Border.Effect>
+                            </Border>
+                        </RadioButton>
+                        <RadioButton x:Name="IslandRainbow" Style="{StaticResource StyleTile}" Tag="Multicolore" Click="OnChanged">
+                            <Border Width="48" Height="26" CornerRadius="7" Background="Black" BorderThickness="1.5">
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="Red" Offset="0" />
+                                        <GradientStop Color="Yellow" Offset="0.25" />
+                                        <GradientStop Color="#30D158" Offset="0.4" />
+                                        <GradientStop Color="#0A84FF" Offset="0.6" />
+                                        <GradientStop Color="#BF5AF2" Offset="0.8" />
+                                        <GradientStop Color="Red" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+                            </Border>
+                        </RadioButton>
+                        <RadioButton x:Name="IslandGlass" Style="{StaticResource StyleTile}" Tag="Verre" Click="OnChanged">
+                            <Border Width="48" Height="26" CornerRadius="7" Background="#2EFFFFFF" />
+                        </RadioButton>
+                    </UniformGrid>
+                    <StackPanel x:Name="IslandColorRows">
+                        <DockPanel Margin="0,8,0,4">
+                            <TextBlock Text="Couleur" VerticalAlignment="Center" />
+                            <Button x:Name="IslandColorButton" Style="{StaticResource Swatch}" Click="OnPickIslandColor"
+                                    AutomationProperties.Name="Choisir la couleur de l'île" />
+                        </DockPanel>
+                    <Rectangle Style="{StaticResource Divider}" />
+                        <CheckBox x:Name="ColorFollowsArtwork" Content="Prendre la couleur de la pochette" Click="OnChanged" />
+                    </StackPanel>
+                    <DockPanel x:Name="GlassRow" Margin="0,8,0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Opacité du verre" />
+                        <TextBlock x:Name="GlassShadeValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="GlassShade" Minimum="0" Maximum="0.8" TickFrequency="0.05" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="« Verre » floute ce qu'il y a derrière l'île, et l'opacité règle le voile sombre qui garde le texte lisible. « Multicolore » fait tourner un arc-en-ciel sur le bord, fixe si les animations sont désactivées dans Windows." />
+
+            <TextBlock Style="{StaticResource Section}" Text="Couleur d'accent" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <UniformGrid x:Name="AccentTiles" Columns="6" Margin="-3,0">
+                        <RadioButton Style="{StaticResource StyleTile}" Tag="Ambre" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#FAA633" /></RadioButton>
+                        <RadioButton Style="{StaticResource StyleTile}" Tag="Bleu" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#0A84FF" /></RadioButton>
+                        <RadioButton Style="{StaticResource StyleTile}" Tag="Vert" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#30D158" /></RadioButton>
+                        <RadioButton Style="{StaticResource StyleTile}" Tag="Rose" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#FF375F" /></RadioButton>
+                        <RadioButton Style="{StaticResource StyleTile}" Tag="Violet" Click="OnAccentPreset"><Ellipse Width="18" Height="18" Fill="#BF5AF2" /></RadioButton>
+                        <RadioButton x:Name="AccentCustomTile" Style="{StaticResource StyleTile}" Tag="Autre" Click="OnPickAccent">
+                            <Ellipse x:Name="AccentCustomDot" Width="18" Height="18" />
+                        </RadioButton>
+                    </UniformGrid>
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <DockPanel Margin="0,8,0,4">
+                        <TextBlock Text="Couleur personnalisée" VerticalAlignment="Center" />
+                        <Button x:Name="AccentButton" Style="{StaticResource Swatch}" Click="OnPickAccent"
+                                AutomationProperties.Name="Choisir la couleur d'accent" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Boutons de l'île ouverte, règle et halo du minuteur, et choix de ces réglages prennent cette couleur." />
+
+            <TextBlock Style="{StaticResource Section}" Text="Comportement" />
+            <Border Style="{StaticResource Card}">
+                <DockPanel Margin="0,4">
+                    <TextBlock Style="{StaticResource SliderLabel}" Text="Délai avant l'ouverture" />
+                    <TextBlock x:Name="HoverDelayValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                    <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="HoverDelay" Minimum="0" Maximum="1" TickFrequency="0.1" ValueChanged="OnSliderChanged" />
+                </DockPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- BATTERIE -->
+        <StackPanel x:Name="BatteryPage" Style="{StaticResource Page}">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="ChargeAlert" Content="Alerte au branchement du chargeur" Click="OnChanged" />
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <CheckBox x:Name="LowBatteryAlert" Content="Alerte de batterie faible" Click="OnChanged" />
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Seuil de batterie faible" />
+                        <TextBlock x:Name="ThresholdValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="Threshold" Minimum="5" Maximum="50" TickFrequency="5" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="L'île devient une pilule 3 secondes avec la batterie et son pourcentage. Au branchement, le halo passe au vert un instant. Sous le seuil, il reste rouge orangé jusqu'à ce que le chargeur soit branché." />
+        </StackPanel>
+
+        <!-- LECTURE EN COURS -->
+        <StackPanel x:Name="NowPlayingPage" Style="{StaticResource Page}">
+            <TextBlock Style="{StaticResource Section}" Text="Aperçu rapide" Margin="4,0,0,6" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="QuickPeek" Content="Ouvrir l'île quand le morceau change" Click="OnChanged" />
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Durée de l'aperçu" />
+                        <TextBlock x:Name="QuickPeekValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="QuickPeekSeconds" Minimum="1" Maximum="5" TickFrequency="0.5" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Style de couleur" />
+            <Border Style="{StaticResource Card}">
+                <UniformGrid Columns="3" Margin="-3,0">
+                    <RadioButton x:Name="StyleColored" Style="{StaticResource StyleTile}" Tag="Coloré" Click="OnChanged">
+                        <Border Width="56" Height="26" CornerRadius="6" Background="#0A84FF" />
+                    </RadioButton>
+                    <RadioButton x:Name="StyleGradient" Style="{StaticResource StyleTile}" Tag="Dégradé" Click="OnChanged">
+                        <Border Width="56" Height="26" CornerRadius="6">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                    <GradientStop Color="Black" Offset="0" />
+                                    <GradientStop Color="#0A84FF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                    </RadioButton>
+                    <RadioButton x:Name="StyleMonochrome" Style="{StaticResource StyleTile}" Tag="Monochrome" Click="OnChanged">
+                        <Border Width="56" Height="26" CornerRadius="6" Background="#B3B3B3" />
+                    </RadioButton>
+                </UniformGrid>
+            </Border>
+        </StackPanel>
+
+        <!-- MINUTEUR -->
+        <StackPanel x:Name="TimerPage" Style="{StaticResource Page}">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="TimerSound" Content="Son à la fin" Click="OnChanged" />
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <CheckBox x:Name="TimerHalo" Content="Halo qui se vide pendant le décompte" Click="OnChanged" />
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Le bouton ⏲ de l'île ouverte lance un minuteur. Fermée, l'île montre le temps restant, et son halo orange redevient gris peu à peu, dans le sens des aiguilles d'une montre." />
+        </StackPanel>
+
+            </Grid>
+            </ScrollViewer>
         </DockPanel>
-        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="#A0FFFFFF"
-                   Text="L'île devient une pilule 3 secondes avec la batterie et son pourcentage. Au branchement, le halo passe au vert un instant. Sous le seuil, il reste rouge orangé jusqu'à ce que le chargeur soit branché." />
-    </StackPanel>
-    </ScrollViewer>
+    </Grid>
 </Window>

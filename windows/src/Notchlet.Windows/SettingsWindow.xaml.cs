@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Notchlet.Core;
 
 namespace Notchlet.Windows;
@@ -47,6 +48,21 @@ public partial class SettingsWindow : Window
         Threshold.Value = settings.LowBatteryThreshold;
         isLoading = false;
         RefreshLabels();
+        ShowPage(Sidebar.Children.OfType<RadioButton>().First());
+    }
+
+    void OnPage(object sender, RoutedEventArgs e) => ShowPage((RadioButton)sender);
+
+    /// Une rubrique de la barre latérale : son Uid nomme la page, son Tag le titre, son icône sert d'en-tête.
+    void ShowPage(RadioButton item)
+    {
+        foreach (StackPanel page in PageHost.Children)
+            page.Visibility = page.Name == item.Uid ? Visibility.Visible : Visibility.Collapsed;
+        var icon = (Border)item.Content;
+        HeaderIcon.Background = icon.Background;
+        HeaderGlyph.Text = ((TextBlock)icon.Child).Text;
+        HeaderTitle.Text = (string)item.Tag;
+        PageScroll.ScrollToTop();
     }
 
     IslandStyle ChosenIslandStyle =>
@@ -59,6 +75,7 @@ public partial class SettingsWindow : Window
     void OnChanged(object sender, RoutedEventArgs e)
     {
         if (isLoading) return;
+        if (sender is CheckBox toggle) AnimateToggle(toggle);
         RefreshLabels();
 
         // Repart des réglages enregistrés : ceux qui ne sont pas dans cette fenêtre (zoom de l'île) restent.
@@ -86,6 +103,26 @@ public partial class SettingsWindow : Window
         };
         if (ReferenceEquals(sender, LaunchAtLogin)) StartupRegistration.SetEnabled(settings.LaunchAtLogin);
         store.Save(settings);
+    }
+
+    // Le XAML relie les événements d'un contrôle de cette assemblée par réflexion, sans accepter un
+    // gestionnaire plus général : les curseurs ont donc le leur.
+    void OnSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e) => OnChanged(sender, e);
+
+    /// Le gabarit a déjà posé le bouton à sa nouvelle place : il repart de l'ancienne avec un petit ressort,
+    /// et la couleur d'accent apparaît ou s'efface en fondu.
+    static void AnimateToggle(CheckBox toggle)
+    {
+        if (toggle.Template.FindName("Knob", toggle) is not Grid knob || toggle.Template.FindName("On", toggle) is not Border on) return;
+        var isOn = toggle.IsChecked == true;
+        // Le gabarit partage une transformation figée : chaque interrupteur reçoit la sienne, animable.
+        if (knob.RenderTransform.IsFrozen) knob.RenderTransform = knob.RenderTransform.Clone();
+        var move = (TranslateTransform)((TransformGroup)knob.RenderTransform).Children[1];
+        var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 };
+        move.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(isOn ? -18 : 18, 0, TimeSpan.FromSeconds(0.32)) { EasingFunction = spring, FillBehavior = FillBehavior.Stop });
+        on.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(isOn ? 0 : 1, isOn ? 1 : 0, TimeSpan.FromSeconds(0.22)) { FillBehavior = FillBehavior.Stop });
     }
 
     /// Tuile d'un préréglage : son nom (Tag) donne sa couleur.

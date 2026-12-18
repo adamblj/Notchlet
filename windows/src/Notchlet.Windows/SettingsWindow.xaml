@@ -197,6 +197,48 @@
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="Foreground" Value="#A0FFFFFF" />
         </Style>
+        <!-- Choix d'un texte court (raccourci, écran) : une vignette sans aperçu, bord d'accent quand elle est choisie. -->
+        <Style x:Key="Segment" TargetType="RadioButton">
+            <Setter Property="Margin" Value="3,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Frame" CornerRadius="8" BorderThickness="1.5" BorderBrush="#26FFFFFF"
+                                Background="#2C2C2E" Padding="6,7">
+                            <ContentPresenter HorizontalAlignment="Center" TextElement.FontSize="12" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="#3A3A3C" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- « Rétablir » : un bouton texte à la couleur d'accent, comme un lien. -->
+        <Style x:Key="TextButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame" CornerRadius="6" Padding="8,3" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="#14FFFFFF" /></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Frame" Property="Background" Value="#26FFFFFF" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="Page" TargetType="StackPanel">
             <Setter Property="Visibility" Value="Collapsed" />
         </Style>
@@ -355,12 +397,123 @@
 
             <TextBlock Style="{StaticResource Section}" Text="Comportement" />
             <Border Style="{StaticResource Card}">
-                <DockPanel Margin="0,4">
-                    <TextBlock Style="{StaticResource SliderLabel}" Text="Délai avant l'ouverture" />
-                    <TextBlock x:Name="HoverDelayValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
-                    <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="HoverDelay" Minimum="0" Maximum="1" TickFrequency="0.1" ValueChanged="OnSliderChanged" />
-                </DockPanel>
+                <StackPanel>
+                    <CheckBox x:Name="ExpandOnHover" Content="Ouvrir au survol" Click="OnChanged" />
+                    <StackPanel x:Name="HoverDelayRow">
+                        <Rectangle Style="{StaticResource Divider}" />
+                        <DockPanel Margin="0,4">
+                            <TextBlock Style="{StaticResource SliderLabel}" Text="Délai de survol" />
+                            <TextBlock x:Name="HoverDelayValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                            <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="HoverDelay" Minimum="0" Maximum="1" TickFrequency="0.1" ValueChanged="OnSliderChanged" />
+                        </DockPanel>
+                    </StackPanel>
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <TextBlock Text="Raccourci clavier" Margin="0,8,0,2" />
+                    <UniformGrid Columns="4" Margin="-3,0,-3,4">
+                        <RadioButton x:Name="ShortcutNone" Style="{StaticResource Segment}" GroupName="Shortcut" Content="Aucun" Click="OnChanged" />
+                        <RadioButton x:Name="ShortcutCtrlAltN" Style="{StaticResource Segment}" GroupName="Shortcut" Content="Ctrl+Alt+N" Click="OnChanged" />
+                        <RadioButton x:Name="ShortcutAltWinN" Style="{StaticResource Segment}" GroupName="Shortcut" Content="Alt+Win+N" Click="OnChanged" />
+                        <RadioButton x:Name="ShortcutCtrlAltSpace" Style="{StaticResource Segment}" GroupName="Shortcut" Content="Ctrl+Alt+Espace" Click="OnChanged" />
+                    </UniformGrid>
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <CheckBox x:Name="PageShortcuts" Content="Raccourcis des pages" Click="OnChanged" />
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <CheckBox x:Name="HideInFullscreen" Content="Masquer l'île en plein écran" Click="OnChanged" />
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <TextBlock Text="Écran" Margin="0,8,0,2" />
+                    <!-- Rempli par le code : « Automatique », puis un choix par écran branché. -->
+                    <UniformGrid x:Name="DisplayTiles" Columns="4" Margin="-3,0,-3,4" />
+                </StackPanel>
             </Border>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Le raccourci ouvre l'île même sans la souris ; le même raccourci, un clic en dehors ou le passage de la souris la referme. Raccourcis des pages : Ctrl+Alt+T ouvre le minuteur. « Automatique » suit l'écran principal de Windows." />
+
+            <TextBlock Style="{StaticResource Section}" Text="Gestes au pavé tactile" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="NaturalMovement" Content="Mouvement inversé" Click="OnChanged" />
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <CheckBox x:Name="SwipeToOpen" Content="Balayer pour ouvrir ou fermer" Click="OnChanged" />
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <CheckBox x:Name="SwipeToSkip" Content="Balayer pour changer de morceau" Click="OnChanged" />
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Deux doigts sur l'île : vers le bas pour l'ouvrir, vers le haut pour la fermer, sur les côtés pour passer au morceau suivant ou précédent. La molette marche aussi. Il faut garder « Ouvrir au survol » ou « Balayer pour ouvrir ou fermer »." />
+
+            <TextBlock Style="{StaticResource Section}" Text="Taille du trait au repos" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Largeur" />
+                        <TextBlock x:Name="IdleWidthValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="IdleWidth" Minimum="70" Maximum="130" TickFrequency="1" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Hauteur" />
+                        <TextBlock x:Name="IdleHeightValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="IdleHeight" Minimum="3" Maximum="9" TickFrequency="1" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                    <StackPanel x:Name="IdleReset">
+                        <Rectangle Style="{StaticResource Divider}" />
+                        <DockPanel Margin="0,4">
+                            <Button Style="{StaticResource TextButton}" DockPanel.Dock="Right" Content="Rétablir" Click="OnResetIdle" />
+                            <TextBlock x:Name="IdleDefault" Foreground="#A0FFFFFF" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Taille avec la musique" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Largeur" />
+                        <TextBlock x:Name="MusicWidthValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="MusicWidth" Minimum="100" Maximum="180" TickFrequency="1" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Hauteur" />
+                        <TextBlock x:Name="MusicHeightValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="MusicHeight" Minimum="3" Maximum="9" TickFrequency="1" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                    <StackPanel x:Name="MusicReset">
+                        <Rectangle Style="{StaticResource Divider}" />
+                        <DockPanel Margin="0,4">
+                            <Button Style="{StaticResource TextButton}" DockPanel.Dock="Right" Content="Rétablir" Click="OnResetMusic" />
+                            <TextBlock x:Name="MusicDefault" Foreground="#A0FFFFFF" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Taille de l'île ouverte" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Largeur" />
+                        <TextBlock x:Name="OpenWidthValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="OpenWidth" Minimum="270" Maximum="440" TickFrequency="1" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                    <Rectangle Style="{StaticResource Divider}" />
+                    <DockPanel Margin="0,4">
+                        <TextBlock Style="{StaticResource SliderLabel}" Text="Hauteur" />
+                        <TextBlock x:Name="OpenHeightValue" Style="{StaticResource SliderValue}" DockPanel.Dock="Right" />
+                        <views:SmoothSlider IsSnapToTickEnabled="True" VerticalAlignment="Center" x:Name="OpenHeight" Minimum="150" Maximum="230" TickFrequency="1" ValueChanged="OnSliderChanged" />
+                    </DockPanel>
+                    <StackPanel x:Name="OpenReset">
+                        <Rectangle Style="{StaticResource Divider}" />
+                        <DockPanel Margin="0,4">
+                            <Button Style="{StaticResource TextButton}" DockPanel.Dock="Right" Content="Rétablir" Click="OnResetOpen" />
+                            <TextBlock x:Name="OpenDefault" Foreground="#A0FFFFFF" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Tu peux aussi régler l'île ouverte à la souris : tire un de ses coins du bas, ou double-clique dessus pour revenir à la taille d'origine." />
         </StackPanel>
 
         <!-- BATTERIE -->

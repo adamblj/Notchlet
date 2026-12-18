@@ -11,6 +11,7 @@ public partial class App : Application
 {
     Mutex? singleInstance;
     TrayIcon? tray;
+    HotKeys hotKeys = null!;
     SettingsStore store = null!;
     AppSettings settings = new();
     ActivityQueue queue = null!;
@@ -56,7 +57,7 @@ public partial class App : Application
             settings = s;
             if (island is null) return;
             UpdateBackdrop();
-            model.OpenSize = new(s.IslandWidth, s.IslandHeight);
+            ApplyBehavior();
             // Alerte de batterie faible désactivée pendant que le halo est rouge : il redevient gris tout de suite.
             if (!s.LowBatteryAlertEnabled) island.HaloRest = island.HaloGray;
             OnTimerTick();
@@ -67,8 +68,17 @@ public partial class App : Application
 
         queue = new ActivityQueue(new DispatcherScheduler());
         model = new IslandModel(queue);
-        model.OpenSize = new(settings.IslandWidth, settings.IslandHeight);
         island = new IslandWindow(model, () => settings);
+        hotKeys = new HotKeys();
+        hotKeys.IslandPressed += island.Toggle;
+        hotKeys.TimerPressed += () =>
+        {
+            if (model.State == IslandState.Open && showsTimerPage) { island.Dismiss(); return; }
+            // D'abord ouvrir : une page choisie île fermée serait oubliée à l'ouverture (voir UpdateActiveViews).
+            if (model.State != IslandState.Open) island.Toggle();
+            ShowTimerPage();
+        };
+        ApplyBehavior();
         island.Show();
 
         battery = new BatteryService(Dispatcher, () => settings);
@@ -95,6 +105,8 @@ public partial class App : Application
         musicView.ContentHeightChanged += delta => model.ContentHeightDelta = delta;
         // Le lecteur se répartit dans la taille de l'île ouverte.
         model.Changed += () => musicView.FitTo(model.OpenSize);
+        // Coin de l'île tiré pendant que les réglages sont ouverts : leurs curseurs de taille suivent.
+        model.Changed += () => settingsWindow?.ShowOpenSize(model.OpenSize);
         musicView.FitTo(model.OpenSize);
         // Taille choisie en tirant un coin de l'île ouverte : gardée pour la prochaine fois.
         island.SizeChosen += size => store.Save(settings with { IslandWidth = size.Width, IslandHeight = size.Height });
@@ -113,12 +125,23 @@ public partial class App : Application
         countdown.Changed += () => { timerTick.IsEnabled = countdown.IsActive; UpdateContent(); OnTimerTick(); };
         timerTick.Tick += (_, _) => OnTimerTick();
         // Deux doigts vers le bas : du lecteur au menu ; vers le haut : retour au lecteur.
+        // Vers le haut, déjà sur le lecteur (ou sans musique) : l'île se referme, si « Balayer pour ouvrir ou fermer ».
         island.Swiped += down =>
         {
-            if (showsTimerPage || media.Track is null || down == showsMenuPage) return;
-            showsMenuPage = down;
-            UpdateContent();
-            island.SlideInOpenContent(fromTop: down);
+            if (!showsTimerPage && media.Track is not null && down != showsMenuPage)
+            {
+                showsMenuPage = down;
+                UpdateContent();
+                island.SlideInOpenContent(fromTop: down);
+            }
+            else if (!down && settings.SwipeToOpen) island.Dismiss();
+        };
+        // De côté, sur le trait ou sur le lecteur : morceau suivant (doigts vers la gauche) ou précédent.
+        island.SwipedSideways += next =>
+        {
+            if (!settings.SwipeToSkip || media.Track is null) return;
+            if (model.State == IslandState.Open && !ReferenceEquals(island.OpenContent, musicView)) return;
+            _ = next ? media.NextAsync() : media.PreviousAsync();
         };
         UpdateContent();
         _ = media.StartAsync();
@@ -147,6 +170,16 @@ public partial class App : Application
         // « Prendre la couleur de la pochette » : sans pochette, la couleur choisie reste.
         var color = settings.IslandColorFollowsArtwork && artwork is { } a ? a : ToColor(settings.IslandColor, HexColor.DefaultIsland);
         island?.SetAppearance(settings.IslandStyle, color, settings.GlassShade, settings.TransparentWhenClosed);
+    }
+
+    /// Tailles, écran et raccourcis clavier, au démarrage et à chaque changement de réglage.
+    void ApplyBehavior()
+    {
+        model.OpenSize = new(settings.IslandWidth, settings.IslandHeight);
+        model.IdleSize = new(settings.IdleWidth, settings.IdleHeight);
+        model.MusicSize = new(settings.MusicWidth, settings.MusicHeight);
+        island.Reposition();
+        hotKeys.Apply(settings.IslandShortcut, settings.PageShortcutsEnabled);
     }
 
     /// Activité de fond et contenu de l'île ouverte selon qu'un morceau est en cours.
@@ -263,6 +296,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         tray?.Dispose();
+        hotKeys?.Dispose();
         singleInstance?.Dispose();
         base.OnExit(e);
     }

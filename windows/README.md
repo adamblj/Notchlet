@@ -6,7 +6,7 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
 
 ## Ce que fait l'app (jalon 1)
 
-- **Une barre au repos**, qui flotte 5 points sous le haut de l'écran principal, au centre,
+- **Une barre au repos**, qui flotte 5 points sous le haut de l'écran (le principal par défaut), au centre,
   comme l'île de l'iPhone (capsule de 100 × 6, halo gris flou pour rester visible sur fond
   sombre). Un PC n'a pas de barre des menus comme le Mac : une pilule cacherait le haut des
   fenêtres agrandies (onglets, barres de titre). La barre s'allonge quand un morceau est en
@@ -81,6 +81,14 @@ C'est une réécriture en C# / WPF de la version Mac : même design, même logiq
   Couleur (la couleur choisie monte du bas), Néon (bord lumineux), Multicolore (arc-en-ciel qui tourne sur le bord)
   ou Verre (ce qu'il y a derrière l'île, flouté, avec l'opacité du voile sombre). Couleur et Néon peuvent prendre la couleur
   de la pochette. « Fond transparent au repos » cache le trait et son halo tant que la souris n'est pas dessus.
+- **Comportement** (réglages, comme chez Sami) : ouvrir au survol ou non, et son délai ; un raccourci clavier
+  global (Ctrl+Alt+N, Alt+Win+N ou Ctrl+Alt+Espace) ouvre l'île, qui se referme au même raccourci, à un clic en
+  dehors ou au passage de la souris ; « Raccourcis des pages » : Ctrl+Alt+T ouvre le minuteur. Choix de l'écran
+  (automatique : l'écran principal), même avec des échelles différentes ; « Masquer l'île en plein écran ».
+  Tailles en curseurs, avec « Rétablir » : le trait au repos, le trait avec la musique, l'île ouverte.
+- **Gestes** (pavé tactile à deux doigts, ou molette) : vers le bas sur le trait pour ouvrir l'île, vers le haut
+  pour la fermer ; sur les côtés, morceau suivant ou précédent (sur le trait ou sur le lecteur). « Mouvement
+  inversé » change le sens. Le trait laisse passer la souris : les gestes arrivent aussi à la fenêtre en dessous.
 - **Icône près de l'horloge** : un clic ouvre les réglages ; clic droit pour quitter.
 
 À venir : le calendrier de l'iPhone (iCloud), le HUD volume, les appareils Bluetooth.

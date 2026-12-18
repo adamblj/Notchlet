@@ -30,8 +30,8 @@ l'horloge ; lancement au démarrage. Réglages Windows : Général, Lecture en c
 2. **Général : comportement.** Ouvrir au survol oui/non ; raccourci clavier global et raccourcis
    des pages ; choix de l'écran ; interrupteur « masquer en plein écran » ; tailles au repos, avec
    la musique et île ouverte en curseurs ; gestes : mouvement inversé, balayer pour ouvrir/fermer,
-   balayer pour changer de morceau ; choix de l'icône près de l'horloge (symbole, texte ou emoji).
-   *Existe déjà :* le glissement à deux doigts lecteur ↔ menu (sans réglage).
+   balayer pour changer de morceau. *Fait le 18/12/2026.* L'icône près de l'horloge (symbole, texte ou
+   emoji) est écartée, à la demande de l'utilisateur.
 3. **Lecture en cours : le reste.** Bouton à gauche des commandes ; fond animé pendant la lecture ;
    interrupteurs « vidéos du navigateur » et « suivre le son réel » ; paroles synchronisées (LRCLIB)
    avec leur avance.

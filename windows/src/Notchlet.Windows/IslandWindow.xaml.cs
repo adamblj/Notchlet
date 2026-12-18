@@ -44,7 +44,8 @@ public partial class IslandWindow : Window
         height.SnapTo(shape.Height);
         radius.SnapTo(shape.Radius);
         PlaceBelowGap();
-        DpiChanged += (_, _) => PlaceBelowGap();
+        // Autre écran, autre échelle : Windows redimensionne la fenêtre, on la recentre ensuite.
+        DpiChanged += (_, _) => { PlaceBelowGap(); Dispatcher.BeginInvoke(Reposition); };
         BackdropBrush.EndPoint = new Point(0, IslandModel.OpenHeight);
         OpenLayer.Width = model.OpenSize.Width - 2 * OpenSideInset;
         for (var i = 0; i < BackdropSteps; i++) BackdropBrush.GradientStops.Add(new GradientStop());
@@ -61,13 +62,18 @@ public partial class IslandWindow : Window
         SourceInitialized += (_, _) => MakeToolWindow();
         Loaded += (_, _) =>
         {
-            PlaceOnPrimaryScreen();
+            Reposition();
             UpdateGlass();
             UpdateClosedContent();
             mouseTimer.Start();
+            wheelHook = new WheelHook(OnGlobalWheel);
         };
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
-        Closed += (_, _) => SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        Closed += (_, _) =>
+        {
+            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            wheelHook?.Dispose();
+        };
     }
 
     /// Clic sur l'île ouverte, ailleurs que sur un bouton ou la barre de progression.
@@ -91,13 +97,16 @@ public partial class IslandWindow : Window
     /// Un seul évènement par geste.
     public event Action<bool>? Swiped;
 
-    // Le pavé envoie des dizaines de petits crans par geste : on les additionne jusqu'au seuil, puis on
-    // ignore la suite jusqu'à une pause (fin du geste et de son élan). Un cran de molette (120) suffit.
-    const int SwipeThreshold = 120;
-    static readonly TimeSpan SwipeGap = TimeSpan.FromMilliseconds(250);
-    int swipeSum;
-    bool swipeDone;
-    DateTime lastWheel;
+    /// Glissement horizontal sur l'île, ouverte ou fermée : vrai quand les doigts vont vers la gauche (morceau suivant).
+    public event Action<bool>? SwipedSideways;
+
+    readonly SwipeAccumulator verticalSwipe = new();
+    readonly SwipeAccumulator closedSwipe = new();
+    readonly SwipeAccumulator sidewaysSwipe = new();
+    WheelHook? wheelHook;
+
+    // « Mouvement inversé » : tous les gestes changent de sens.
+    int Direction => settings().NaturalMovement ? -1 : 1;
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
@@ -105,17 +114,35 @@ public partial class IslandWindow : Window
         // Déjà pris par un élément de la page (la règle du minuteur).
         if (e.Handled || model.State != IslandState.Open) return;
         e.Handled = true;
-        var now = DateTime.UtcNow;
-        if (now - lastWheel > SwipeGap) { swipeSum = 0; swipeDone = false; }
-        lastWheel = now;
-        if (swipeDone) return;
-        // Changement de sens en cours de geste : on repart de zéro.
-        if (Math.Sign(swipeSum) != Math.Sign(e.Delta)) swipeSum = 0;
-        swipeSum += e.Delta;
-        if (Math.Abs(swipeSum) < SwipeThreshold) return;
-        swipeDone = true;
         // Doigts vers le bas : Windows fait monter la page, comme une molette tournée vers le haut (Delta > 0).
-        Swiped?.Invoke(swipeSum > 0);
+        var sign = verticalSwipe.Add(e.Delta * Direction, DateTime.UtcNow);
+        if (sign != 0) Swiped?.Invoke(sign > 0);
+    }
+
+    /// Molette vue partout à l'écran (WheelHook) : l'île fermée laisse passer la souris, ses gestes sont pris ici.
+    /// Île ouverte, le vertical passe par OnMouseWheel (la règle du minuteur peut le garder).
+    void OnGlobalWheel(bool horizontal, int delta, NativeMethods.POINT p)
+    {
+        if (hiddenForFullscreen || !IsUnderCursor(p.X, p.Y)) return;
+        var now = DateTime.UtcNow;
+        if (horizontal)
+        {
+            // Défilement vers la droite (Delta > 0) : les doigts vont vers la gauche.
+            var sign = sidewaysSwipe.Add(delta * Direction, now);
+            if (sign != 0) SwipedSideways?.Invoke(sign > 0);
+            return;
+        }
+        if (model.State == IslandState.Open || !settings().SwipeToOpen) return;
+        if (closedSwipe.Add(delta * Direction, now) > 0) model.State = IslandState.Open;
+    }
+
+    /// Ouvre l'île (raccourci clavier) jusqu'à un clic en dehors, ou jusqu'à ce que la souris y entre puis en sorte ;
+    /// la referme si elle est ouverte.
+    public void Toggle()
+    {
+        if (model.State == IslandState.Open) { Dismiss(); return; }
+        peekEnd = DateTime.MaxValue;
+        model.State = IslandState.Open;
     }
 
     /// Nouvelle page après un glissement : elle arrive du côté d'où viennent les doigts, floue et
@@ -393,9 +420,9 @@ public partial class IslandWindow : Window
     void CoverWithGlass()
     {
         if (!glassOn || glass is null) return;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        glass.Cover(new WindowInteropHelper(this).Handle, new Int32Rect((int)Math.Round(Left * dpi.DpiScaleX), (int)Math.Round(Top * dpi.DpiScaleY),
-            (int)Math.Round(Width * dpi.DpiScaleX), (int)Math.Round(Height * dpi.DpiScaleY)));
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (!NativeMethods.GetWindowRect(hwnd, out var r)) return;
+        glass.Cover(hwnd, new Int32Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top));
     }
 
     /// Écart sous le haut de l'écran, arrondi au pixel : 5 points font 6,25 pixels à 125 %, et le haut et le bas de
@@ -485,13 +512,35 @@ public partial class IslandWindow : Window
     }
 
     void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
-        Dispatcher.BeginInvoke(PlaceOnPrimaryScreen);
+        Dispatcher.BeginInvoke(Reposition);
 
-    void PlaceOnPrimaryScreen()
+    /// En haut au milieu de l'écran choisi (réglage Écran), sinon de l'écran principal. Placée en pixels de l'écran :
+    /// avec des écrans à des échelles différentes, les unités WPF ne disent pas sur lequel on tombe.
+    public void Reposition()
     {
-        Left = (SystemParameters.PrimaryScreenWidth - Width) / 2;
-        Top = 0;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == 0) return;
+        var screens = System.Windows.Forms.Screen.AllScreens;
+        var screen = screens.FirstOrDefault(s => s.DeviceName == settings().Display) ?? System.Windows.Forms.Screen.PrimaryScreen ?? screens[0];
+        var bounds = screen.Bounds;
+        var scale = NativeMethods.MonitorScale(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+        int w = (int)Math.Round(Width * scale), h = (int)Math.Round(Height * scale);
+        var x = bounds.X + (bounds.Width - w) / 2;
+        if (NativeMethods.GetWindowRect(hwnd, out var r) && r.Left == x && r.Top == bounds.Y && r.Right - r.Left == w) return;
+        NativeMethods.SetWindowPos(hwnd, 0, x, bounds.Y, w, h, NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
         CoverWithGlass();
+    }
+
+    /// Le point (en pixels de l'écran) est dans la zone de survol de l'île.
+    bool IsUnderCursor(int x, int y)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == 0 || !NativeMethods.GetWindowRect(hwnd, out var r)) return false;
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        double dx = (x - r.Left) / scale, dy = (y - r.Top) / scale;
+        var area = model.HoverArea;
+        // Le bas de la zone est inclus : avec une bande de 6 de haut, chaque unité compte.
+        return dx >= (Width - area.Width) / 2 && dx <= (Width + area.Width) / 2 && dy >= 0 && dy <= area.Height;
     }
 
     /// Absente d'Alt+Tab, et ne prend pas le focus quand on clique dessus.
@@ -798,7 +847,7 @@ public partial class IslandWindow : Window
         nextFullscreenCheck = now.AddSeconds(1);
 
         if (NativeMethods.SHQueryUserNotificationState(out var state) != 0) return;
-        var hide = FullscreenPolicy.ShouldHideIsland((UserNotificationState)state);
+        var hide = settings().HideInFullscreen && FullscreenPolicy.ShouldHideIsland((UserNotificationState)state);
         if (hide == hiddenForFullscreen) return;
         hiddenForFullscreen = hide;
         ApplyFrame();
@@ -823,26 +872,19 @@ public partial class IslandWindow : Window
         if (!IsLoaded) return;
         CheckFullscreen();
         if (hiddenForFullscreen || !NativeMethods.GetCursorPos(out var p)) return;
-        var source = PresentationSource.FromVisual(this);
-        if (source?.CompositionTarget is null) return;
-        var cursor = source.CompositionTarget.TransformFromDevice.Transform(new Point(p.X, p.Y));
 
         var isOpen = model.State == IslandState.Open;
-        var area = model.HoverArea;
-        // Le bas de la zone est inclus : avec une bande de 6 de haut, chaque unité compte.
         // Un menu ouvert ou un glissement en cours tient la souris : l'île reste ouverte même si elle en sort.
         // Seulement île ouverte : un glissement dans la fenêtre des réglages ne doit pas l'ouvrir.
         // Pendant un redimensionnement aussi, jusqu'à ce que l'île ait fini de suivre la souris.
-        var inside = isOpen && (Mouse.Captured is not null || resizing)
-                     || cursor.X >= Left + (Width - area.Width) / 2 && cursor.X <= Left + (Width + area.Width) / 2
-                     && cursor.Y >= Top && cursor.Y <= Top + area.Height;
+        var inside = isOpen && (Mouse.Captured is not null || resizing) || IsUnderCursor(p.X, p.Y);
         var now = DateTime.Now;
-        // Île tenue ouverte (choix d'un minuteur) : seul un clic en dehors la ferme.
-        if (isOpen && StaysOpen)
+        // Île tenue ouverte (choix d'un minuteur, ou ouverte au clavier) : un clic en dehors la ferme.
+        if (isOpen && (StaysOpen || peekEnd == DateTime.MaxValue))
         {
             const int LeftButton = 0x01;
-            if (!inside && (NativeMethods.GetAsyncKeyState(LeftButton) & 0x8000) != 0) Dismiss();
-            return;
+            if (!inside && (NativeMethods.GetAsyncKeyState(LeftButton) & 0x8000) != 0) { Dismiss(); return; }
+            if (StaysOpen) return;
         }
 
         if (isOpen)
@@ -850,7 +892,8 @@ public partial class IslandWindow : Window
             if (inside) peekEnd = DateTime.MinValue;
             else if (now >= peekEnd) model.State = IslandState.Closed;
         }
-        else if (hoverTimer.Update(inside, now, TimeSpan.FromSeconds(settings().HoverDelaySeconds)))
+        // « Ouvrir au survol » désactivé : seuls le balayage et le raccourci ouvrent l'île.
+        else if (hoverTimer.Update(inside && settings().ExpandOnHover, now, TimeSpan.FromSeconds(settings().HoverDelaySeconds)))
         {
             model.State = IslandState.Open;
         }

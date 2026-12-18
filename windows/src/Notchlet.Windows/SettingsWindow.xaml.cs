@@ -15,7 +15,7 @@ public partial class SettingsWindow : Window
     readonly SettingsStore store;
     // Vrai dès avant InitializeComponent : les curseurs y lèvent ValueChanged en recevant
     // leurs bornes, et il ne faut pas enregistrer ces valeurs à moitié chargées.
-    readonly bool isLoading = true;
+    bool isLoading = true;
     // Couleurs choisies au nuancier : aucune case de la fenêtre ne les garde.
     string accentHex, islandColorHex;
 
@@ -46,6 +46,23 @@ public partial class SettingsWindow : Window
         ChargeAlert.IsChecked = settings.ChargeAlertEnabled;
         LowBatteryAlert.IsChecked = settings.LowBatteryAlertEnabled;
         Threshold.Value = settings.LowBatteryThreshold;
+        ExpandOnHover.IsChecked = settings.ExpandOnHover;
+        ShortcutNone.IsChecked = settings.IslandShortcut == IslandShortcut.None;
+        ShortcutCtrlAltN.IsChecked = settings.IslandShortcut == IslandShortcut.CtrlAltN;
+        ShortcutAltWinN.IsChecked = settings.IslandShortcut == IslandShortcut.AltWinN;
+        ShortcutCtrlAltSpace.IsChecked = settings.IslandShortcut == IslandShortcut.CtrlAltSpace;
+        PageShortcuts.IsChecked = settings.PageShortcutsEnabled;
+        HideInFullscreen.IsChecked = settings.HideInFullscreen;
+        FillDisplays(settings.Display);
+        NaturalMovement.IsChecked = settings.NaturalMovement;
+        SwipeToOpen.IsChecked = settings.SwipeToOpen;
+        SwipeToSkip.IsChecked = settings.SwipeToSkip;
+        IdleWidth.Value = settings.IdleWidth;
+        IdleHeight.Value = settings.IdleHeight;
+        MusicWidth.Value = settings.MusicWidth;
+        MusicHeight.Value = settings.MusicHeight;
+        OpenWidth.Value = settings.IslandWidth;
+        OpenHeight.Value = settings.IslandHeight;
         isLoading = false;
         RefreshLabels();
         ShowPage(Sidebar.Children.OfType<RadioButton>().First());
@@ -100,7 +117,25 @@ public partial class SettingsWindow : Window
             ChargeAlertEnabled = ChargeAlert.IsChecked == true,
             LowBatteryAlertEnabled = LowBatteryAlert.IsChecked == true,
             LowBatteryThreshold = (int)Threshold.Value,
+            ExpandOnHover = ExpandOnHover.IsChecked == true,
+            IslandShortcut = ShortcutCtrlAltN.IsChecked == true ? IslandShortcut.CtrlAltN
+                : ShortcutAltWinN.IsChecked == true ? IslandShortcut.AltWinN
+                : ShortcutCtrlAltSpace.IsChecked == true ? IslandShortcut.CtrlAltSpace
+                : IslandShortcut.None,
+            PageShortcutsEnabled = PageShortcuts.IsChecked == true,
+            HideInFullscreen = HideInFullscreen.IsChecked == true,
+            Display = DisplayTiles.Children.OfType<RadioButton>().FirstOrDefault(t => t.IsChecked == true)?.Tag as string ?? "",
+            NaturalMovement = NaturalMovement.IsChecked == true,
+            SwipeToOpen = SwipeToOpen.IsChecked == true,
+            SwipeToSkip = SwipeToSkip.IsChecked == true,
+            IdleWidth = IdleWidth.Value,
+            IdleHeight = IdleHeight.Value,
+            MusicWidth = MusicWidth.Value,
+            MusicHeight = MusicHeight.Value,
         };
+        // La taille de l'île ouverte se règle aussi en tirant un coin : on ne l'écrit que si ses curseurs ont bougé.
+        if (ReferenceEquals(sender, OpenWidth) || ReferenceEquals(sender, OpenHeight))
+            settings = settings with { IslandWidth = OpenWidth.Value, IslandHeight = OpenHeight.Value };
         if (ReferenceEquals(sender, LaunchAtLogin)) StartupRegistration.SetEnabled(settings.LaunchAtLogin);
         store.Save(settings);
     }
@@ -123,6 +158,52 @@ public partial class SettingsWindow : Window
             new DoubleAnimation(isOn ? -18 : 18, 0, TimeSpan.FromSeconds(0.32)) { EasingFunction = spring, FillBehavior = FillBehavior.Stop });
         on.BeginAnimation(OpacityProperty,
             new DoubleAnimation(isOn ? 0 : 1, isOn ? 1 : 0, TimeSpan.FromSeconds(0.22)) { FillBehavior = FillBehavior.Stop });
+    }
+
+    /// « Automatique », puis un choix par écran branché (Tag : nom Windows de l'écran). Un écran choisi puis débranché
+    /// reste proposé, comme chez Sami : l'île y reviendra quand il sera rebranché.
+    void FillDisplays(string chosen)
+    {
+        var screens = System.Windows.Forms.Screen.AllScreens;
+        RadioButton Tile(string label, string tag) => new()
+        {
+            Style = (Style)FindResource("Segment"), Content = label, Tag = tag, IsChecked = tag == chosen,
+        };
+        DisplayTiles.Children.Add(Tile("Automatique", ""));
+        for (var i = 0; i < screens.Length; i++)
+            DisplayTiles.Children.Add(Tile(screens[i].Primary ? $"Écran {i + 1} (principal)" : $"Écran {i + 1}", screens[i].DeviceName));
+        if (chosen != "" && screens.All(s => s.DeviceName != chosen)) DisplayTiles.Children.Add(Tile("Écran débranché", chosen));
+        foreach (RadioButton tile in DisplayTiles.Children) tile.Click += OnChanged;
+        DisplayTiles.Columns = Math.Min(4, DisplayTiles.Children.Count);
+    }
+
+    /// L'île ouverte change de taille (coin tiré) : ses curseurs suivent en direct, sans rien enregistrer
+    /// (l'île enregistre elle-même la taille à la fin du geste).
+    internal void ShowOpenSize(Size2 size)
+    {
+        isLoading = true;
+        OpenWidth.Value = Math.Round(size.Width);
+        OpenHeight.Value = Math.Round(size.Height);
+        isLoading = false;
+        RefreshLabels();
+    }
+
+    void OnResetIdle(object sender, RoutedEventArgs e)
+    {
+        IdleWidth.Value = IslandModel.CompactWidth;
+        IdleHeight.Value = IslandModel.CompactHeight;
+    }
+
+    void OnResetMusic(object sender, RoutedEventArgs e)
+    {
+        MusicWidth.Value = IslandModel.CompactWidthWithMusic;
+        MusicHeight.Value = IslandModel.CompactHeight;
+    }
+
+    void OnResetOpen(object sender, RoutedEventArgs e)
+    {
+        OpenWidth.Value = IslandModel.OpenWidth;
+        OpenHeight.Value = IslandModel.OpenHeight;
     }
 
     /// Tuile d'un préréglage : son nom (Tag) donne sa couleur.
@@ -166,6 +247,16 @@ public partial class SettingsWindow : Window
         QuickPeekSeconds.IsEnabled = QuickPeek.IsChecked == true;
         Threshold.IsEnabled = LowBatteryAlert.IsChecked == true;
 
+        // Survol et balayage sont les seuls moyens d'ouvrir l'île à la souris : on garde l'un des deux, comme chez Sami.
+        var hover = ExpandOnHover.IsChecked == true;
+        var swipe = SwipeToOpen.IsChecked == true;
+        ExpandOnHover.IsEnabled = !(hover && !swipe);
+        SwipeToOpen.IsEnabled = !(swipe && !hover);
+        HoverDelayRow.Visibility = hover ? Visibility.Visible : Visibility.Collapsed;
+        ShowSize(IdleWidth, IdleHeight, IdleWidthValue, IdleHeightValue, IdleReset, IdleDefault, IslandModel.CompactWidth, IslandModel.CompactHeight);
+        ShowSize(MusicWidth, MusicHeight, MusicWidthValue, MusicHeightValue, MusicReset, MusicDefault, IslandModel.CompactWidthWithMusic, IslandModel.CompactHeight);
+        ShowSize(OpenWidth, OpenHeight, OpenWidthValue, OpenHeightValue, OpenReset, OpenDefault, IslandModel.OpenWidth, IslandModel.OpenHeight);
+
         // Comme chez Sami : la couleur pour Couleur et Néon, l'opacité pour Verre.
         var style = ChosenIslandStyle;
         IslandColorRows.Visibility = style is IslandStyle.Solid or IslandStyle.Neon ? Visibility.Visible : Visibility.Collapsed;
@@ -181,6 +272,16 @@ public partial class SettingsWindow : Window
         AccentButton.Background = AccentCustomDot.Fill = new SolidColorBrush(accent);
         var preset = HexColor.AccentPresets.FirstOrDefault(p => string.Equals(p.Hex, accentHex, StringComparison.OrdinalIgnoreCase)).Name ?? "Autre";
         foreach (RadioButton tile in AccentTiles.Children) tile.IsChecked = (string)tile.Tag == preset;
+    }
+
+    /// Valeurs des curseurs de taille, et « Rétablir » seulement quand la taille n'est plus celle par défaut.
+    static void ShowSize(Slider width, Slider height, TextBlock widthValue, TextBlock heightValue, FrameworkElement reset,
+        TextBlock defaultText, double defaultWidth, double defaultHeight)
+    {
+        widthValue.Text = $"{width.Value:0} pt";
+        heightValue.Text = $"{height.Value:0} pt";
+        reset.Visibility = width.Value != defaultWidth || height.Value != defaultHeight ? Visibility.Visible : Visibility.Collapsed;
+        defaultText.Text = $"Par défaut : {defaultWidth:0} × {defaultHeight:0} pt";
     }
 
     static string Seconds(double value) => value.ToString("0.#", French) + " s";

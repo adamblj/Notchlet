@@ -40,7 +40,30 @@ public sealed record AppSettings
 
     /// Au repos, sans alerte ni minuteur, le trait et son halo disparaissent.
     public bool TransparentWhenClosed { get; init; }
+
+    /// Comportement. Survol et balayage sont les deux moyens d'ouvrir l'île : les réglages en gardent un.
+    public bool ExpandOnHover { get; init; } = true;
+    public IslandShortcut IslandShortcut { get; init; } = IslandShortcut.None;
+    /// Ctrl+Alt+T ouvre ou ferme la page Minuteur.
+    public bool PageShortcutsEnabled { get; init; }
+    public bool HideInFullscreen { get; init; } = true;
+    /// Nom Windows de l'écran choisi (« \\.\DISPLAY2 ») ; vide : l'écran principal.
+    public string Display { get; init; } = "";
+
+    /// Taille du trait au repos, sans puis avec la musique.
+    public double IdleWidth { get; init; } = IslandModel.CompactWidth;
+    public double IdleHeight { get; init; } = IslandModel.CompactHeight;
+    public double MusicWidth { get; init; } = IslandModel.CompactWidthWithMusic;
+    public double MusicHeight { get; init; } = IslandModel.CompactHeight;
+
+    /// Gestes au pavé tactile (deux doigts) ou à la molette.
+    public bool NaturalMovement { get; init; }
+    public bool SwipeToOpen { get; init; } = true;
+    public bool SwipeToSkip { get; init; } = true;
 }
+
+/// Raccourci qui ouvre ou ferme l'île : quelques combinaisons au choix, comme chez Sami.
+public enum IslandShortcut { None, CtrlAltN, AltWinN, CtrlAltSpace }
 
 /// Lit et écrit les réglages dans un fichier JSON.
 public sealed class SettingsStore(string path)

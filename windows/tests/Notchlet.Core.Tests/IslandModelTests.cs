@@ -26,6 +26,17 @@ public class IslandModelTests
     }
 
     [Fact]
+    public void BarSize_FollowsTheIdleAndMusicSettings()
+    {
+        model.IdleSize = new(80, 8);
+        model.MusicSize = new(170, 4);
+        Assert.Equal(new IslandShape(80, 8, 4), model.Shape);
+        Assert.Equal(IslandModel.FloatingGap + 8, model.HoverArea.Height);
+        model.Background = new TestActivity("music");
+        Assert.Equal(new IslandShape(170, 4, 2), model.Shape);
+    }
+
+    [Fact]
     public void ShowsVolume_MakesTheOpenIslandTaller()
     {
         model.State = IslandState.Open;

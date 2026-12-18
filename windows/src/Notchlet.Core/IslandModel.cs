@@ -46,6 +46,8 @@ public sealed class IslandModel
     bool showsVolume;
     double contentHeightDelta;
     Size2 openSize = new(OpenWidth, OpenHeight);
+    Size2 idleSize = new(CompactWidth, CompactHeight);
+    Size2 musicSize = new(CompactWidthWithMusic, CompactHeight);
 
     public IslandModel(ActivityQueue queue)
     {
@@ -98,6 +100,19 @@ public sealed class IslandModel
         }
     }
 
+    /// Taille du trait au repos, sans puis avec la musique (réglages Général).
+    public Size2 IdleSize
+    {
+        get => idleSize;
+        set { if (idleSize != value) { idleSize = value; Changed?.Invoke(); } }
+    }
+
+    public Size2 MusicSize
+    {
+        get => musicSize;
+        set { if (musicSize != value) { musicSize = value; Changed?.Invoke(); } }
+    }
+
     /// Activité de fond (la musique), affichée quand la file des activités brèves est vide.
     public IActivity? Background
     {
@@ -118,7 +133,10 @@ public sealed class IslandModel
             if (state == IslandState.Open)
                 return new(openSize.Width, openSize.Height + (showsVolume ? VolumeRowHeight : 0) + contentHeightDelta, OpenRadius);
             if (IsCompact)
-                return new(background is null ? CompactWidth : CompactWidthWithMusic, CompactHeight, CompactHeight / 2);
+            {
+                var bar = background is null ? idleSize : musicSize;
+                return new(bar.Width, bar.Height, bar.Height / 2);
+            }
             var wing = Displayed?.ClosedWing ?? 0;
             return new(ClosedWidth + 2 * wing, ClosedHeight, ClosedHeight / 2);
         }
@@ -138,7 +156,7 @@ public sealed class IslandModel
                 return new(shape.Width + 2 * OpenHoverMargin,
                     FloatingGap + shape.Height + Math.Max(0, -contentHeightDelta) + OpenHoverMargin);
             if (IsCompact)
-                return new(CompactWidth + 2 * CompactHoverMargin, FloatingGap + CompactHeight);
+                return new(idleSize.Width + 2 * CompactHoverMargin, FloatingGap + shape.Height);
             return new(shape.Width, FloatingGap + shape.Height);
         }
     }

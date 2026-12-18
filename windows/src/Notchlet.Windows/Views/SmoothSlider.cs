@@ -64,7 +64,9 @@ sealed class SmoothSlider : Slider
         Start();
     }
 
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    // En « preview » : sans le focus, `Slider` prend le focus au clic et marque le clic traité,
+    // si bien que OnMouseLeftButtonDown ne verrait pas ce premier clic.
+    protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         e.Handled = true;
         Focus();
@@ -77,7 +79,7 @@ sealed class SmoothSlider : Slider
         if (IsMouseCaptured) DragTo(e);
     }
 
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    protected override void OnPreviewMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         if (IsMouseCaptured) ReleaseMouseCapture();
     }
